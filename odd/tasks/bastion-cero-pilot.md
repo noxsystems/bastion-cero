@@ -10,6 +10,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **S2 Universo.** Usuario: "peleamos contra enemigos mejorados tecnologicamente en un escenario desiertico un castillo en medio de la nada con distintos ecenario medievales". Tono post-apocalíptico retro serio.
   - Ambiente. Usuario: "el fondo y la ambienta un poco darksoul el escenario". Gótico, ruinoso y melancólico, sin copiar lugares ni diseños de Dark Souls. Los fondos quedan más claros y brumosos que los personajes, para que Sunrev se lea.
   - **(propuesto)** Una máquina que se cree rey convierte gente en caballeros mecánicos; los tres entran a apagarla.
+  - Edad. Usuario: "mas joven todo los personasjes no pasan de 30 años". Los tres son adultos de unos 24 años.
 - **S3 Sunrev** (hombre). Usuario: "habilidad copiar una habilidad del enemigo por un cierto tiempo armamento y demas pero en lugar de mostrar al otro personaje sera una sombra de el"; "convocar a un enemigo derrotado por cierto tiempo"; "lo enmascarmos y lo vestimos de negro, arma unica una espada".
   - Aspecto elegido: máscara negra redonda con un aro dorado, como un eclipse; ropa negra de viajero del desierto, con capucha; espada medieval recta, negra con borde dorado encendido.
   - **(propuesto)** Sombras de óxido y estática, para no parecerse a Solo Leveling. Mucho daño de cerca; tiene que arriesgarse.
@@ -52,3 +53,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L7 (2026-12-21, usuario)** Sobre la v2: "ok mas joven a la enfermera". Sunrev y Sibila quedan como en la v2.
 - **L8 (2026-12-21)** T4 en 5568a6c: 27 pruebas unitarias, build y `pnpm smoke` (34 comprobaciones) pasan. Las 5 armas dañan con los 3 personajes. El arma se conserva hasta perder una vida. Lámina `cast-v3.png` con Magda más joven; espera aprobación para generar animaciones.
 - **L9 (2026-12-21, usuario)** "el fondo y la ambienta un poco darksoul el escenario".
+- **L10 (2026-12-21, usuario)** "mas joven todo los personasjes no pasan de 30 años". Se genera `cast-v4.png`.
