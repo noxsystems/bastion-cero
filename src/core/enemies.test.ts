@@ -43,7 +43,7 @@ describe("squire", () => {
 });
 
 describe("crossbow", () => {
-  it("stands still, warns for 400 ms and shoots where the player was", () => {
+  it("holds its ground at shooting distance, warns for 400 ms and shoots where the player was", () => {
     const start = at("crossbow", 300);
     const aiming = simulate(start, { x: 100, y: 290 }, 32).state;
     expect(aiming.mode).toBe("windup");
@@ -58,6 +58,52 @@ describe("crossbow", () => {
 
   it("ignores a player out of sight", () => {
     expect(simulate(at("crossbow", 300), { x: 900, y: 290 }, 3000).attacks).toHaveLength(0);
+  });
+});
+
+describe("chasing", () => {
+  it("squire turns around and runs after a player behind it", () => {
+    const { trail } = simulate({ ...at("squire", 300), timer: 5000 }, { x: 560, y: 120 + 100 }, 1500);
+    expect(trail.at(-1)!.facing).toBe(1);
+    expect(trail.at(-1)!.x).toBeGreaterThan(400);
+  });
+
+  it("squire jumps a gap and a wall to reach the player", () => {
+    const broken: World = {
+      solid: (x, y) => (y >= 320 && !(x >= 200 && x < 296)) || (x >= 400 && x < 464 && y >= 256),
+      supports: (x, y) => broken.solid(x, y),
+    };
+    let state: EnemyState = { ...at("squire", 120), timer: 60_000 };
+    for (let t = 0; t < 12_000 && (state.x < 520 || state.vy !== 0); t += 16) {
+      state = step(state, { x: Math.min(state.x + 200, 700), y: 290 }, broken, 16).state;
+    }
+    expect(state.x).toBeGreaterThanOrEqual(520);
+    expect(state.y).toBe(320);
+  });
+
+  it("shooters back off when the player is close and approach when far", () => {
+    for (const kind of ["crossbow", "bomber"] as const) {
+      const resting = { ...at(kind, 300), timer: 60_000 };
+      const close = simulate(resting, { x: 240, y: 290 }, 1000).state;
+      expect(close.x).toBeGreaterThan(310);
+      expect(close.facing).toBe(-1);
+      expect(simulate(resting, { x: 10, y: 290 }, 1000).state.x).toBeLessThan(290);
+    }
+  });
+
+  it("shooters never back into a gap or a wall", () => {
+    const resting = { ...at("crossbow", 40), timer: 60_000 };
+    const { state } = simulate(resting, { x: 100, y: 290 }, 5000);
+    expect(state.x).toBeGreaterThan(0);
+    expect(state.y).toBe(320);
+  });
+
+  it("raven follows the player and changes side after each dive", () => {
+    const target = { x: 700, y: 290 };
+    const { trail } = simulate(at("raven", 400, 160), target, 12_000);
+    const dives = trail.filter((s, i) => s.mode === "windup" && trail[i - 1]?.mode !== "windup").map((s) => Math.sign(s.x - target.x));
+    expect(dives.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(dives)).toEqual(new Set([-1, 1]));
   });
 });
 

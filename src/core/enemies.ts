@@ -1,4 +1,5 @@
 import type { Facing } from "./aim.ts";
+import { TILE } from "./level.ts";
 import type { Point } from "./vitals.ts";
 
 export const ENEMY_KINDS = ["squire", "crossbow", "raven", "bomber"] as const;
@@ -37,6 +38,12 @@ export interface EnemyState {
   readonly timer: number;
   /** Where the player was when the attack was announced. */
   readonly aim: Point;
+  /** Fall speed. Only squires leave the ground. */
+  readonly vy: number;
+  /** Horizontal pixels moved in the last step. */
+  readonly moved: number;
+  /** Side of the player where a raven hovers. */
+  readonly side: Facing;
 }
 
 interface EnemySpec {
@@ -50,12 +57,22 @@ interface EnemySpec {
 
 export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
   squire: { width: 28, height: 52, health: 8, sight: 200, windupMs: 300, restMs: 600 },
-  crossbow: { width: 26, height: 52, health: 6, sight: 320, windupMs: 400, restMs: 1400 },
+  crossbow: { width: 26, height: 52, health: 6, sight: 340, windupMs: 400, restMs: 1400 },
   raven: { width: 34, height: 24, health: 5, sight: 180, windupMs: 250, restMs: 1200 },
   bomber: { width: 34, height: 56, health: 10, sight: 300, windupMs: 500, restMs: 2200 },
 };
 
 const SAME_HEIGHT = 48;
+/** Distance at which enemies start following the player, before attacking. */
+const NOTICE = 420;
+const CHASE = 100;
+const LEAP = { speed: 155, up: 430, gravity: 1100 };
+const HOVER = { offset: 120, speed: 150 };
+/** Shooters keep the player between these distances. */
+const RANGE: Partial<Record<EnemyKind, { near: number; far: number; speed: number }>> = {
+  crossbow: { near: 120, far: 240, speed: 65 },
+  bomber: { near: 150, far: 260, speed: 42 },
+};
 const PATROL = 50;
 const CHARGE = 260;
 const CHARGE_MS = 700;
@@ -67,7 +84,7 @@ const BOMB_GRAVITY = 700;
 const BOMB_FLIGHT = 0.9;
 
 export function spawnEnemy(kind: EnemyKind, feet: Point): EnemyState {
-  return { kind, x: feet.x, y: feet.y, homeY: feet.y, facing: -1, mode: "idle", timer: 0, aim: feet };
+  return { kind, x: feet.x, y: feet.y, homeY: feet.y, facing: -1, mode: "idle", timer: 0, aim: feet, vy: 0, moved: 0, side: 1 };
 }
 
 export function centre(state: EnemyState): Point {
@@ -84,6 +101,7 @@ export function step(
   const spec = ENEMY_SPECS[state.kind];
   const timer = Math.max(0, state.timer - deltaMs);
   const seconds = deltaMs / 1000;
+  if (state.kind === "squire" && !grounded(state, world)) return only(airborne({ ...state, timer }, seconds, world));
 
   switch (state.mode) {
     case "idle": {
@@ -91,7 +109,7 @@ export function step(
         const facing = target.x < state.x ? -1 : 1;
         return only({ ...state, facing, mode: "windup", timer: spec.windupMs, aim: target });
       }
-      return only(state.kind === "squire" ? walk({ ...state, timer }, PATROL * seconds, world).state : { ...state, timer });
+      return only(roam({ ...state, timer, moved: 0 }, target, seconds, world));
     }
     case "windup":
       return timer > 0 ? only({ ...state, timer }) : attack(state);
@@ -106,7 +124,7 @@ export function step(
       if (state.kind === "raven" && state.y > state.homeY) {
         return only({ ...state, y: Math.max(state.homeY, state.y - CLIMB * seconds) });
       }
-      return only(timer === 0 || state.kind === "raven" ? { ...state, mode: "idle", timer: state.kind === "raven" ? spec.restMs : 0 } : { ...state, timer });
+      return only(timer === 0 || state.kind === "raven" ? { ...state, mode: "idle", timer: state.kind === "raven" ? spec.restMs : 0, side: state.side === 1 ? -1 : 1 } : { ...state, timer });
     }
   }
 }
@@ -130,6 +148,52 @@ function attack(state: EnemyState): { state: EnemyState; attacks: Attack[] } {
   return only({ ...state, mode: "attack", timer: state.kind === "squire" ? CHARGE_MS : DIVE_MS });
 }
 
+function grounded(state: EnemyState, world: World): boolean {
+  return state.vy >= 0 && world.supports(state.x, state.y + 1);
+}
+
+/** What each enemy does between attacks. */
+function roam(state: EnemyState, target: Point | undefined, seconds: number, world: World): EnemyState {
+  const { x, y } = centre(state);
+  const distance = target ? target.x - x : 0;
+  if (!target || Math.abs(distance) > NOTICE) {
+    return state.kind === "squire" ? walk(state, PATROL * seconds, world).state : state;
+  }
+  const facing: Facing = distance < 0 ? -1 : 1;
+  const turned = { ...state, facing };
+
+  if (state.kind === "squire") {
+    // Standing under or over the player, there is nowhere to run.
+    if (Math.abs(distance) < 16) return turned;
+    const { state: next, blocked } = walk(turned, CHASE * seconds, world);
+    return blocked ? { ...turned, vy: -LEAP.up, y: state.y - 1 } : next;
+  }
+  if (state.kind === "raven") {
+    const goal = target.x + state.side * HOVER.offset;
+    const moved = Math.max(-HOVER.speed * seconds, Math.min(HOVER.speed * seconds, goal - x));
+    return target.y > y ? { ...turned, x: state.x + moved, moved } : turned;
+  }
+  const range = RANGE[state.kind];
+  if (!range) return turned;
+  const away = Math.abs(distance);
+  const direction = away < range.near ? -facing : away > range.far ? facing : 0;
+  const { state: next, blocked } = walk({ ...state, facing: direction < 0 ? -1 : 1 }, Math.abs(direction) * range.speed * seconds, world);
+  return blocked || direction === 0 ? turned : { ...next, facing };
+}
+
+/** A jump or a fall. Walls stop the advance until the squire clears them. */
+function airborne(state: EnemyState, seconds: number, world: World): EnemyState {
+  const vy = Math.min(620, state.vy + LEAP.gravity * seconds);
+  const y = state.y + vy * seconds;
+  const ahead = state.x + state.facing * LEAP.speed * seconds;
+  const front = ahead + (state.facing * ENEMY_SPECS[state.kind].width) / 2;
+  const x = world.solid(front, y - 4) ? state.x : ahead;
+  const landing = Math.floor(y / TILE) * TILE;
+  // Crossing the top of a tile while falling means landing on it.
+  if (vy > 0 && landing > state.y - 1 && world.supports(x, landing + 1)) return { ...state, x, y: landing, vy: 0, moved: x - state.x };
+  return { ...state, x, y, vy, moved: x - state.x };
+}
+
 /** Moves along the floor. Turns back instead of entering a wall or a gap. */
 function walk(state: EnemyState, distance: number, world: World): { state: EnemyState; blocked: boolean } {
   const x = state.x + state.facing * distance;
@@ -137,7 +201,7 @@ function walk(state: EnemyState, distance: number, world: World): { state: Enemy
   const blocked = world.solid(front, state.y - 8) || !world.supports(front, state.y + 2);
   return blocked
     ? { state: { ...state, facing: state.facing === 1 ? -1 : 1 }, blocked }
-    : { state: { ...state, x }, blocked };
+    : { state: { ...state, x, moved: x - state.x }, blocked };
 }
 
 function dive(state: EnemyState, seconds: number, world: World): EnemyState {

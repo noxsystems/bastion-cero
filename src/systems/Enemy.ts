@@ -9,6 +9,8 @@ import type { Target } from "./Projectiles.ts";
 
 const SHADOW_TINT = 0x6a5666;
 const WARNING_TINT = 0xffb8a0;
+/** Below this a squire has missed a jump. */
+const ABYSS = 460;
 /** The raven frames leave room below for the lowered wings. */
 const RAVEN_DROP = 21;
 
@@ -62,6 +64,7 @@ export class Enemy implements Target {
     this.state = state;
     this.clock += deltaMs;
     this.flashMs = Math.max(0, this.flashMs - deltaMs);
+    if (state.y > ABYSS) this.health = 0;
     this.draw();
     return attacks;
   }

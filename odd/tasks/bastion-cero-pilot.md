@@ -35,6 +35,8 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
   - `crossbow` Ballestero: a distancia. Quieto; apunta, avisa 400 ms y dispara un virote en línea recta. Técnica: ráfaga de 3 virotes.
   - `raven` Cuervo mecánico: volador. Planea en su altura y se lanza en picada hacia el jugador, luego vuelve a subir. Técnica: lluvia de 3 plumas en picada.
   - `bomber` Bombardero: a distancia. Lanza bombas en arco que explotan al tocar suelo o jugador. Técnica: bomba en arco.
+  - Movimiento (L22): el escudero persigue y salta pozos y paredes; el ballestero y el bombardero retroceden si te acercás y avanzan si te alejás; el cuervo te sigue y ataca alternando de lado.
+  - Emboscadas (L22): en puntos del mapa entran escuderos y cuervos por la espalda, o cae un escudero desde arriba, con un aviso previo en pantalla.
   - Tocar un enemigo vivo o su proyectil hace 1 de daño al jugador, con las reglas de invulnerabilidad y escudo ya existentes.
 - **S14 Habilidades (L o C), con recarga visible en el HUD.**
   - Sunrev: guarda la técnica del último enemigo que derrotó. Toque corto: la usa una vez como sombra. Mantener 350 ms: invoca una sombra de ese enemigo durante 6 s, que pelea a su favor. Sin técnica guardada no hace nada ni gasta recarga. La sombra nunca daña al jugador.
@@ -85,3 +87,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L19 (2026-12-21, usuario)** Sobre `boss-v1.png`: "al jefe no le flta una pierna o asi es?". Es un error del dibujo; se genera `boss-v2.png` con las dos piernas.
 - **L20 (2026-12-21, usuario)** Sobre los cuatro enemigos de `enemies-v1.png`: "dale me gusta". Aprobados. El jefe espera la v2.
 - **L21 (2026-12-21)** Mapa del castillo, pelea con el jefe y enemigos animados. 73 pruebas unitarias, build, `pnpm smoke` (81) y `pnpm smoke:castle` (10, recorre el nivel completo) pasan. El jefe usa un bloque provisorio: `boss-v2.png`, con las dos piernas, espera el visto bueno del usuario para animarse.
+- **L22 (2026-12-21, usuario)** "dale aprueba el jefe, una cosa los enemigos solo vienen de frenete los hacen movimientos restringidos, la habilidad de sunrev se activa con C? la de las copias me refiero". Jefe v2 aprobado; se amplía el movimiento de los enemigos.

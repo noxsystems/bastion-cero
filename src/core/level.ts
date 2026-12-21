@@ -6,6 +6,8 @@ export const TILE = 32;
  * Power-ups: `S` spread, `L` laser, `F` flame, `R` rocket, `V` speed,
  * `D` protection, `U` extra life.
  * `G` left edge of the boss room, one screen wide.
+ * Ambushes, set off by walking past: `e` squire from behind, `a` raven from
+ * behind, `d` squire dropping from above.
  * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber.
  */
 export const TEST_LEVEL = [
@@ -35,14 +37,14 @@ const SCREENS = [
   // Desert: each threat appears alone first.
   screen(["............S.......", "..........=====.....", "..P...............E."]),
   screen([".............B......", "...........=====....", "......F............."]),
-  screen([".........A..........", AIR, AIR, AIR, ".............L......"], "######...###########"),
+  screen([".........A..........", AIR, AIR, AIR, ".............L..e..."], "######...###########"),
   // Ruined courtyard.
-  screen(["................B...", "......##.......====.", "......##....E......V"]),
-  screen(["..C........M......R."]),
-  screen(["......A.......A.....", AIR, AIR, "....=====...........", "D....^^^......^^^..."], "##########...#######"),
+  screen(["................B...", "......##.......====.", "......##....E..a...V"]),
+  screen(["..C........M...e..R."]),
+  screen(["......A.......A.....", AIR, AIR, "....=====...........", "D....^^^......^^^.a."], "##########...#######"),
   // Wall: combined threats, and a hidden life above.
-  screen(["................U...", "...............===..", AIR, "...........====.....", AIR, "......====..........", "....E........M......"]),
-  screen(["......B......B......", "......##.....##.....", "......##..S..##..E.."]),
+  screen(["................U...", "...............===..", AIR, "...........====.....", AIR, "......====..........", "....E...d....M...e.."]),
+  screen(["......B......B......", "......##.....##.....", "......##a.S..##d.E.."]),
   screen(["...C......D......L.."], "############...#####"),
   // Boss room.
   screen(["G..................."]),

@@ -15,6 +15,8 @@ interface State {
   scrollX: number;
   jump: boolean;
   won: boolean;
+  enemies: number;
+  behind: number;
   boss: { awake: boolean; mode: string; attack: string; health: number; x: number; lift: number };
 }
 
@@ -38,6 +40,7 @@ try {
       const grounded = s.body.blocked.down;
       return { x, y, lives: s.vitals.lives, health: s.vitals.health, checkpointX: s.vitals.checkpoint.x,
         scrollX: s.cameras.main.scrollX, won: s.won,
+        enemies: s.battle.enemies.length, behind: s.battle.enemies.filter((e) => e.alive && e.x < x && x - e.x < 340).length,
         jump: grounded ? l.solid(x + 30, y - 8) || !l.supports(x + 22, y + 4) || l.spikes(x + 34, y - 4) : s.body.velocity.y < 0,
         boss: { awake: b.awake, mode: b.state.mode, attack: b.state.attack, health: b.state.health, x: b.x, lift: b.state.lift } };
     })()`);
@@ -67,11 +70,14 @@ try {
   let s = await state();
   let jumping = false;
   let photo = 0;
+  let mostBehind = 0;
+  const placed = s.enemies;
   for (const end = Date.now() + 90_000; Date.now() < end && !s.boss.awake; s = await state()) {
     if (s.jump !== jumping) {
       jumping = s.jump;
       await (jumping ? page.keyboard.down("Space") : page.keyboard.up("Space"));
     }
+    mostBehind = Math.max(mostBehind, s.behind);
     if (s.x > photo * 900 + 500) await shot(`walk-${photo++}`);
     await wait(8);
   }
@@ -79,6 +85,8 @@ try {
   await page.keyboard.up("ArrowRight");
   check("the slowest hero crosses the level without falling", s.boss.awake && s.lives === 3, s);
   check("the last checkpoint is just before the boss", s.checkpointX > 5000, s);
+
+  check("the eight ambushes happen and enemies attack from behind", s.enemies === placed + 8 && mostBehind > 0, { placed, mostBehind, s });
 
   await wait(700);
   s = await state();

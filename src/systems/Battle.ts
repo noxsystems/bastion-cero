@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
 import type { Point } from "../core/vitals.ts";
+import { AMBUSH_WARNING_MS, ambushEntry, AMBUSHES } from "../core/ambush.ts";
 import { TILE } from "../core/level.ts";
 import { Attacks } from "./Attacks.ts";
 import { Boss } from "./Boss.ts";
@@ -27,7 +28,8 @@ export class Battle {
   readonly hostile: Attacks;
   readonly friendly: Attacks;
   readonly shadows: Shadow[] = [];
-  private readonly targets: readonly Target[];
+  private readonly targets: Target[];
+  private readonly ambushes: { symbol: string; x: number }[];
   private readonly defeated = new Set<Enemy>();
   private readonly scene: Phaser.Scene;
   private readonly level: Level;
@@ -44,6 +46,7 @@ export class Battle {
     const room = level.find("G")[0];
     this.boss = room && new Boss(scene, { left: room.x - TILE / 2, floor: room.y });
     this.targets = [...this.enemies, ...this.dummies, ...(this.boss ? [this.boss] : [])];
+    this.ambushes = Object.keys(AMBUSHES).flatMap((symbol) => level.find(symbol).map(({ x }) => ({ symbol, x })));
     const isWall = (x: number, y: number) => level.solid(x, y);
     this.hostile = new Attacks(scene, () => [player], isWall);
     this.friendly = new Attacks(scene, () => this.targets, isWall, 0.6);
@@ -60,6 +63,7 @@ export class Battle {
 
   /** `enemyPace` below 1 slows the enemies and their attacks only. */
   update(deltaMs: number, enemyPace: number): void {
+    this.checkAmbushes();
     const view = this.scene.cameras.main.worldView;
     for (const enemy of this.enemies) {
       if (!enemy.alive || enemy.x < view.left - WAKE_MARGIN || enemy.x > view.right + WAKE_MARGIN) continue;
@@ -78,6 +82,37 @@ export class Battle {
       this.defeated.add(enemy);
       this.onDefeat(enemy.kind);
     }
+  }
+
+  private checkAmbushes(): void {
+    for (let i = this.ambushes.length - 1; i >= 0; i--) {
+      const ambush = this.ambushes[i];
+      if (!ambush || this.player.x < ambush.x) continue;
+      this.ambushes.splice(i, 1);
+      this.announce(AMBUSHES[ambush.symbol]?.from === "above" ? "above" : "behind");
+      this.scene.time.delayedCall(AMBUSH_WARNING_MS, () => this.spring(ambush.symbol));
+    }
+  }
+
+  private spring(symbol: string): void {
+    const floor = this.level.height - 2 * TILE;
+    const { kind, feet } = ambushEntry(symbol, this.player.x, this.scene.cameras.main.worldView, this.level, floor);
+    const enemy = new Enemy(this.scene, kind, feet);
+    this.enemies.push(enemy);
+    this.targets.push(enemy);
+  }
+
+  /** A blinking mark on the side the ambush comes from. */
+  private announce(from: "behind" | "above"): void {
+    const [x, y] = from === "behind" ? [18, 250] : [420, 70];
+    const mark = this.scene.add
+      .text(x, y, "!", { fontFamily: "monospace", fontSize: "30px", color: "#ff6a3c", stroke: "#1c1a20", strokeThickness: 5 })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(10);
+    this.scene.tweens.add({
+      targets: mark, alpha: 0.2, duration: 130, yoyo: true, repeat: AMBUSH_WARNING_MS / 260, onComplete: () => mark.destroy(),
+    });
   }
 
   /** Hits every enemy on screen and clears what they threw. */
