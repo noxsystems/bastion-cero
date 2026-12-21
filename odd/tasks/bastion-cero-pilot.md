@@ -13,7 +13,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
   - Aspecto elegido: máscara negra redonda con un aro dorado, como un eclipse; ropa negra de viajero del desierto, con capucha; espada medieval recta, negra con borde dorado encendido.
   - **(propuesto)** Sombras de óxido y estática, para no parecerse a Solo Leveling. Mucho daño de cerca; tiene que arriesgarse.
 - **S4 Magda Trueno** (mujer). Usuario: "lanzar una explosion o granada que barra con los enemigos, soporte de vitalidad a aliados arma unica estilo amatrelladora".
-  - Aspecto elegido: más delgada que en la v1 (usuario: "para la enfermera vamos a hacerlo mas delgada"); abrigo blanco sucio con cruz verde, trenza gris; mochila con frascos verdes que brillan; ametralladora pesada con cinta de balas.
+  - Aspecto elegido: delgada y joven (usuario: "para la enfermera vamos a hacerlo mas delgada", "ok mas joven a la enfermera"); abrigo blanco sucio con cruz verde, trenza gris; mochila con frascos verdes que brillan; ametralladora pesada con cinta de balas.
   - **(propuesto)** La granada deja vida para quien juega; en cooperativo cura a los dos. Mucha vida, lenta.
 - **S5 Sibila** (mujer). Usuario: "habilidad unica predecir o teletrasportarse arma unica dron de soporte".
   - Aspecto elegido: delgada, capucha y bufanda azul oscuro con detalles arena; ojo mecánico celeste que deja estela; dron esférico que flota como un halcón de cetrería.
@@ -48,3 +48,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L4 (2026-12-21)** Lámina `assets-src/concepts/cast-v1.png` generada (~1,5 min, 27k tokens); espera aprobación del usuario. T2 parcial: `pnpm sprites` limpia el magenta, alinea al piso y reduce; 5 pruebas pasan. Falta la base de Phaser.
 - **L5 (2026-12-21, usuario)** Sobre la v1: "ok para la enfermera vamos a hacerlo mas delgada". Se toma el "ok" como sí a los dos cambios sugeridos (Sibila azul oscuro, espada recta para Sunrev). Sibila: "Las dos juntas". Armas: "El potenciador transforma tu arma".
 - **L6 (2026-12-21)** T2 y T3 en ce05733: 19 pruebas unitarias, build y `pnpm smoke` (14 comprobaciones con teclado real en Chromium) pasan. Todavía con bloques provisorios. Lámina `cast-v2.png` con los cambios pedidos; espera aprobación. Magda, Sunrev y Sibila aún comparten atributos (T5).
+- **L7 (2026-12-21, usuario)** Sobre la v2: "ok mas joven a la enfermera". Sunrev y Sibila quedan como en la v2.
