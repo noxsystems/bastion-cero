@@ -70,9 +70,9 @@ export class Battle {
       this.hostile.launch(enemy.update(this.player, this.level, deltaMs * enemyPace));
       if (touches(enemy, Math.min(enemy.width, enemy.height) / 2, this.player)) this.player.damage(1);
     }
-    if (this.boss?.alive) {
+    if (this.boss?.awake) {
       this.hostile.launch(this.boss.update(this.player, deltaMs * enemyPace));
-      if (this.boss.overlaps(this.player)) this.player.damage(1);
+      if (this.boss.alive && this.boss.overlaps(this.player)) this.player.damage(1);
     }
     this.updateShadows(deltaMs);
     this.hostile.update(deltaMs * enemyPace);

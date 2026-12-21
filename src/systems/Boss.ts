@@ -1,9 +1,11 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import {
   BOSS_HEALTH, BOSS_SIZE, damageBoss, isAngry, spawnBoss, stepBoss, type Arena, type BossState,
 } from "../core/boss.ts";
+import { bossPose } from "../core/bossPoses.ts";
 import type { Attack } from "../core/enemies.ts";
 import type { Point } from "../core/vitals.ts";
+import sprites from "../generated/sprites.json";
 import type { Target } from "./Projectiles.ts";
 
 const BAR = { x: 170, y: 336, width: 300, height: 8 };
@@ -15,15 +17,16 @@ export class Boss implements Target {
   readonly arena: Arena;
   state: BossState;
   awake = false;
-  private readonly body: Phaser.GameObjects.Rectangle;
-  private readonly core: Phaser.GameObjects.Ellipse;
+  private readonly body: Phaser.GameObjects.Sprite;
+  private clock = 0;
+  private fallenMs = 0;
+  private flashMs = 0;
   private readonly bar: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene, arena: Arena) {
     this.arena = arena;
     this.state = spawnBoss(arena);
-    this.body = scene.add.rectangle(0, 0, this.width, this.height, 0x6c6058);
-    this.core = scene.add.ellipse(0, 0, 34, 50, 0x2a5f7a);
+    this.body = scene.add.sprite(0, 0, "boss-slam");
     this.bar = scene.add.graphics().setScrollFactor(0).setDepth(10);
     this.draw();
   }
@@ -44,6 +47,11 @@ export class Boss implements Target {
     return this.state.mode === "defeated";
   }
 
+  /** Long enough to see him break apart. */
+  get finished(): boolean {
+    return this.fallenMs >= 1800;
+  }
+
   /** He goes back to his post, but keeps the damage taken. */
   sleep(): void {
     this.awake = false;
@@ -52,7 +60,9 @@ export class Boss implements Target {
   }
 
   update(player: Point, deltaMs: number): Attack[] {
-    if (!this.alive) return [];
+    this.clock += deltaMs;
+    this.flashMs = Math.max(0, this.flashMs - deltaMs);
+    if (this.defeated) this.fallenMs += deltaMs;
     const { state, attacks } = stepBoss(this.state, player, this.arena, deltaMs);
     this.state = state;
     this.draw();
@@ -61,6 +71,7 @@ export class Boss implements Target {
 
   damage(amount: number): void {
     this.state = damageBoss(this.state, amount);
+    this.flashMs = 45;
     this.draw();
   }
 
@@ -72,10 +83,18 @@ export class Boss implements Target {
   }
 
   private draw(): void {
-    const { mode, facing, health } = this.state;
-    const cores = { idle: 0x2a5f7a, windup: 0xff5a3c, strike: 0x2a5f7a, open: 0x9be8ff, defeated: 0x1c1a20 };
-    this.body.setPosition(this.x, this.y).setAlpha(this.defeated ? 0.4 : 1);
-    this.core.setPosition(this.x + facing * 26, this.y - 14).setFillStyle(cores[mode]).setScale(mode === "open" ? 1.3 : 1);
+    const { facing, health, lift } = this.state;
+    const { sheet, frame } = bossPose(this.state, this.clock, this.fallenMs);
+    const { frameWidth, anchorX } = sprites[`boss-${sheet}`];
+    const origin = anchorX / frameWidth;
+    // The art faces left.
+    this.body
+      .setTexture(`boss-${sheet}`, frame)
+      .setFlipX(facing > 0)
+      .setOrigin(facing > 0 ? 1 - origin : origin, 1)
+      .setPosition(Math.round(this.x), Math.round(this.arena.floor - lift));
+    if (this.flashMs > 0) this.body.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else this.body.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     this.bar.clear();
     if (!this.awake || this.defeated) return;
     this.bar.fillStyle(0x120d18, 0.8).fillRect(BAR.x - 2, BAR.y - 2, BAR.width + 4, BAR.height + 4);

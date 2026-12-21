@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { ENEMY_KINDS, ENEMY_SPECS, spawnEnemy, type EnemyState } from "./enemies.ts";
-import { DEFEATED_FRAME, ENEMY_FRAMES, enemyFrame } from "./enemyPoses.ts";
+import { DEFEATED_FRAME, ENEMY_FRAMES, enemyPose } from "./enemyPoses.ts";
+
+const enemyFrame = (state: EnemyState, now: number) => enemyPose(state, now).frame;
 
 const state = (kind: (typeof ENEMY_KINDS)[number], change: Partial<EnemyState> = {}): EnemyState => ({
   ...spawnEnemy(kind, { x: 0, y: 0 }), ...change,
@@ -29,5 +31,15 @@ it("stays inside every sheet and keeps the last frame for defeat", () => {
     for (const mode of ["idle", "windup", "attack", "recover"] as const)
       for (let now = 0; now < 2000; now += 50)
         expect(enemyFrame(state(kind, { mode, timer: now }), now)).toBeLessThan(DEFEATED_FRAME[kind]);
+  }
+});
+
+it("walks the shooters with their own sheet, backwards when they back off", () => {
+  for (const kind of ["crossbow", "bomber"] as const) {
+    const frames = (moved: number) =>
+      [0, 150, 300, 450].map((now) => enemyPose(state(kind, { timer: 0, facing: -1, moved }), now));
+    expect(frames(-1).map((p) => `${p.sheet}${p.frame}`)).toEqual(["walk1", "walk2", "walk3", "walk4"]);
+    expect(frames(1).map((p) => `${p.sheet}${p.frame}`)).toEqual(["walk4", "walk3", "walk2", "walk1"]);
+    expect(enemyPose(state(kind, { timer: 0 }), 0).sheet).toBe("base");
   }
 });

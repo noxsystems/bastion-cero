@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import {
   centre, ENEMY_SPECS, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World,
 } from "../core/enemies.ts";
-import { DEFEATED_FRAME, enemyFrame } from "../core/enemyPoses.ts";
+import { DEFEATED_FRAME, enemyPose } from "../core/enemyPoses.ts";
 import type { Point } from "../core/vitals.ts";
 import sprites from "../generated/sprites.json";
 import type { Target } from "./Projectiles.ts";
@@ -80,17 +80,19 @@ export class Enemy implements Target {
   }
 
   private fall(): void {
-    this.view.clearTint().setTintMode(Phaser.TintModes.MULTIPLY).setFrame(DEFEATED_FRAME[this.kind]);
+    this.view.clearTint().setTintMode(Phaser.TintModes.MULTIPLY).setTexture(`enemy-${this.kind}`, DEFEATED_FRAME[this.kind]);
     this.scene.tweens.add({ targets: this.view, alpha: 0, delay: 500, duration: 500 });
   }
 
   private draw(): void {
     const { facing, mode, x, y } = this.state;
-    const { frameWidth, anchorX } = sprites[`enemy-${this.kind}`];
+    const { sheet, frame } = enemyPose(this.state, this.clock);
+    const id = (sheet === "walk" ? `enemy-${this.kind}-walk` : `enemy-${this.kind}`) as keyof typeof sprites;
+    const { frameWidth, anchorX } = sprites[id];
     const origin = anchorX / frameWidth;
     // The art faces left.
     this.view
-      .setFrame(enemyFrame(this.state, this.clock))
+      .setTexture(id, frame)
       .setFlipX(facing > 0)
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
       .setPosition(Math.round(x), Math.round(y + (this.kind === "raven" ? RAVEN_DROP : 0)));

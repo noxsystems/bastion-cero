@@ -24,6 +24,8 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **S6 Armas.** Consigna: "Disparo convencional", "Disparo múltiple", "Láser", "Lanzallamas", "Lanzacohetes"; más potenciadores de velocidad, protección y vidas.
   - Confirmado: el potenciador transforma el arma propia. Láser: la espada lanza un corte de luz y el dron dispara un rayo.
   - Se llevan dos: el arma propia siempre, más una especial. Q cambia entre ellas; otra caja reemplaza solo la especial, y perder una vida la quita.
+  - Los disparos cruzan toda la pantalla; solo la espada y el lanzallamas son de corto alcance (L24).
+  - Los potenciadores se ven como reliquias dibujadas, sin letras, y al tomarlos aparece su nombre (L24).
 - **S7 Mecánicas.** Consigna: correr, saltar y agacharse; disparar en múltiples direcciones; plataformas y obstáculos; colisiones; tres vidas; invulnerabilidad temporal al recibir daño; checkpoints.
 - **S8 Interfaz.** Consigna: inicio, selector de personajes, instrucciones y controles, HUD con vidas, arma, puntuación y nivel, pausa, Game Over, victoria, ranking local.
 - **S9 Sonido.** Consigna: música retro, efectos de disparos, explosiones, saltos y daño, música especial para el jefe, silenciar.
@@ -39,7 +41,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
   - Emboscadas (L22): en puntos del mapa entran escuderos y cuervos por la espalda, o cae un escudero desde arriba, con un aviso previo en pantalla.
   - Tocar un enemigo vivo o su proyectil hace 1 de daño al jugador, con las reglas de invulnerabilidad y escudo ya existentes.
 - **S14 Habilidades (L o C), con recarga visible en el HUD.**
-  - Sunrev: guarda la técnica del último enemigo que derrotó. Toque corto: la usa una vez como sombra. Mantener 350 ms: invoca una sombra de ese enemigo durante 6 s, que pelea a su favor. Sin técnica guardada no hace nada ni gasta recarga. La sombra nunca daña al jugador.
+  - Sunrev: guarda la técnica del último enemigo que derrotó. Toque corto: la usa una vez como sombra. Mantener 350 ms: invoca una sombra de ese enemigo durante 6 s, que pelea a su favor. Sin técnica guardada no hace nada ni gasta recarga. La sombra nunca daña al jugador. Acompaña al jugador, mira hacia donde él mira y solo se aparta para atacar a un enemigo cercano (L24).
   - Magda: granada que daña a todos los enemigos visibles en cámara, borra los proyectiles enemigos visibles y le devuelve 1 de salud sin pasar el máximo.
   - Sibila: durante 2,5 s enemigos y proyectiles enemigos van al 25 % de velocidad y se dibuja la trayectoria de cada ataque; al activarla se teletransporta 120 px hacia donde apunta, sin terminar dentro de una pared ni fuera del mapa.
 - **S15 Atributos.** Salud: Sunrev 3, Magda 5, Sibila 2. Velocidad: Sunrev 195, Magda 167, Sibila 225 (subida cerca de un 15 % por L15). Con Shift caminan al 45 %.
@@ -88,3 +90,5 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L20 (2026-12-21, usuario)** Sobre los cuatro enemigos de `enemies-v1.png`: "dale me gusta". Aprobados. El jefe espera la v2.
 - **L21 (2026-12-21)** Mapa del castillo, pelea con el jefe y enemigos animados. 73 pruebas unitarias, build, `pnpm smoke` (81) y `pnpm smoke:castle` (10, recorre el nivel completo) pasan. El jefe usa un bloque provisorio: `boss-v2.png`, con las dos piernas, espera el visto bueno del usuario para animarse.
 - **L22 (2026-12-21, usuario)** "dale aprueba el jefe, una cosa los enemigos solo vienen de frenete los hacen movimientos restringidos, la habilidad de sunrev se activa con C? la de las copias me refiero". Jefe v2 aprobado; se amplía el movimiento de los enemigos.
+- **L23 (2026-12-21)** Jefe y caminatas animados. 85 pruebas unitarias, build, `pnpm smoke` (81) y `pnpm smoke:castle` (11) pasan.
+- **L24 (2026-12-21, usuario)** "dos cosas a mejorar uno los diapros se cortan, dos para obtener habilidades se ven raro las cajas con letras desentonan, y por ultimo por lo menos con sunrev la sombra se va para otro lado no acompañá el movimieno del jugador a que me refiero se mueve en direccion contraria".

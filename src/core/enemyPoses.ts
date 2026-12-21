@@ -8,12 +8,28 @@ export const DEFEATED_FRAME: Record<EnemyKind, number> = { squire: 7, crossbow: 
 const FIRED_MS = 180;
 const RELOAD_MS = 700;
 
-export function enemyFrame({ kind, mode, timer }: EnemyState, now: number): number {
+export interface EnemyPose {
+  /** `walk` exists only for the shooters. The others walk or fly in `base`. */
+  readonly sheet: "base" | "walk";
+  readonly frame: number;
+}
+
+export function enemyPose(state: EnemyState, now: number): EnemyPose {
+  const shooter = state.kind === "crossbow" || state.kind === "bomber";
+  if (shooter && state.mode === "idle" && state.moved !== 0) {
+    const step = Math.floor(now / 150) % 4;
+    // Backing off plays the same steps in reverse.
+    return { sheet: "walk", frame: Math.sign(state.moved) === state.facing ? 1 + step : 4 - step };
+  }
+  return { sheet: "base", frame: baseFrame(state, now) };
+}
+
+function baseFrame({ kind, mode, timer, vy }: EnemyState, now: number): number {
   const loop = (first: number, count: number, frameMs: number) => first + (Math.floor(now / frameMs) % count);
   switch (kind) {
     case "squire":
       if (mode === "windup") return 5;
-      if (mode === "attack") return 6;
+      if (mode === "attack" || vy !== 0) return 6;
       return mode === "recover" ? 0 : loop(1, 4, 150);
     case "raven":
       if (mode === "windup") return 4;

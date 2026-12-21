@@ -152,7 +152,8 @@ export class PlayScene extends Phaser.Scene {
   private checkBoss(): void {
     const { boss } = this.battle;
     if (!boss) return;
-    if (boss.defeated) return this.endRun(true);
+    if (boss.finished) return this.endRun(true);
+    if (boss.defeated) this.battle.hostile.clearInside(this.cameras.main.worldView);
     if (boss.awake || this.player.x < boss.arena.left + 80) return;
     boss.awake = true;
     this.physics.world.setBounds(boss.arena.left, -200, ARENA_WIDTH, this.level.height + 600);

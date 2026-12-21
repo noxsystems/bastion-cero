@@ -113,5 +113,30 @@
     "frameWidth": 77,
     "frameHeight": 82,
     "anchorX": 44
+  },
+  "enemy-crossbow-walk": {
+    "frameWidth": 59,
+    "frameHeight": 64,
+    "anchorX": 32
+  },
+  "enemy-bomber-walk": {
+    "frameWidth": 61,
+    "frameHeight": 73,
+    "anchorX": 31
+  },
+  "boss-slam": {
+    "frameWidth": 198,
+    "frameHeight": 218,
+    "anchorX": 104
+  },
+  "boss-leap": {
+    "frameWidth": 207,
+    "frameHeight": 190,
+    "anchorX": 108
+  },
+  "boss-fall": {
+    "frameWidth": 208,
+    "frameHeight": 220,
+    "anchorX": 111
   }
 }

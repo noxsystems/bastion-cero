@@ -10,6 +10,8 @@ import { buildSheet } from "./sheet.ts";
 const HERO_HEIGHT = 64;
 const DRONE_HEIGHT = 18;
 
+/** Three heroes tall. */
+const BOSS_HEIGHT = 190;
 const ENEMY_HEIGHTS = { squire: 60, crossbow: 64, raven: 46, bomber: 72 };
 
 const sheets: { folder: string; sheet: string; frames: number; height: number; id?: string; flying?: boolean }[] = [
@@ -20,6 +22,10 @@ const sheets: { folder: string; sheet: string; frames: number; height: number; i
   ...ENEMY_KINDS.map((kind) => ({
     folder: "enemies", sheet: kind, id: `enemy-${kind}`, frames: ENEMY_FRAMES[kind], height: ENEMY_HEIGHTS[kind], flying: kind === "raven",
   })),
+  ...(["crossbow", "bomber"] as const).map((kind) => ({
+    folder: "enemies", sheet: `${kind}-walk`, id: `enemy-${kind}-walk`, frames: 5, height: ENEMY_HEIGHTS[kind],
+  })),
+  ...["slam", "leap", "fall"].map((sheet) => ({ folder: "boss", sheet, frames: 4, height: BOSS_HEIGHT })),
 ];
 
 await mkdir("public/sprites", { recursive: true });
