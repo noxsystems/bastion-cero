@@ -1,8 +1,9 @@
 import Phaser from "phaser";
 import { aim, type Facing } from "../core/aim.ts";
+import { ARENA_WIDTH } from "../core/boss.ts";
 import { EMPTY_ARSENAL, inHand, pickUp, spare, swap, type Arsenal } from "../core/arsenal.ts";
 import { HERO_STATS } from "../core/heroes.ts";
-import { TEST_LEVEL, TILE } from "../core/level.ts";
+import { CASTLE_LEVEL, TEST_LEVEL, TILE } from "../core/level.ts";
 import {
   addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, newVitals, reachCheckpoint, withMaxHealth,
   type DamageResult, type Point, type Vitals,
@@ -63,6 +64,7 @@ export class PlayScene extends Phaser.Scene {
   private jumpPressedAt = -Infinity;
   private dropUntil = 0;
   private over = false;
+  won = false;
   private moving = false;
   private shotAt = -Infinity;
   private hurtAt = -Infinity;
@@ -81,7 +83,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.over = false;
+    this.over = this.won = false;
     this.facing = 1;
     this.crouching = false;
     this.groundedAt = this.jumpPressedAt = -Infinity;
@@ -91,7 +93,7 @@ export class PlayScene extends Phaser.Scene {
     this.leftGroundAt = this.diedAt = undefined;
 
     this.backdrop = new Backdrop(this);
-    this.level = new Level(this, TEST_LEVEL);
+    this.level = new Level(this, this.registry.get("testLevel") ? TEST_LEVEL : CASTLE_LEVEL);
     const start = this.level.find("P")[0] ?? { x: TILE, y: TILE };
     this.vitals = newVitals(HERO_STATS[this.hero].health, start);
 
@@ -105,12 +107,9 @@ export class PlayScene extends Phaser.Scene {
     this.view = new HeroView(this);
     this.createKeys();
 
-    // Open below, so gaps are deadly.
-    this.physics.world.setBounds(0, -200, this.level.width, this.level.height + 600);
     this.body.setCollideWorldBounds(true);
-    this.cameras.main
-      .setBounds(0, 0, this.level.width, this.level.height)
-      .startFollow(this.player, true, 0.12, 0.12, 0, 60);
+    this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
+    this.openLevel();
     this.hud = this.add
       .text(12, 10, "", { fontFamily: "monospace", fontSize: "14px", color: "#f3e6d0", stroke: "#1c1a20", strokeThickness: 3 })
       .setScrollFactor(0);
@@ -138,7 +137,27 @@ export class PlayScene extends Phaser.Scene {
     this.battle.update(delta, this.abilities.enemyPace(now));
     this.pickups.collect(this.player, (kind) => this.take(kind, now));
     this.checkHazards(now);
+    this.checkBoss();
     this.draw(now);
+  }
+
+  /** The camera follows the player through the whole level. */
+  private openLevel(): void {
+    // Open below, so gaps are deadly.
+    this.physics.world.setBounds(0, -200, this.level.width, this.level.height + 600);
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, 60);
+  }
+
+  /** The boss room keeps the player inside and the camera still. */
+  private checkBoss(): void {
+    const { boss } = this.battle;
+    if (!boss) return;
+    if (boss.defeated) return this.endRun(true);
+    if (boss.awake || this.player.x < boss.arena.left + 80) return;
+    boss.awake = true;
+    this.physics.world.setBounds(boss.arena.left, -200, ARENA_WIDTH, this.level.height + 600);
+    this.cameras.main.stopFollow();
+    this.cameras.main.pan(boss.arena.left + ARENA_WIDTH / 2, this.level.height, 500, "Sine.easeOut");
   }
 
   private move(now: number): void {
@@ -265,7 +284,7 @@ export class PlayScene extends Phaser.Scene {
         this.body.setVelocityX(0);
       }
     }
-    if (outcome === "gameOver") this.endRun();
+    if (outcome === "gameOver") this.endRun(false);
   }
 
   private respawn(now: number): void {
@@ -273,16 +292,22 @@ export class PlayScene extends Phaser.Scene {
     this.hurtAt = -Infinity;
     this.vitals = { ...this.vitals, invulnerableUntil: now + INVULNERABLE_MS };
     this.setCrouch(false);
+    if (this.battle.boss?.awake) {
+      this.battle.boss.sleep();
+      this.cameras.main.panEffect.reset();
+      this.openLevel();
+    }
     this.body.reset(this.vitals.checkpoint.x, this.vitals.checkpoint.y);
   }
 
-  private endRun(): void {
+  private endRun(won: boolean): void {
     this.over = true;
-    this.diedAt = this.time.now;
+    this.won = won;
+    if (!won) this.diedAt = this.time.now;
     this.physics.pause();
     const { centerX, centerY } = this.cameras.main;
     this.add
-      .text(centerX, centerY, "GAME OVER\nSaltar para reintentar", {
+      .text(centerX, centerY, `${won ? "EL GUARDIAN HA CAIDO" : "GAME OVER"}\nSaltar para ${won ? "volver a jugar" : "reintentar"}`, {
         fontFamily: "monospace",
         fontSize: "24px",
         color: "#f3e6d0", stroke: "#1c1a20", strokeThickness: 3,

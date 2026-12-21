@@ -5,6 +5,7 @@ export const TILE = 32;
  * `C` checkpoint, `T` practice target. Gaps in the floor are a deadly fall.
  * Power-ups: `S` spread, `L` laser, `F` flame, `R` rocket, `V` speed,
  * `D` protection, `U` extra life.
+ * `G` left edge of the boss room, one screen wide.
  * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber.
  */
 export const TEST_LEVEL = [
@@ -21,3 +22,30 @@ export const TEST_LEVEL = [
   "##############################....##########...#####################################################################################",
   "##############################....##########...#####################################################################################",
 ] as const;
+
+const AIR = "....................";
+const FLOOR = "####################";
+
+/** One screen of level: the rows above the floor, bottom aligned, and the floor. */
+function screen(above: readonly string[], floor = FLOOR): string[] {
+  return [...Array.from({ length: 10 - above.length }, () => AIR), ...above, floor, floor];
+}
+
+const SCREENS = [
+  // Desert: each threat appears alone first.
+  screen(["............S.......", "..........=====.....", "..P...............E."]),
+  screen([".............B......", "...........=====....", "......F............."]),
+  screen([".........A..........", AIR, AIR, AIR, ".............L......"], "######...###########"),
+  // Ruined courtyard.
+  screen(["................B...", "......##.......====.", "......##....E......V"]),
+  screen(["..C........M......R."]),
+  screen(["......A.......A.....", AIR, AIR, "....=====...........", "D....^^^......^^^..."], "##########...#######"),
+  // Wall: combined threats, and a hidden life above.
+  screen(["................U...", "...............===..", AIR, "...........====.....", AIR, "......====..........", "....E........M......"]),
+  screen(["......B......B......", "......##.....##.....", "......##..S..##..E.."]),
+  screen(["...C......D......L.."], "############...#####"),
+  // Boss room.
+  screen(["G..................."]),
+];
+
+export const CASTLE_LEVEL: readonly string[] = Array.from({ length: 12 }, (_, y) => SCREENS.map((rows) => rows[y]).join(""));

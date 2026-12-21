@@ -13,5 +13,8 @@ const game = new Phaser.Game({
   scene: [PlayScene],
 });
 
-// Lets the browser check read the running game; absent from production builds.
-if (import.meta.env.DEV) Object.assign(window, { bastion: game });
+// For the browser checks only; absent from production builds.
+if (import.meta.env.DEV) {
+  Object.assign(window, { bastion: game });
+  game.registry.set("testLevel", new URLSearchParams(location.search).get("level") === "test");
+}

@@ -1,7 +1,9 @@
 import type Phaser from "phaser";
 import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
 import type { Point } from "../core/vitals.ts";
+import { TILE } from "../core/level.ts";
 import { Attacks } from "./Attacks.ts";
+import { Boss } from "./Boss.ts";
 import { Dummy } from "./Dummy.ts";
 import { Enemy } from "./Enemy.ts";
 import type { Level } from "./Level.ts";
@@ -21,6 +23,7 @@ interface Shadow {
 export class Battle {
   readonly enemies: Enemy[];
   readonly dummies: Dummy[];
+  readonly boss: Boss | undefined;
   readonly hostile: Attacks;
   readonly friendly: Attacks;
   readonly shadows: Shadow[] = [];
@@ -38,7 +41,9 @@ export class Battle {
     this.onDefeat = onDefeat;
     this.enemies = ENEMY_KINDS.flatMap((kind) => level.find(SYMBOLS[kind]).map((feet) => new Enemy(scene, kind, feet)));
     this.dummies = level.find("T").map((feet) => new Dummy(scene, feet));
-    this.targets = [...this.enemies, ...this.dummies];
+    const room = level.find("G")[0];
+    this.boss = room && new Boss(scene, { left: room.x - TILE / 2, floor: room.y });
+    this.targets = [...this.enemies, ...this.dummies, ...(this.boss ? [this.boss] : [])];
     const isWall = (x: number, y: number) => level.solid(x, y);
     this.hostile = new Attacks(scene, () => [player], isWall);
     this.friendly = new Attacks(scene, () => this.targets, isWall, 0.6);
@@ -60,6 +65,10 @@ export class Battle {
       if (!enemy.alive || enemy.x < view.left - WAKE_MARGIN || enemy.x > view.right + WAKE_MARGIN) continue;
       this.hostile.launch(enemy.update(this.player, this.level, deltaMs * enemyPace));
       if (touches(enemy, Math.min(enemy.width, enemy.height) / 2, this.player)) this.player.damage(1);
+    }
+    if (this.boss?.alive) {
+      this.hostile.launch(this.boss.update(this.player, deltaMs * enemyPace));
+      if (this.boss.overlaps(this.player)) this.player.damage(1);
     }
     this.updateShadows(deltaMs);
     this.hostile.update(deltaMs * enemyPace);

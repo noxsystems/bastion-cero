@@ -41,6 +41,13 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
   - Magda: granada que daña a todos los enemigos visibles en cámara, borra los proyectiles enemigos visibles y le devuelve 1 de salud sin pasar el máximo.
   - Sibila: durante 2,5 s enemigos y proyectiles enemigos van al 25 % de velocidad y se dibuja la trayectoria de cada ataque; al activarla se teletransporta 120 px hacia donde apunta, sin terminar dentro de una pared ni fuera del mapa.
 - **S15 Atributos.** Salud: Sunrev 3, Magda 5, Sibila 2. Velocidad: Sunrev 195, Magda 167, Sibila 225 (subida cerca de un 15 % por L15). Con Shift caminan al 45 %.
+- **S16 Jefe, el Guardián del Portón (decisión del agente, ajustable).** Al entrar en su sala la cámara se fija y se cierra la salida. 200 de salud, con barra en pantalla.
+  - Martillazo: avisa y lanza una onda por el suelo que se esquiva saltando.
+  - Derrumbe: avisa y caen piedras; una cae siempre donde está el jugador.
+  - Salto aplastante: cruza la sala por el aire y al caer lanza ondas a los dos lados; se esquiva corriendo por debajo. Solo desde la mitad de su salud, cuando además todo es más rápido.
+  - Punto débil: después de cada ataque queda agotado con el núcleo abierto y recibe el doble de daño; con el núcleo cerrado recibe la mitad.
+  - Al derrotarlo se gana el nivel. Al perder una vida, el jefe conserva su salud.
+- **S17 Mapa del nivel 1.** Desierto de entrada, patio en ruinas, muralla con pozos y sala del jefe. Cada enemigo aparece primero solo y después combinado. Las cuatro cajas de arma y los tres potenciadores aparecen al menos una vez, con dos checkpoints; el segundo, antes del jefe.
 
 ## Tasks
 
@@ -76,3 +83,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L17 (2026-12-21, usuario)** "en las cajas de habilideades hay formas de cambir entre diparor o cuando escoges uno se elimina el otro?". Eligió "Llevar 2 y cambiar con una tecla". Sobre la nueva velocidad: "dale quedo bien".
 - **L18 (2026-12-21)** Fondo con cuatro capas, suelo de piedra, pinchos y brasero de checkpoint en el juego (`pnpm level:build`). 58 pruebas unitarias, build y `pnpm smoke` (81 comprobaciones) pasan. `enemies-v1.png` y `boss-v1.png` esperan aprobación antes de animarse.
 - **L19 (2026-12-21, usuario)** Sobre `boss-v1.png`: "al jefe no le flta una pierna o asi es?". Es un error del dibujo; se genera `boss-v2.png` con las dos piernas.
+- **L20 (2026-12-21, usuario)** Sobre los cuatro enemigos de `enemies-v1.png`: "dale me gusta". Aprobados. El jefe espera la v2.

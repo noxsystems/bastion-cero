@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "smoke": "node tools/smoke.ts",
+    "smoke:castle": "node tools/smoke-castle.ts",
     "sprites:build": "node tools/build-sprites.ts",
     "level:build": "node tools/build-level.ts",
     "sprites": "node tools/sprites.ts"

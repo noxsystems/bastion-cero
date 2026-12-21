@@ -16,6 +16,8 @@ const LOOKS: Record<Attack["look"], { width: number; height: number; color: numb
   feather: { width: 14, height: 5, color: 0x3b4252 },
   bomb: { width: 12, height: 12, color: 0x2b2b2b },
   charge: { width: 28, height: 52, color: 0x3a3440 },
+  wave: { width: 26, height: 24, color: 0x8fd8ff },
+  rock: { width: 22, height: 22, color: 0x8a7a6c },
 };
 
 /** Attacks thrown by one side: the enemies, or Sunrev's shadows. */
@@ -88,7 +90,7 @@ export class Attacks {
     const velocity = { x: flying.velocity.x, y: flying.velocity.y + attack.gravity * seconds };
     flying.velocity = velocity;
     view.setPosition(view.x + velocity.x * seconds, view.y + velocity.y * seconds);
-    if (attack.look !== "charge") view.setRotation(Math.atan2(velocity.y, velocity.x));
+    if (attack.look !== "charge" && attack.look !== "wave") view.setRotation(Math.atan2(velocity.y, velocity.x));
     flying.travelled += Math.hypot(velocity.x, velocity.y) * seconds;
 
     const reach = Math.min(view.width, view.height) / 2;
