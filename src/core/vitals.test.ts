@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { INVULNERABLE_MS, fall, hit, isInvulnerable, newVitals, reachCheckpoint, type Vitals } from "./vitals.ts";
+
+const start = { x: 10, y: 20 };
+
+describe("vitals", () => {
+  it("starts with three lives and full health", () => {
+    expect(newVitals(3, start)).toMatchObject({ lives: 3, health: 3, checkpoint: start });
+  });
+
+  it("ignores damage while invulnerable and takes it again right after", () => {
+    const first = hit(newVitals(3, start), 1000);
+    expect(first.outcome).toBe("hurt");
+    expect(first.vitals.health).toBe(2);
+    const during = hit(first.vitals, 1000 + INVULNERABLE_MS - 1);
+    expect(during).toEqual({ outcome: "ignored", vitals: first.vitals });
+    expect(isInvulnerable(first.vitals, 1000 + INVULNERABLE_MS)).toBe(false);
+    expect(hit(first.vitals, 1000 + INVULNERABLE_MS).vitals.health).toBe(1);
+  });
+
+  it("loses a life at zero health and returns with full health at the checkpoint", () => {
+    const moved = reachCheckpoint(newVitals(1, start), { x: 300, y: 40 });
+    const { outcome, vitals } = hit(moved, 500);
+    expect(outcome).toBe("lifeLost");
+    expect(vitals).toMatchObject({ lives: 2, health: 1, checkpoint: { x: 300, y: 40 } });
+    expect(isInvulnerable(vitals, 501)).toBe(true);
+  });
+
+  it("loses a life when falling, even while invulnerable", () => {
+    const hurt = hit(newVitals(3, start), 0).vitals;
+    expect(fall(hurt, 1)).toMatchObject({ outcome: "lifeLost", vitals: { lives: 2, health: 3 } });
+  });
+
+  it("ends the run on the third lost life", () => {
+    let vitals: Vitals = newVitals(3, start);
+    const outcomes = [1, 2, 3].map((now) => {
+      const result = fall(vitals, now);
+      vitals = result.vitals;
+      return result.outcome;
+    });
+    expect(outcomes).toEqual(["lifeLost", "lifeLost", "gameOver"]);
+    expect(vitals).toMatchObject({ lives: 0, health: 0 });
+  });
+
+  it("never moves the checkpoint backwards", () => {
+    const far = reachCheckpoint(newVitals(3, start), { x: 300, y: 40 });
+    expect(reachCheckpoint(far, { x: 100, y: 40 })).toBe(far);
+  });
+});
