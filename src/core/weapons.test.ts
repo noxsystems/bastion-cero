@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { fire, HEROES, WEAPONS } from "./weapons.ts";
+
+const right = { x: 1, y: 0 };
+
+describe("fire", () => {
+  it("shoots one projectile along the aim, except the five-way spread", () => {
+    for (const weapon of WEAPONS) {
+      const { shots } = fire("magda", weapon, { x: 0, y: -1 });
+      expect(shots).toHaveLength(weapon === "spread" ? 5 : 1);
+      const middle = shots[Math.floor(shots.length / 2)];
+      expect(middle?.velocity.x).toBeCloseTo(0);
+      expect(middle?.velocity.y).toBeLessThan(0);
+    }
+  });
+
+  it("fans the spread evenly around the aim", () => {
+    const angles = fire("magda", "spread", right).shots.map((s) => Math.atan2(s.velocity.y, s.velocity.x));
+    expect(angles.map((a) => Math.round((a * 180) / Math.PI))).toEqual([-24, -12, 0, 12, 24]);
+  });
+
+  it("gives each weapon its own trait", () => {
+    const shot = (weapon: (typeof WEAPONS)[number]) => fire("magda", weapon, right).shots[0]!;
+    expect(shot("normal")).toMatchObject({ pierces: false, blastRadius: 0 });
+    expect(shot("laser").pierces).toBe(true);
+    expect(shot("flame").range).toBeLessThan(shot("normal").range / 3);
+    expect(shot("rocket").blastRadius).toBeGreaterThan(0);
+  });
+
+  it("transforms every weapon into each hero's own", () => {
+    for (const weapon of WEAPONS) {
+      const [sunrev, magda, sibila] = HEROES.map((hero) => fire(hero, weapon, right));
+      // Sword: short and strong. Machine gun: fast. Drone: seeks its target.
+      expect(sunrev!.shots[0]!.range).toBeLessThan(magda!.shots[0]!.range);
+      expect(sunrev!.shots[0]!.damage).toBeGreaterThan(magda!.shots[0]!.damage);
+      expect(magda!.cooldownMs).toBeLessThan(sibila!.cooldownMs);
+      expect(sibila!.shots.every((s) => s.homing)).toBe(true);
+      expect([...sunrev!.shots, ...magda!.shots].some((s) => s.homing)).toBe(false);
+    }
+  });
+
+  it("makes the plain sword a close slash that cuts through", () => {
+    const slash = fire("sunrev", "normal", right).shots[0]!;
+    expect(slash.range).toBeLessThan(80);
+    expect(slash.pierces).toBe(true);
+  });
+});

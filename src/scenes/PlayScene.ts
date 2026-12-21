@@ -1,7 +1,12 @@
 import Phaser from "phaser";
 import { aim, type Facing } from "../core/aim.ts";
 import { TEST_LEVEL, TILE } from "../core/level.ts";
-import { fall, hit, isInvulnerable, newVitals, reachCheckpoint, type DamageResult, type Vitals } from "../core/vitals.ts";
+import {
+  addLife, addShield, fall, hit, isInvulnerable, newVitals, reachCheckpoint, type DamageResult, type Point, type Vitals,
+} from "../core/vitals.ts";
+import { fire, HEROES, type Hero, type Weapon } from "../core/weapons.ts";
+import { Dummy } from "../systems/Dummy.ts";
+import { Projectiles } from "../systems/Projectiles.ts";
 
 const SPEED = 170;
 const JUMP = 430;
@@ -15,14 +20,52 @@ const PLATFORM = 1;
 const SPIKES = 2;
 const TILE_INDEX: Record<string, number> = { "#": SOLID, "=": PLATFORM, "^": SPIKES };
 
-type Key = "left" | "right" | "up" | "down" | "jump";
+const BOOST = 1.4;
+const BOOST_MS = 8000;
+
+type PowerUp = Exclude<Weapon, "normal"> | "speed" | "shield" | "life";
+const POWER_UPS: Record<string, { kind: PowerUp; color: number }> = {
+  S: { kind: "spread", color: 0xd9482b },
+  L: { kind: "laser", color: 0x2fa7d6 },
+  F: { kind: "flame", color: 0xe8762c },
+  R: { kind: "rocket", color: 0x5d6470 },
+  V: { kind: "speed", color: 0x3f9a5a },
+  D: { kind: "shield", color: 0x3557a8 },
+  U: { kind: "life", color: 0xb03060 },
+};
+
+const HERO_NAMES: Record<Hero, string> = { sunrev: "SUNREV", magda: "MAGDA", sibila: "SIBILA" };
+const HERO_COLORS: Record<Hero, number> = { sunrev: 0x1c1a20, magda: 0xe6ddc8, sibila: 0x35307a };
+const WEAPON_NAMES: Record<Weapon, string> = {
+  normal: "PROPIA",
+  spread: "MULTIPLE",
+  laser: "LASER",
+  flame: "FUEGO",
+  rocket: "COHETE",
+};
+
+interface Pickup extends Point {
+  readonly kind: PowerUp;
+  readonly view: Phaser.GameObjects.Container;
+}
+
+type Key = "left" | "right" | "up" | "down" | "jump" | "shoot";
 
 export class PlayScene extends Phaser.Scene {
   vitals!: Vitals;
   facing: Facing = 1;
   crouching = false;
+  hero: Hero = "sunrev";
+  weapon: Weapon = "normal";
+  dummies: Dummy[] = [];
+  projectiles!: Projectiles;
+  private pickups: Pickup[] = [];
+  private nextShotAt = 0;
+  private boostUntil = 0;
+  private heroKeys: Phaser.Input.Keyboard.Key[] = [];
   private player!: Phaser.GameObjects.Rectangle;
   private body!: Phaser.Physics.Arcade.Body;
+  private aimAt: Point = { x: 1, y: 0 };
   private aimMark!: Phaser.GameObjects.Rectangle;
   private hud!: Phaser.GameObjects.Text;
   private keys!: Record<Key, Phaser.Input.Keyboard.Key[]>;
@@ -41,12 +84,14 @@ export class PlayScene extends Phaser.Scene {
     this.crouching = false;
     this.groundedAt = this.jumpPressedAt = -Infinity;
     this.dropUntil = 0;
+    this.weapon = "normal";
+    this.nextShotAt = this.boostUntil = 0;
 
     const layer = this.createLevel();
     const start = this.find("P")[0] ?? { x: TILE, y: TILE };
     this.vitals = newVitals(3, start);
 
-    this.player = this.add.rectangle(start.x, start.y, BODY.width, BODY.stand, 0x1c1a20).setOrigin(0.5, 1);
+    this.player = this.add.rectangle(start.x, start.y, BODY.width, BODY.stand, HERO_COLORS[this.hero]).setOrigin(0.5, 1);
     this.physics.add.existing(this.player);
     this.body = this.player.body as Phaser.Physics.Arcade.Body;
     this.body.setMaxVelocityY(620);
@@ -57,6 +102,9 @@ export class PlayScene extends Phaser.Scene {
       return index !== PLATFORM || this.time.now >= this.dropUntil;
     });
 
+    this.dummies = this.find("T").map((feet) => new Dummy(this, feet));
+    this.projectiles = new Projectiles(this, () => this.dummies, (x, y) => this.tileAt(x, y) === SOLID);
+    this.createPickups();
     this.createKeys();
     const { width, height } = layer;
     // Open below, so gaps are deadly.
@@ -69,13 +117,17 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0);
   }
 
-  override update(): void {
+  override update(_time: number, delta: number): void {
     const now = this.time.now;
     if (this.over) {
       if (this.pressed("jump")) this.scene.restart();
       return;
     }
+    this.chooseHero();
     this.move(now);
+    this.shoot(now);
+    this.projectiles.update(delta);
+    this.collect(now);
     this.checkHazards(now);
     this.draw(now);
   }
@@ -93,7 +145,7 @@ export class PlayScene extends Phaser.Scene {
     const grounded = this.body.blocked.down;
     if (grounded) this.groundedAt = now;
     this.setCrouch(grounded && input.down && direction === 0);
-    this.body.setVelocityX(direction * SPEED);
+    this.body.setVelocityX(direction * SPEED * (now < this.boostUntil ? BOOST : 1));
 
     if (this.pressed("jump")) {
       if (this.crouching && this.standsOnPlatform()) this.dropUntil = now + DROP_MS;
@@ -106,9 +158,46 @@ export class PlayScene extends Phaser.Scene {
     // Releasing early makes a short hop.
     if (this.body.velocity.y < -JUMP / 2 && !this.held("jump")) this.body.setVelocityY(-JUMP / 2);
 
-    const target = aim(input, this.facing, grounded);
+    this.aimAt = aim(input, this.facing, grounded);
+    const muzzle = this.muzzle();
+    this.aimMark.setPosition(muzzle.x, muzzle.y);
+  }
+
+  /** Shots leave from the weapon, or from the drone floating behind Sibila. */
+  private muzzle(): Point {
+    if (this.hero === "sibila") return { x: this.player.x - this.facing * 20, y: this.player.y - (this.crouching ? 44 : 66) };
     const chest = this.player.y - (this.crouching ? 22 : 38);
-    this.aimMark.setPosition(this.player.x + target.x * 30, chest + target.y * 30);
+    return { x: this.player.x + this.aimAt.x * 22, y: chest + this.aimAt.y * 22 };
+  }
+
+  private shoot(now: number): void {
+    if (!this.held("shoot") || now < this.nextShotAt) return;
+    const { cooldownMs, shots } = fire(this.hero, this.weapon, this.aimAt);
+    this.projectiles.launch(this.muzzle(), this.weapon, shots);
+    this.nextShotAt = now + cooldownMs;
+  }
+
+  private collect(now: number): void {
+    this.pickups = this.pickups.filter((pickup) => {
+      const near = Math.abs(pickup.x - this.player.x) < 24 && Math.abs(pickup.y - (this.player.y - 16)) < 32;
+      if (!near) return true;
+      pickup.view.destroy();
+      if (pickup.kind === "speed") this.boostUntil = now + BOOST_MS;
+      else if (pickup.kind === "shield") this.vitals = addShield(this.vitals);
+      else if (pickup.kind === "life") this.vitals = addLife(this.vitals);
+      else this.weapon = pickup.kind;
+      return false;
+    });
+  }
+
+  /** Test level only, until the character select screen exists. */
+  private chooseHero(): void {
+    HEROES.forEach((hero, i) => {
+      const key = this.heroKeys[i];
+      if (!key || !Phaser.Input.Keyboard.JustDown(key)) return;
+      this.hero = hero;
+      this.player.setFillStyle(HERO_COLORS[hero]);
+    });
   }
 
   private setCrouch(crouching: boolean): void {
@@ -138,7 +227,11 @@ export class PlayScene extends Phaser.Scene {
   private apply({ outcome, vitals }: DamageResult): void {
     this.vitals = vitals;
     if (outcome === "hurt") this.body.setVelocityY(-JUMP / 2);
-    if (outcome === "lifeLost") this.body.reset(vitals.checkpoint.x, vitals.checkpoint.y);
+    if (outcome === "lifeLost") {
+      this.weapon = "normal";
+      this.boostUntil = 0;
+      this.body.reset(vitals.checkpoint.x, vitals.checkpoint.y);
+    }
     if (outcome === "gameOver") {
       this.over = true;
       this.physics.pause();
@@ -159,7 +252,24 @@ export class PlayScene extends Phaser.Scene {
   private draw(now: number): void {
     const blink = isInvulnerable(this.vitals, now) && Math.floor(now / 80) % 2 === 0;
     this.player.setAlpha(blink ? 0.3 : 1);
-    this.hud.setText(`VIDAS ${this.vitals.lives}   SALUD ${this.vitals.health}/${this.vitals.maxHealth}`);
+    const { lives, health, maxHealth, shield } = this.vitals;
+    this.hud.setText(
+      `${HERO_NAMES[this.hero]}  VIDAS ${lives}  SALUD ${health}/${maxHealth}  ARMA ${WEAPON_NAMES[this.weapon]}` +
+        (shield > 0 ? `  ESCUDO ${shield}` : "") +
+        (now < this.boostUntil ? "  VELOZ" : ""),
+    );
+    this.player.setStrokeStyle(shield > 0 ? 2 : 0, 0x3557a8);
+  }
+
+  private createPickups(): void {
+    this.pickups = Object.entries(POWER_UPS).flatMap(([symbol, { kind, color }]) =>
+      this.find(symbol).map(({ x, y: feet }) => {
+        const y = feet - 16;
+        const label = this.add.text(0, 0, symbol, { fontFamily: "monospace", fontSize: "14px", color: "#ffffff" });
+        const view = this.add.container(x, y, [this.add.rectangle(0, 0, 20, 20, color), label.setOrigin(0.5)]);
+        return { x, y, kind, view };
+      }),
+    );
   }
 
   private createLevel(): Phaser.Tilemaps.TilemapLayer {
@@ -202,9 +312,10 @@ export class PlayScene extends Phaser.Scene {
   private createKeys(): void {
     const keyboard = this.input.keyboard;
     if (!keyboard) throw new Error("Keyboard input is required");
-    const { LEFT, RIGHT, UP, DOWN, A, D, W, S, SPACE, K } = Phaser.Input.Keyboard.KeyCodes;
+    const { LEFT, RIGHT, UP, DOWN, A, D, W, S, SPACE, K, J, X, ONE, TWO, THREE } = Phaser.Input.Keyboard.KeyCodes;
     const add = (...codes: number[]) => codes.map((code) => keyboard.addKey(code));
-    this.keys = { left: add(LEFT, A), right: add(RIGHT, D), up: add(UP, W), down: add(DOWN, S), jump: add(SPACE, K) };
+    this.keys = { left: add(LEFT, A), right: add(RIGHT, D), up: add(UP, W), down: add(DOWN, S), jump: add(SPACE, K), shoot: add(J, X) };
+    this.heroKeys = add(ONE, TWO, THREE);
   }
 
   private held(key: Key): boolean {

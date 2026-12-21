@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INVULNERABLE_MS, fall, hit, isInvulnerable, newVitals, reachCheckpoint, type Vitals } from "./vitals.ts";
+import { INVULNERABLE_MS, MAX_LIVES, addLife, addShield, fall, hit, isInvulnerable, newVitals, reachCheckpoint, type Vitals } from "./vitals.ts";
 
 const start = { x: 10, y: 20 };
 
@@ -45,5 +45,28 @@ describe("vitals", () => {
   it("never moves the checkpoint backwards", () => {
     const far = reachCheckpoint(newVitals(3, start), { x: 300, y: 40 });
     expect(reachCheckpoint(far, { x: 100, y: 40 })).toBe(far);
+  });
+
+  it("spends the shield before health, one hit each", () => {
+    let vitals = addShield(newVitals(3, start));
+    const outcomes = [0, 1, 2].map((n) => {
+      const result = hit(vitals, n * INVULNERABLE_MS);
+      vitals = result.vitals;
+      return [result.outcome, vitals.shield, vitals.health];
+    });
+    expect(outcomes).toEqual([["blocked", 1, 3], ["blocked", 0, 3], ["hurt", 0, 2]]);
+  });
+
+  it("does not stack shields and loses them with the life", () => {
+    const shielded = addShield(addShield(newVitals(3, start)));
+    expect(shielded.shield).toBe(2);
+    expect(fall(shielded, 0).vitals.shield).toBe(0);
+  });
+
+  it("adds lives up to the limit", () => {
+    let vitals = addLife(newVitals(3, start));
+    expect(vitals.lives).toBe(4);
+    for (let i = 0; i < 20; i++) vitals = addLife(vitals);
+    expect(vitals.lives).toBe(MAX_LIVES);
   });
 });
