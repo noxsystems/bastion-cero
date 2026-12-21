@@ -32,7 +32,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 
 ## Tasks
 
-- [ ] T1 Lámina de concepto de los 3 personajes, aprobada por el usuario (S3-S5, S11) | inline + Codex | commit: -
+- [x] T1 Lámina de concepto de los 3 personajes, aprobada por el usuario (S3-S5, S11) | inline + Codex | commit: 477bb01
 - [x] T2 Base del proyecto y script que limpia y recorta los assets (S11, S12) | inline | commit: e5eda45, ce05733
 - [x] T3 Movimiento, colisiones, vidas, invulnerabilidad y checkpoints (S7) | inline | commit: ce05733
 - [x] T4 Armas y potenciadores (S6) | inline | commit: 5568a6c
@@ -55,3 +55,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L9 (2026-12-21, usuario)** "el fondo y la ambienta un poco darksoul el escenario".
 - **L10 (2026-12-21, usuario)** "mas joven todo los personasjes no pasan de 30 años". Se genera `cast-v4.png`.
 - **L11 (2026-12-21, usuario)** Sobre el salto y la velocidad del prototipo: "dale no se sintio mal". Se mantienen los valores actuales.
+- **L12 (2026-12-21, usuario)** Sobre `cast-v4.png` y el sol con dientes de engranaje: "dale me gusta sigue". Personajes aprobados. Las animaciones empiezan por Sunrev.
