@@ -9,6 +9,7 @@ import {
 } from "../core/vitals.ts";
 import { fire, HEROES, type Hero, type Weapon } from "../core/weapons.ts";
 import { Abilities } from "../systems/Abilities.ts";
+import { Backdrop } from "../systems/Backdrop.ts";
 import { Battle } from "../systems/Battle.ts";
 import { HeroView } from "../systems/HeroView.ts";
 import { Level } from "../systems/Level.ts";
@@ -47,6 +48,7 @@ export class PlayScene extends Phaser.Scene {
   projectiles!: Projectiles;
   abilities!: Abilities;
   view!: HeroView;
+  private backdrop!: Backdrop;
   private level!: Level;
   private pickups!: Pickups;
   private player!: Phaser.GameObjects.Rectangle;
@@ -74,6 +76,8 @@ export class PlayScene extends Phaser.Scene {
 
   preload(): void {
     HeroView.preload(this);
+    Backdrop.preload(this);
+    Level.preload(this);
   }
 
   create(): void {
@@ -86,8 +90,8 @@ export class PlayScene extends Phaser.Scene {
     this.shotAt = this.hurtAt = this.landedAt = -Infinity;
     this.leftGroundAt = this.diedAt = undefined;
 
+    this.backdrop = new Backdrop(this);
     this.level = new Level(this, TEST_LEVEL);
-    for (const { x, y } of this.level.find("C")) this.add.rectangle(x, y, 6, 64, 0x2f6f8f).setOrigin(0.5, 1);
     const start = this.level.find("P")[0] ?? { x: TILE, y: TILE };
     this.vitals = newVitals(HERO_STATS[this.hero].health, start);
 
@@ -108,12 +112,13 @@ export class PlayScene extends Phaser.Scene {
       .setBounds(0, 0, this.level.width, this.level.height)
       .startFollow(this.player, true, 0.12, 0.12, 0, 60);
     this.hud = this.add
-      .text(12, 10, "", { fontFamily: "monospace", fontSize: "14px", color: "#1c1a20" })
+      .text(12, 10, "", { fontFamily: "monospace", fontSize: "14px", color: "#f3e6d0", stroke: "#1c1a20", strokeThickness: 3 })
       .setScrollFactor(0);
   }
 
   override update(_time: number, delta: number): void {
     const now = this.time.now;
+    this.backdrop.update();
     if (this.over) {
       this.drawHero(now);
       if (this.pressed("jump")) this.scene.restart();
@@ -280,7 +285,7 @@ export class PlayScene extends Phaser.Scene {
       .text(centerX, centerY, "GAME OVER\nSaltar para reintentar", {
         fontFamily: "monospace",
         fontSize: "24px",
-        color: "#1c1a20",
+        color: "#f3e6d0", stroke: "#1c1a20", strokeThickness: 3,
         align: "center",
       })
       .setOrigin(0.5)

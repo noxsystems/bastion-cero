@@ -7,7 +7,7 @@ const game = new Phaser.Game({
   width: 640,
   height: 360,
   pixelArt: true,
-  backgroundColor: "#d9b27c",
+  backgroundColor: "#4a3f58",
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1100 } } },
   scene: [PlayScene],
