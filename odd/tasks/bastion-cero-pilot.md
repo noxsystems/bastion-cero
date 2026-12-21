@@ -54,3 +54,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L8 (2026-12-21)** T4 en 5568a6c: 27 pruebas unitarias, build y `pnpm smoke` (34 comprobaciones) pasan. Las 5 armas dañan con los 3 personajes. El arma se conserva hasta perder una vida. Lámina `cast-v3.png` con Magda más joven; espera aprobación para generar animaciones.
 - **L9 (2026-12-21, usuario)** "el fondo y la ambienta un poco darksoul el escenario".
 - **L10 (2026-12-21, usuario)** "mas joven todo los personasjes no pasan de 30 años". Se genera `cast-v4.png`.
+- **L11 (2026-12-21, usuario)** Sobre el salto y la velocidad del prototipo: "dale no se sintio mal". Se mantienen los valores actuales.
