@@ -31,8 +31,8 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 ## Tasks
 
 - [ ] T1 Lámina de concepto de los 3 personajes, aprobada por el usuario (S3-S5, S11) | inline + Codex | commit: -
-- [ ] T2 Base del proyecto y script que limpia y recorta los assets (S11, S12) | inline | commit: -
-- [ ] T3 Movimiento, colisiones, vidas, invulnerabilidad y checkpoints (S7) | inline | commit: -
+- [x] T2 Base del proyecto y script que limpia y recorta los assets (S11, S12) | inline | commit: e5eda45, ce05733
+- [x] T3 Movimiento, colisiones, vidas, invulnerabilidad y checkpoints (S7) | inline | commit: ce05733
 - [ ] T4 Armas y potenciadores (S6) | inline | commit: -
 - [ ] T5 Personajes: atributos, habilidades y animaciones (S3-S5, S10) | inline + Codex | commit: -
 - [ ] T6 Nivel del castillo, enemigos y jefe (S1, S2) | inline + Codex | commit: -
@@ -47,3 +47,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L3 (2026-12-21)** Codex genera imágenes desde `codex exec`: robot de prueba con 4 cuadros, unos 3 min y 64k tokens. El fondo #FF00FF deja borde magenta con un recorte simple; T2 lo corrige.
 - **L4 (2026-12-21)** Lámina `assets-src/concepts/cast-v1.png` generada (~1,5 min, 27k tokens); espera aprobación del usuario. T2 parcial: `pnpm sprites` limpia el magenta, alinea al piso y reduce; 5 pruebas pasan. Falta la base de Phaser.
 - **L5 (2026-12-21, usuario)** Sobre la v1: "ok para la enfermera vamos a hacerlo mas delgada". Se toma el "ok" como sí a los dos cambios sugeridos (Sibila azul oscuro, espada recta para Sunrev). Sibila: "Las dos juntas". Armas: "El potenciador transforma tu arma".
+- **L6 (2026-12-21)** T2 y T3 en ce05733: 19 pruebas unitarias, build y `pnpm smoke` (14 comprobaciones con teclado real en Chromium) pasan. Todavía con bloques provisorios. Lámina `cast-v2.png` con los cambios pedidos; espera aprobación. Magda, Sunrev y Sibila aún comparten atributos (T5).
