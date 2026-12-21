@@ -85,6 +85,38 @@ try {
   s = await until((v) => v.y === 320 && v.grounded);
   check("drops down through the platform", s.y === 320, s);
 
+  // Animations follow what the player does.
+  const shown = () => page.evaluate<string>(`window.bastion.scene.getScene("play").view.shown`);
+  const poseWhile = async (keys: string[], expected: RegExp) => {
+    for (const key of keys) await page.keyboard.down(key);
+    let seen = await shown();
+    for (const end = Date.now() + 1500; Date.now() < end && !expected.test(seen); await wait(16)) seen = await shown();
+    for (const key of keys) await page.keyboard.up(key);
+    await until((v) => v.grounded && v.height === 56);
+    return seen;
+  };
+  for (const [i, hero] of ["sunrev", "magda", "sibila"].entries()) {
+    await place(300, 320);
+    await page.keyboard.press(`Digit${i + 1}`, { delay: 60 });
+    const moves: [string, string[], string][] = [
+      ["runs", ["ArrowRight"], "run:[1-6]"],
+      ["walks", ["Shift", "ArrowLeft"], "walk:[1-6]"],
+      ["crouches", ["ArrowDown"], "moves:[24]"],
+      ["spins in the air", ["Space"], "jump:5"],
+      ["attacks upward", ["ArrowUp", "KeyJ"], "attack:[45]"],
+    ];
+    for (const [name, keys, expected] of moves) {
+      const pattern = new RegExp(`^${hero}-${expected}$`);
+      const seen = await poseWhile(keys, pattern);
+      check(`${hero} ${name}`, pattern.test(seen), seen);
+    }
+    await wait(300);
+    await shot(`idle-${hero}`);
+  }
+  await page.keyboard.press("Digit1", { delay: 60 });
+  // Walking left turned the player away from the target.
+  await page.keyboard.press("ArrowRight", { delay: 60 });
+
   // Weapons: every hero hurts the target with every weapon.
   type Combat = { weapon: string; hero: string; health: number; shots: number; lives: number; shield: number };
   const combat = () =>
@@ -141,7 +173,7 @@ try {
   await page.keyboard.down("ArrowLeft");
   await wait(1000);
   await page.keyboard.up("ArrowLeft");
-  check("the speed power-up runs faster", boostFrom - (await state()).x > 195, await state());
+  check("the speed power-up runs faster", boostFrom - (await state()).x > 225, await state());
 
   // Enemies and abilities. Enemies sit at tiles 76, 92, 108 and 124.
   interface Fight {
@@ -303,6 +335,10 @@ try {
   s = await state();
   check("is invulnerable for a while", s.health === 2, s);
   s = await until((v) => v.lives < 2, 6000);
+  await wait(500);
+  s = await state();
+  check("dying plays the death animation in place", (await shown()) === "sunrev-death:4" && Math.abs(s.x - 1808) < 2, await shown());
+  s = await until((v) => v.x === 1168);
   check("losing all health returns to the checkpoint", s.lives === 1 && s.health === 3 && s.x === 1168, s);
 
   await place(1060, 330);

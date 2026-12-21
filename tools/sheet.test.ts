@@ -91,4 +91,18 @@ describe("buildSheet", () => {
     // Body at x=6..13 of a 20px cell: the cell centre is 4px into the frame.
     expect(buildSheet(source, 2, 10).anchorX).toBe(4);
   });
+
+  it("keeps a weapon tip that crosses into the next cell with its owner", () => {
+    // First body reaches 3px into the second cell; the second body stands apart.
+    const reaching = paint(40, 20, (x, y) => {
+      const first = x >= 6 && x < 23 && y >= 4 && y < 14;
+      const second = x >= 28 && x < 34 && y >= 4 && y < 14;
+      return first || second ? RUST : KEY;
+    });
+    const { sheet, frameWidth } = buildSheet(reaching, 2, 10);
+    expect(frameWidth).toBe(17);
+    expect(pixel(sheet, 16, 5)).toEqual(RUST);
+    const second = Array.from({ length: 17 }, (_, x) => pixel(sheet, 17 + x, 5)[3]);
+    expect(second.filter((a) => a === 255)).toHaveLength(6);
+  });
 });

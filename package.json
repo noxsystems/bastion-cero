@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "smoke": "node tools/smoke.ts",
+    "sprites:build": "node tools/build-sprites.ts",
     "sprites": "node tools/sprites.ts"
   },
   "dependencies": {

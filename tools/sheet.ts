@@ -44,29 +44,64 @@ interface Box {
   bottom: number;
 }
 
-function boundsOf(image: Bitmap, fromX: number, toX: number): Box | undefined {
-  let box: Box | undefined;
-  for (let y = 0; y < image.height; y++) {
-    for (let x = fromX; x < toX; x++) {
-      if (image.data[(y * image.width + x) * 4 + 3]! < OPAQUE) continue;
-      const local = x - fromX;
-      box ??= { left: local, right: local + 1, top: y, bottom: y + 1 };
-      box.left = Math.min(box.left, local);
-      box.right = Math.max(box.right, local + 1);
-      box.bottom = y + 1;
+/**
+ * Says which frame owns each opaque pixel. A connected shape belongs whole to the
+ * cell holding most of it, so a sword tip never leaks into the next frame. Shapes
+ * that join two figures cannot be told apart and are cut at the cell border.
+ */
+function ownersOf(image: Bitmap, frames: number, cell: number): Int16Array {
+  const { width, height, data } = image;
+  const owners = new Int16Array(width * height).fill(-1);
+  const seen = new Uint8Array(width * height);
+  const cellAt = (index: number) => Math.min(frames - 1, Math.floor((index % width) / cell));
+  for (let start = 0; start < seen.length; start++) {
+    if (seen[start] || data[start * 4 + 3]! < OPAQUE) continue;
+    const shape = [start];
+    const perCell = new Array<number>(frames).fill(0);
+    seen[start] = 1;
+    for (let i = 0; i < shape.length; i++) {
+      const index = shape[i]!;
+      const x = index % width;
+      perCell[cellAt(index)]!++;
+      for (const next of [x > 0 ? index - 1 : -1, x < width - 1 ? index + 1 : -1, index - width, index + width]) {
+        if (next < 0 || next >= seen.length || seen[next] || data[next * 4 + 3]! < OPAQUE) continue;
+        seen[next] = 1;
+        shape.push(next);
+      }
     }
+    const most = Math.max(...perCell);
+    const joined = perCell.filter((count) => count > most / 2).length > 1;
+    const owner = perCell.indexOf(most);
+    for (const index of shape) owners[index] = joined ? cellAt(index) : owner;
+  }
+  return owners;
+}
+
+/** Bounds of one frame, measured from the left of its cell. */
+function boundsOf(image: Bitmap, owners: Int16Array, frame: number, originX: number): Box | undefined {
+  let box: Box | undefined;
+  for (let index = 0; index < owners.length; index++) {
+    if (owners[index] !== frame) continue;
+    const local = (index % image.width) - originX;
+    const y = Math.floor(index / image.width);
+    box ??= { left: local, right: local + 1, top: y, bottom: y + 1 };
+    box.left = Math.min(box.left, local);
+    box.right = Math.max(box.right, local + 1);
+    box.bottom = y + 1;
   }
   return box;
 }
 
 /** Averages the source area under one output pixel, weighted by alpha. */
-function sample(image: Bitmap, x0: number, y0: number, x1: number, y1: number): number[] {
+function sample(image: Bitmap, owners: Int16Array, frame: number, x0: number, y0: number, x1: number, y1: number): number[] {
   let r = 0, g = 0, b = 0, a = 0, area = 0;
   for (let y = Math.floor(y0); y < Math.ceil(y1); y++) {
     for (let x = Math.floor(x0); x < Math.ceil(x1); x++) {
       const cover = (Math.min(x + 1, x1) - Math.max(x, x0)) * (Math.min(y + 1, y1) - Math.max(y, y0));
       area += cover;
       if (x < 0 || y < 0 || x >= image.width || y >= image.height) continue;
+      const owner = owners[y * image.width + x]!;
+      if (owner !== -1 && owner !== frame) continue;
       const i = (y * image.width + x) * 4;
       const weight = cover * image.data[i + 3]!;
       r += image.data[i]! * weight;
@@ -86,8 +121,9 @@ function sample(image: Bitmap, x0: number, y0: number, x1: number, y1: number): 
 export function buildSheet(source: Bitmap, frames: number, height: number): Sheet {
   const image = removeKey(source);
   const cell = Math.floor(image.width / frames);
+  const owners = ownersOf(image, frames, cell);
   const boxes = Array.from({ length: frames }, (_, f) => {
-    const box = boundsOf(image, f * cell, (f + 1) * cell);
+    const box = boundsOf(image, owners, f, f * cell);
     if (!box) throw new Error(`Frame ${f + 1} is empty`);
     return box;
   });
@@ -108,7 +144,7 @@ export function buildSheet(source: Bitmap, frames: number, height: number): Shee
       for (let x = 0; x < frameWidth; x++) {
         const sx = originX + x * scale;
         const sy = originY + y * scale;
-        data.set(sample(image, sx, sy, sx + scale, sy + scale), (y * width + f * frameWidth + x) * 4);
+        data.set(sample(image, owners, f, sx, sy, sx + scale, sy + scale), (y * width + f * frameWidth + x) * 4);
       }
   });
   return {

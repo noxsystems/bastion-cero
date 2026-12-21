@@ -1,0 +1,97 @@
+{
+  "sunrev-walk": {
+    "frameWidth": 51,
+    "frameHeight": 65,
+    "anchorX": 22
+  },
+  "sunrev-run": {
+    "frameWidth": 53,
+    "frameHeight": 64,
+    "anchorX": 28
+  },
+  "sunrev-jump": {
+    "frameWidth": 55,
+    "frameHeight": 69,
+    "anchorX": 27
+  },
+  "sunrev-moves": {
+    "frameWidth": 59,
+    "frameHeight": 66,
+    "anchorX": 32
+  },
+  "sunrev-attack": {
+    "frameWidth": 71,
+    "frameHeight": 95,
+    "anchorX": 36
+  },
+  "sunrev-death": {
+    "frameWidth": 55,
+    "frameHeight": 64,
+    "anchorX": 27
+  },
+  "magda-walk": {
+    "frameWidth": 56,
+    "frameHeight": 65,
+    "anchorX": 25
+  },
+  "magda-run": {
+    "frameWidth": 59,
+    "frameHeight": 64,
+    "anchorX": 29
+  },
+  "magda-jump": {
+    "frameWidth": 54,
+    "frameHeight": 70,
+    "anchorX": 24
+  },
+  "magda-moves": {
+    "frameWidth": 63,
+    "frameHeight": 65,
+    "anchorX": 30
+  },
+  "magda-attack": {
+    "frameWidth": 60,
+    "frameHeight": 85,
+    "anchorX": 26
+  },
+  "magda-death": {
+    "frameWidth": 80,
+    "frameHeight": 64,
+    "anchorX": 45
+  },
+  "sibila-walk": {
+    "frameWidth": 40,
+    "frameHeight": 64,
+    "anchorX": 19
+  },
+  "sibila-run": {
+    "frameWidth": 44,
+    "frameHeight": 64,
+    "anchorX": 25
+  },
+  "sibila-jump": {
+    "frameWidth": 44,
+    "frameHeight": 81,
+    "anchorX": 28
+  },
+  "sibila-moves": {
+    "frameWidth": 49,
+    "frameHeight": 66,
+    "anchorX": 30
+  },
+  "sibila-attack": {
+    "frameWidth": 51,
+    "frameHeight": 74,
+    "anchorX": 28
+  },
+  "sibila-death": {
+    "frameWidth": 63,
+    "frameHeight": 64,
+    "anchorX": 43
+  },
+  "sibila-drone": {
+    "frameWidth": 14,
+    "frameHeight": 19,
+    "anchorX": 7
+  }
+}

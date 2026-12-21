@@ -39,7 +39,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
   - Sunrev: guarda la técnica del último enemigo que derrotó. Toque corto: la usa una vez como sombra. Mantener 350 ms: invoca una sombra de ese enemigo durante 6 s, que pelea a su favor. Sin técnica guardada no hace nada ni gasta recarga. La sombra nunca daña al jugador.
   - Magda: granada que daña a todos los enemigos visibles en cámara, borra los proyectiles enemigos visibles y le devuelve 1 de salud sin pasar el máximo.
   - Sibila: durante 2,5 s enemigos y proyectiles enemigos van al 25 % de velocidad y se dibuja la trayectoria de cada ataque; al activarla se teletransporta 120 px hacia donde apunta, sin terminar dentro de una pared ni fuera del mapa.
-- **S15 Atributos.** Salud: Sunrev 3, Magda 5, Sibila 2. Velocidad: Sunrev 170, Magda 145, Sibila 195.
+- **S15 Atributos.** Salud: Sunrev 3, Magda 5, Sibila 2. Velocidad: Sunrev 195, Magda 167, Sibila 225 (subida cerca de un 15 % por L15). Con Shift caminan al 45 %.
 
 ## Tasks
 
@@ -70,3 +70,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L12 (2026-12-21, usuario)** Sobre `cast-v4.png` y el sol con dientes de engranaje: "dale me gusta sigue". Personajes aprobados. Las animaciones empiezan por Sunrev.
 - **L13 (2026-12-21)** T5a en 2498895, inline: el subagente no pudo escribir porque la sesión es anterior al repo propio. 44 pruebas unitarias, build y `pnpm smoke` (62 comprobaciones, unos 135 s) pasan.
 - **L14 (2026-12-21, usuario)** "sabes que nos falto de los personajes los movimientos el salto con giro la caminata etc los bocetos pues". Se generan caminata, corrida, salto con giro, ataque, daño y muerte de los tres con `assets-src/heroes.sh`.
+- **L15 (2026-12-21, usuario)** "ok siento que el movimietno se siete algo lento un poco solamente". Reemplaza a L11 en la velocidad.
