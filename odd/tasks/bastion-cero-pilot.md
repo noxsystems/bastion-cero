@@ -47,7 +47,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - [x] T2 Base del proyecto y script que limpia y recorta los assets (S11, S12) | inline | commit: e5eda45, ce05733
 - [x] T3 Movimiento, colisiones, vidas, invulnerabilidad y checkpoints (S7) | inline | commit: ce05733
 - [x] T4 Armas y potenciadores (S6) | inline | commit: 5568a6c
-- [ ] T5a Enemigos, atributos y habilidades (S3-S5, S13-S15) | gentle-ai-worker | commit: -
+- [x] T5a Enemigos, atributos y habilidades (S3-S5, S13-S15) | inline | commit: 2498895
 - [ ] T5b Animaciones de los personajes en el juego (S3-S5, S10) | inline + Codex | commit: -
 - [ ] T6 Nivel del castillo, arte de enemigos y jefe (S1, S2) | inline + Codex | commit: -
 - [ ] T7 Pantallas, HUD y ranking local (S8) | inline | commit: -
@@ -68,3 +68,5 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L10 (2026-12-21, usuario)** "mas joven todo los personasjes no pasan de 30 años". Se genera `cast-v4.png`.
 - **L11 (2026-12-21, usuario)** Sobre el salto y la velocidad del prototipo: "dale no se sintio mal". Se mantienen los valores actuales.
 - **L12 (2026-12-21, usuario)** Sobre `cast-v4.png` y el sol con dientes de engranaje: "dale me gusta sigue". Personajes aprobados. Las animaciones empiezan por Sunrev.
+- **L13 (2026-12-21)** T5a en 2498895, inline: el subagente no pudo escribir porque la sesión es anterior al repo propio. 44 pruebas unitarias, build y `pnpm smoke` (62 comprobaciones, unos 135 s) pasan.
+- **L14 (2026-12-21, usuario)** "sabes que nos falto de los personajes los movimientos el salto con giro la caminata etc los bocetos pues". Se generan caminata, corrida, salto con giro, ataque, daño y muerte de los tres con `assets-src/heroes.sh`.
