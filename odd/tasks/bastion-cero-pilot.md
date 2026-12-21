@@ -48,7 +48,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - [x] T3 Movimiento, colisiones, vidas, invulnerabilidad y checkpoints (S7) | inline | commit: ce05733
 - [x] T4 Armas y potenciadores (S6) | inline | commit: 5568a6c
 - [x] T5a Enemigos, atributos y habilidades (S3-S5, S13-S15) | inline | commit: 2498895
-- [ ] T5b Animaciones de los personajes en el juego (S3-S5, S10) | inline + Codex | commit: -
+- [x] T5b Animaciones de los personajes en el juego (S3-S5, S10) | inline + Codex | commit: 87a0ec1, 5675b2b
 - [ ] T6 Nivel del castillo, arte de enemigos y jefe (S1, S2) | inline + Codex | commit: -
 - [ ] T7 Pantallas, HUD y ranking local (S8) | inline | commit: -
 - [ ] T8 Música y efectos (S9) | inline | commit: -
@@ -71,3 +71,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L13 (2026-12-21)** T5a en 2498895, inline: el subagente no pudo escribir porque la sesión es anterior al repo propio. 44 pruebas unitarias, build y `pnpm smoke` (62 comprobaciones, unos 135 s) pasan.
 - **L14 (2026-12-21, usuario)** "sabes que nos falto de los personajes los movimientos el salto con giro la caminata etc los bocetos pues". Se generan caminata, corrida, salto con giro, ataque, daño y muerte de los tres con `assets-src/heroes.sh`.
 - **L15 (2026-12-21, usuario)** "ok siento que el movimietno se siete algo lento un poco solamente". Reemplaza a L11 en la velocidad.
+- **L16 (2026-12-21)** T5b en 5675b2b: 19 hojas en el juego, 52 pruebas unitarias, build y `pnpm smoke` (78 comprobaciones) pasan. Faltan arte de escenario y enemigos (T6).
