@@ -30,24 +30,25 @@ interface WeaponSpec {
 interface HeroStyle {
   readonly cooldown: number;
   readonly damage: number;
-  readonly range: number;
   readonly homing: boolean;
 }
 
 const STRAIGHT = [0];
+/** Farther than the screen is wide: these shots end on something or off screen. */
+const FULL = 800;
 
 const WEAPON_SPECS: Record<Weapon, WeaponSpec> = {
-  normal: { cooldownMs: 220, damage: 2, speed: 460, range: 420, angles: STRAIGHT, pierces: false, blastRadius: 0 },
-  spread: { cooldownMs: 320, damage: 1.5, speed: 420, range: 300, angles: [-24, -12, 0, 12, 24], pierces: false, blastRadius: 0 },
-  laser: { cooldownMs: 420, damage: 4, speed: 900, range: 640, angles: STRAIGHT, pierces: true, blastRadius: 0 },
+  normal: { cooldownMs: 220, damage: 2, speed: 460, range: FULL, angles: STRAIGHT, pierces: false, blastRadius: 0 },
+  spread: { cooldownMs: 320, damage: 1.5, speed: 420, range: FULL, angles: [-24, -12, 0, 12, 24], pierces: false, blastRadius: 0 },
+  laser: { cooldownMs: 420, damage: 4, speed: 900, range: FULL, angles: STRAIGHT, pierces: true, blastRadius: 0 },
   flame: { cooldownMs: 80, damage: 1, speed: 260, range: 110, angles: STRAIGHT, pierces: true, blastRadius: 0 },
-  rocket: { cooldownMs: 800, damage: 8, speed: 340, range: 520, angles: STRAIGHT, pierces: false, blastRadius: 60 },
+  rocket: { cooldownMs: 800, damage: 8, speed: 340, range: FULL, angles: STRAIGHT, pierces: false, blastRadius: 60 },
 };
 
 const HERO_STYLES: Record<Hero, HeroStyle> = {
-  sunrev: { cooldown: 1.2, damage: 2, range: 0.6, homing: false },
-  magda: { cooldown: 0.6, damage: 0.75, range: 1, homing: false },
-  sibila: { cooldown: 1, damage: 0.9, range: 0.9, homing: true },
+  sunrev: { cooldown: 1.2, damage: 2, homing: false },
+  magda: { cooldown: 0.6, damage: 0.75, homing: false },
+  sibila: { cooldown: 1, damage: 0.9, homing: true },
 };
 
 /** Without a power-up the sword does not throw anything: it cuts what is near. */
@@ -62,7 +63,7 @@ export function fire(hero: Hero, weapon: Weapon, aim: Point): { cooldownMs: numb
     shots: spec.angles.map((degrees) => ({
       velocity: rotate(aim, degrees, spec.speed),
       damage: spec.damage * style.damage,
-      range: slash ? SWORD_REACH : spec.range * style.range,
+      range: slash ? SWORD_REACH : spec.range,
       pierces: spec.pierces || slash,
       blastRadius: spec.blastRadius,
       homing: style.homing,

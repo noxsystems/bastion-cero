@@ -3,6 +3,7 @@ import {
   centre, ENEMY_SPECS, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World,
 } from "../core/enemies.ts";
 import { DEFEATED_FRAME, enemyPose } from "../core/enemyPoses.ts";
+import { followPlayer, wantsToFight, type Leader } from "../core/shadow.ts";
 import type { Point } from "../core/vitals.ts";
 import sprites from "../generated/sprites.json";
 import type { Target } from "./Projectiles.ts";
@@ -61,12 +62,23 @@ export class Enemy implements Target {
   update(target: Point | undefined, world: World, deltaMs: number): Attack[] {
     if (!this.alive) return [];
     const { state, attacks } = step(this.state, target, world, deltaMs);
+    if (state.y > ABYSS) this.health = 0;
+    this.show(state, deltaMs);
+    return attacks;
+  }
+
+  /** A shadow stays with the player and leaves only to attack. */
+  accompany(leader: Leader, target: Point | undefined, world: World, deltaMs: number): Attack[] {
+    if (wantsToFight(this.state, target)) return this.update(target, world, deltaMs);
+    this.show(followPlayer(this.state, leader, deltaMs), deltaMs);
+    return [];
+  }
+
+  private show(state: EnemyState, deltaMs: number): void {
     this.state = state;
     this.clock += deltaMs;
     this.flashMs = Math.max(0, this.flashMs - deltaMs);
-    if (state.y > ABYSS) this.health = 0;
     this.draw();
-    return attacks;
   }
 
   damage(amount: number): void {

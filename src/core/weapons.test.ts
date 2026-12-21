@@ -30,12 +30,22 @@ describe("fire", () => {
   it("transforms every weapon into each hero's own", () => {
     for (const weapon of WEAPONS) {
       const [sunrev, magda, sibila] = HEROES.map((hero) => fire(hero, weapon, right));
-      // Sword: short and strong. Machine gun: fast. Drone: seeks its target.
-      expect(sunrev!.shots[0]!.range).toBeLessThan(magda!.shots[0]!.range);
+      // Sword: strong. Machine gun: fast. Drone: seeks its target.
       expect(sunrev!.shots[0]!.damage).toBeGreaterThan(magda!.shots[0]!.damage);
       expect(magda!.cooldownMs).toBeLessThan(sibila!.cooldownMs);
       expect(sibila!.shots.every((s) => s.homing)).toBe(true);
       expect([...sunrev!.shots, ...magda!.shots].some((s) => s.homing)).toBe(false);
+    }
+  });
+
+  it("lets every shot cross the whole screen, except the sword and the flame", () => {
+    const screen = 640;
+    for (const hero of HEROES) {
+      for (const weapon of WEAPONS) {
+        const short = weapon === "flame" || (hero === "sunrev" && weapon === "normal");
+        const ranges = fire(hero, weapon, right).shots.map((s) => s.range);
+        expect(ranges.every((range) => range > screen), `${hero} ${weapon}`).toBe(!short);
+      }
     }
   });
 

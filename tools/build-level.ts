@@ -1,7 +1,7 @@
 /** Turns the generated level art into game images. Usage: pnpm level:build */
 import { mkdir } from "node:fs/promises";
 import sharp, { type Sharp } from "sharp";
-import { buildSheet, removeKey, type Bitmap } from "./sheet.ts";
+import { buildSheet, crop, removeKey, type Bitmap } from "./sheet.ts";
 
 const SOURCE = "assets-src/level";
 const OUTPUT = "public/level";
@@ -15,15 +15,6 @@ async function load(path: string): Promise<Bitmap> {
 
 function image({ data, width, height }: Bitmap): Sharp {
   return sharp(Buffer.from(data), { raw: { width, height, channels: 4 } });
-}
-
-function crop({ data, width, height }: Bitmap, left: number, cropWidth: number): Bitmap {
-  const out = new Uint8ClampedArray(cropWidth * height * 4);
-  for (let y = 0; y < height; y++) {
-    const from = (y * width + left) * 4;
-    out.set(data.subarray(from, from + cropWidth * 4), y * cropWidth * 4);
-  }
-  return { data: out, width: cropWidth, height };
 }
 
 /** Mixes the art with the colour of the dusk haze, so heroes stand out in front. */

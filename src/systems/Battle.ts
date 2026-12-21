@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
+import type { Leader } from "../core/shadow.ts";
 import type { Point } from "../core/vitals.ts";
 import { AMBUSH_WARNING_MS, ambushEntry, AMBUSHES } from "../core/ambush.ts";
 import { TILE } from "../core/level.ts";
@@ -62,7 +63,7 @@ export class Battle {
   }
 
   /** `enemyPace` below 1 slows the enemies and their attacks only. */
-  update(deltaMs: number, enemyPace: number): void {
+  update(deltaMs: number, enemyPace: number, leader: Leader): void {
     this.checkAmbushes();
     const view = this.scene.cameras.main.worldView;
     for (const enemy of this.enemies) {
@@ -74,7 +75,7 @@ export class Battle {
       this.hostile.launch(this.boss.update(this.player, deltaMs * enemyPace));
       if (this.boss.alive && this.boss.overlaps(this.player)) this.player.damage(1);
     }
-    this.updateShadows(deltaMs);
+    this.updateShadows(deltaMs, leader);
     this.hostile.update(deltaMs * enemyPace);
     this.friendly.update(deltaMs);
     for (const enemy of this.enemies) {
@@ -128,7 +129,7 @@ export class Battle {
     for (const { x, y, warning } of this.enemies) if (warning) graphics.lineBetween(x, y, warning.x, warning.y);
   }
 
-  private updateShadows(deltaMs: number): void {
+  private updateShadows(deltaMs: number, leader: Leader): void {
     for (let i = this.shadows.length - 1; i >= 0; i--) {
       const shadow = this.shadows[i];
       if (!shadow) continue;
@@ -139,7 +140,7 @@ export class Battle {
         this.shadows.splice(i, 1);
         continue;
       }
-      this.friendly.launch(body.update(this.nearest(body), this.level, deltaMs));
+      this.friendly.launch(body.accompany(leader, this.nearest(body), this.level, deltaMs));
       shadow.contactMs -= deltaMs;
       const struck = this.targets.find((t) => t.alive && touches(body, Math.min(body.width, body.height) / 2, t));
       if (struck && shadow.contactMs <= 0) {

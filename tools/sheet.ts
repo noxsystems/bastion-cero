@@ -37,6 +37,16 @@ export function removeKey(source: Bitmap): Bitmap {
   return { data, width: source.width, height: source.height };
 }
 
+/** A full-height slice of the image. */
+export function crop({ data, width, height }: Bitmap, left: number, cropWidth: number): Bitmap {
+  const out = new Uint8ClampedArray(cropWidth * height * 4);
+  for (let y = 0; y < height; y++) {
+    const from = (y * width + left) * 4;
+    out.set(data.subarray(from, from + cropWidth * 4), y * cropWidth * 4);
+  }
+  return { data: out, width: cropWidth, height };
+}
+
 interface Box {
   left: number;
   right: number;

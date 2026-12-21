@@ -4,6 +4,7 @@ import { ARENA_WIDTH } from "../core/boss.ts";
 import { EMPTY_ARSENAL, inHand, pickUp, spare, swap, type Arsenal } from "../core/arsenal.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { CASTLE_LEVEL, TEST_LEVEL, TILE } from "../core/level.ts";
+import type { Leader } from "../core/shadow.ts";
 import {
   addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, newVitals, reachCheckpoint, withMaxHealth,
   type DamageResult, type Point, type Vitals,
@@ -12,6 +13,7 @@ import { fire, HEROES, type Hero, type Weapon } from "../core/weapons.ts";
 import { Abilities } from "../systems/Abilities.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { Battle } from "../systems/Battle.ts";
+import { preloadEffects } from "../systems/effects.ts";
 import { HeroView } from "../systems/HeroView.ts";
 import { Level } from "../systems/Level.ts";
 import { Pickups, type PowerUp } from "../systems/Pickups.ts";
@@ -80,6 +82,7 @@ export class PlayScene extends Phaser.Scene {
     HeroView.preload(this);
     Backdrop.preload(this);
     Level.preload(this);
+    preloadEffects(this);
   }
 
   create(): void {
@@ -124,7 +127,7 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     if (this.diedAt !== undefined) {
-      this.battle.update(delta, 1);
+      this.battle.update(delta, 1, this.leader());
       if (now - this.diedAt >= DYING_MS) this.respawn(now);
       this.draw(now);
       return;
@@ -134,7 +137,7 @@ export class PlayScene extends Phaser.Scene {
     this.shoot(now);
     this.useAbility(now);
     this.projectiles.update(delta);
-    this.battle.update(delta, this.abilities.enemyPace(now));
+    this.battle.update(delta, this.abilities.enemyPace(now), this.leader());
     this.pickups.collect(this.player, (kind) => this.take(kind, now));
     this.checkHazards(now);
     this.checkBoss();
@@ -365,6 +368,11 @@ export class PlayScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.layer, undefined, (_player, tile) => {
       return !this.level.isPlatform(tile as Phaser.Tilemaps.Tile) || this.time.now >= this.dropUntil;
     });
+  }
+
+  /** Where Sunrev's shadows follow. */
+  private leader(): Leader {
+    return { x: this.player.x, y: this.player.y, facing: this.facing };
   }
 
   /** How enemies see the player. */

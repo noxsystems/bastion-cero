@@ -230,6 +230,8 @@ try {
 
     await freshRun(3);
     await place(enemyX - 130, 320);
+    // This proves enemies can be beaten, not that standing still is safe.
+    await page.evaluate(`(() => { const s = window.bastion.scene.getScene("play"); s.vitals = { ...s.vitals, invulnerableUntil: Infinity }; })()`);
     await page.keyboard.down("KeyJ");
     f = await untilFight((v) => health(v, kind) === 0, 9000);
     await page.keyboard.up("KeyJ");
@@ -268,6 +270,18 @@ try {
   await wait(2500);
   await shot("shadow");
   check("the shadow fights the target and not the player", (await combat()).health < 20 && (await fight()).health === 3, await combat());
+  // Away from any target, it has to go where the player goes.
+  const shadowX = () => page.evaluate<number>(`window.bastion.scene.getScene("play").battle.shadows[0]?.body.x ?? NaN`);
+  await place(200, 320);
+  await wait(2200);
+  for (const [arrow, side] of [["ArrowRight", 1], ["ArrowLeft", -1]] as const) {
+    const from = await shadowX();
+    await page.keyboard.down(arrow);
+    await wait(500);
+    await page.keyboard.up(arrow);
+    const gone = (await shadowX()) - from;
+    check(`the shadow follows the player with ${arrow}`, gone * side > 40, { from, gone });
+  }
   f = await untilFight((v) => v.shadows === 0, 6000);
   check("the shadow leaves", f.shadows === 0, f);
 

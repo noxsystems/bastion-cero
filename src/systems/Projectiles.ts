@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import type { Point } from "../core/vitals.ts";
 import type { Shot, Weapon } from "../core/weapons.ts";
+import { explosion, spark } from "./effects.ts";
 
 /** `x`, `y` is the centre. */
 export interface Box extends Point {
@@ -15,27 +16,19 @@ export interface Target extends Box {
 }
 
 interface Projectile {
-  readonly view: Phaser.GameObjects.Rectangle;
+  readonly view: Phaser.GameObjects.Image;
   readonly shot: Shot;
   readonly struck: Set<Target>;
+  readonly radius: number;
   velocity: Point;
   travelled: number;
 }
 
-interface Look {
-  readonly width: number;
-  readonly height: number;
-  readonly color: number;
-}
+/** Hit radius of each shot, whatever its picture measures. */
+const RADIUS: Record<Weapon, number> = { normal: 5, spread: 5, laser: 12, flame: 10, rocket: 8 };
+const SLASH_RADIUS = 14;
 
-const LOOKS: Record<Weapon, Look> = {
-  normal: { width: 10, height: 4, color: 0xf2b63d },
-  spread: { width: 7, height: 7, color: 0xd9482b },
-  laser: { width: 34, height: 4, color: 0x2fa7d6 },
-  flame: { width: 16, height: 16, color: 0xe8762c },
-  rocket: { width: 18, height: 8, color: 0x5d6470 },
-};
-
+const OFF_SCREEN = 40;
 const HOMING_RANGE = 220;
 const TURN_PER_SECOND = 5;
 
@@ -61,10 +54,14 @@ export class Projectiles {
   }
 
   launch(origin: Point, weapon: Weapon, shots: readonly Shot[]): void {
-    const look = LOOKS[weapon];
     for (const shot of shots) {
-      const view = this.scene.add.rectangle(origin.x, origin.y, look.width, look.height, look.color);
-      this.active.push({ view, shot, velocity: shot.velocity, travelled: 0, struck: new Set() });
+      // The sword is the only plain weapon that cuts through.
+      const slash = weapon === "normal" && shot.pierces;
+      const view = this.scene.add
+        .image(origin.x, origin.y, slash ? "shot-slash" : `shot-${weapon}`)
+        .setRotation(Math.atan2(shot.velocity.y, shot.velocity.x));
+      const radius = slash ? SLASH_RADIUS : RADIUS[weapon];
+      this.active.push({ view, shot, radius, velocity: shot.velocity, travelled: 0, struck: new Set() });
     }
   }
 
@@ -81,32 +78,38 @@ export class Projectiles {
 
   /** Moves one projectile; true when it is spent. */
   private advance(projectile: Projectile, seconds: number): boolean {
-    const { view, shot, struck } = projectile;
+    const { view, shot, struck, radius } = projectile;
     if (shot.homing) this.steer(projectile, seconds);
     const { x, y } = projectile.velocity;
     view.setPosition(view.x + x * seconds, view.y + y * seconds).setRotation(Math.atan2(y, x));
     projectile.travelled += Math.hypot(x, y) * seconds;
 
-    const reach = Math.max(view.width, view.height) / 2;
     for (const target of this.targets()) {
-      if (!target.alive || struck.has(target) || !touches(view, reach, target)) continue;
+      if (!target.alive || struck.has(target) || !touches(view, radius, target)) continue;
       struck.add(target);
       if (shot.blastRadius > 0) this.explode(view, shot);
-      else target.damage(shot.damage);
+      else {
+        target.damage(shot.damage);
+        spark(this.scene, view);
+      }
       if (!shot.pierces) return true;
     }
     if (this.isWall(view.x, view.y)) {
       if (shot.blastRadius > 0) this.explode(view, shot);
+      else spark(this.scene, view);
       return true;
     }
+    const screen = this.scene.cameras.main.worldView;
+    if (view.x < screen.left - OFF_SCREEN || view.x > screen.right + OFF_SCREEN) return true;
+    // Short attacks fade out instead of vanishing.
+    view.setAlpha(Math.min(1, 2.5 * (1 - projectile.travelled / shot.range)));
     return projectile.travelled >= shot.range;
   }
 
   private explode(centre: Point, shot: Shot): void {
     for (const target of this.targets())
       if (target.alive && touches(centre, shot.blastRadius, target)) target.damage(shot.damage);
-    const blast = this.scene.add.circle(centre.x, centre.y, shot.blastRadius, 0xf2b63d, 0.7);
-    this.scene.tweens.add({ targets: blast, alpha: 0, scale: 1.2, duration: 220, onComplete: () => blast.destroy() });
+    explosion(this.scene, centre, shot.blastRadius);
   }
 
   private steer(projectile: Projectile, seconds: number): void {

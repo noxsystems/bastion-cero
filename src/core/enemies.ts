@@ -133,7 +133,8 @@ function only(state: EnemyState) {
   return { state, attacks: [] };
 }
 
-function sees(state: EnemyState, target: Point): boolean {
+/** Whether the target is close enough, and at the right height, to attack it. */
+export function sees(state: EnemyState, target: Point): boolean {
   const { x, y } = centre(state);
   if (Math.abs(target.x - x) > ENEMY_SPECS[state.kind].sight) return false;
   if (state.kind === "squire") return Math.abs(target.y - y) < SAME_HEIGHT;
@@ -218,7 +219,7 @@ export function bolt(from: Point, to: Point): Attack {
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
   return {
     look: "bolt", x: from.x, y: from.y, vx: Math.cos(angle) * BOLT_SPEED, vy: Math.sin(angle) * BOLT_SPEED,
-    gravity: 0, damage: 4, range: 460, blastRadius: 0, pierces: false,
+    gravity: 0, damage: 4, range: 800, blastRadius: 0, pierces: false,
   };
 }
 

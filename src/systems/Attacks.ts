@@ -1,24 +1,22 @@
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import type { Attack } from "../core/enemies.ts";
 import type { Point } from "../core/vitals.ts";
+import { explosion } from "./effects.ts";
 import { touches, type Target } from "./Projectiles.ts";
 
 interface Flying {
   readonly attack: Attack;
-  readonly view: Phaser.GameObjects.Rectangle;
+  readonly view: Phaser.GameObjects.Image;
   readonly struck: Set<Target>;
   velocity: Point;
   travelled: number;
 }
 
-const LOOKS: Record<Attack["look"], { width: number; height: number; color: number }> = {
-  bolt: { width: 18, height: 4, color: 0x7a1f1f },
-  feather: { width: 14, height: 5, color: 0x3b4252 },
-  bomb: { width: 12, height: 12, color: 0x2b2b2b },
-  charge: { width: 28, height: 52, color: 0x3a3440 },
-  wave: { width: 26, height: 24, color: 0x8fd8ff },
-  rock: { width: 22, height: 22, color: 0x8a7a6c },
-};
+/** Hit radius of each attack, whatever its picture measures. */
+const RADIUS: Record<Attack["look"], number> = { bolt: 2, feather: 3, bomb: 6, charge: 14, wave: 12, rock: 11 };
+/** The shadow charge is a squire in mid-lunge. */
+const CHARGE_FRAME = 6;
+const SHADOW_TINT = 0x6a5666;
 
 /** Attacks thrown by one side: the enemies, or Sunrev's shadows. */
 export class Attacks {
@@ -46,8 +44,14 @@ export class Attacks {
 
   launch(attacks: readonly Attack[]): void {
     for (const attack of attacks) {
-      const { width, height, color } = LOOKS[attack.look];
-      const view = this.scene.add.rectangle(attack.x, attack.y, width, height, color, this.alpha);
+      const view =
+        attack.look === "charge"
+          ? this.scene.add.image(attack.x, attack.y, "enemy-squire", CHARGE_FRAME)
+          : this.scene.add.image(attack.x, attack.y, `attack-${attack.look}`);
+      if (this.alpha < 1) view.setAlpha(this.alpha).setTint(SHADOW_TINT);
+      // The squire is drawn facing left, everything else facing right.
+      if (attack.look === "charge") view.setFlipX(attack.vx > 0);
+      else if (attack.look === "wave") view.setFlipX(attack.vx < 0);
       this.flying.push({ attack, view, velocity: { x: attack.vx, y: attack.vy }, travelled: 0, struck: new Set() });
     }
   }
@@ -90,10 +94,11 @@ export class Attacks {
     const velocity = { x: flying.velocity.x, y: flying.velocity.y + attack.gravity * seconds };
     flying.velocity = velocity;
     view.setPosition(view.x + velocity.x * seconds, view.y + velocity.y * seconds);
-    if (attack.look !== "charge" && attack.look !== "wave") view.setRotation(Math.atan2(velocity.y, velocity.x));
+    if (attack.look === "bomb" || attack.look === "rock") view.rotation += 4 * seconds;
+    else if (attack.look === "bolt" || attack.look === "feather") view.setRotation(Math.atan2(velocity.y, velocity.x));
     flying.travelled += Math.hypot(velocity.x, velocity.y) * seconds;
 
-    const reach = Math.min(view.width, view.height) / 2;
+    const reach = RADIUS[attack.look];
     for (const target of this.targets()) {
       if (!target.alive || struck.has(target) || !touches(view, reach, target)) continue;
       struck.add(target);
@@ -111,7 +116,6 @@ export class Attacks {
   private explode(centre: Point, attack: Attack): void {
     for (const target of this.targets())
       if (target.alive && touches(centre, attack.blastRadius, target)) target.damage(attack.damage);
-    const blast = this.scene.add.circle(centre.x, centre.y, attack.blastRadius, 0xd9482b, 0.7);
-    this.scene.tweens.add({ targets: blast, alpha: 0, scale: 1.2, duration: 220, onComplete: () => blast.destroy() });
+    explosion(this.scene, centre, attack.blastRadius);
   }
 }
