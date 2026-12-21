@@ -105,4 +105,14 @@ describe("buildSheet", () => {
     const second = Array.from({ length: 17 }, (_, x) => pixel(sheet, 17 + x, 5)[3]);
     expect(second.filter((a) => a === 255)).toHaveLength(6);
   });
+
+  it("can keep the drawn height of flying frames instead of a ground line", () => {
+    // The same body, 3px lower in the second cell.
+    const { sheet, frameHeight } = buildSheet(source, 2, 10, "drawn");
+    expect(frameHeight).toBe(13);
+    expect(pixel(sheet, 0, 0)).toEqual(RUST);
+    expect(pixel(sheet, 0, 10)[3]).toBe(0);
+    expect(pixel(sheet, 8, 2)[3]).toBe(0);
+    expect(pixel(sheet, 8, 12)).toEqual(RUST);
+  });
 });

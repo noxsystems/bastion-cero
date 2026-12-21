@@ -84,3 +84,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L18 (2026-12-21)** Fondo con cuatro capas, suelo de piedra, pinchos y brasero de checkpoint en el juego (`pnpm level:build`). 58 pruebas unitarias, build y `pnpm smoke` (81 comprobaciones) pasan. `enemies-v1.png` y `boss-v1.png` esperan aprobación antes de animarse.
 - **L19 (2026-12-21, usuario)** Sobre `boss-v1.png`: "al jefe no le flta una pierna o asi es?". Es un error del dibujo; se genera `boss-v2.png` con las dos piernas.
 - **L20 (2026-12-21, usuario)** Sobre los cuatro enemigos de `enemies-v1.png`: "dale me gusta". Aprobados. El jefe espera la v2.
+- **L21 (2026-12-21)** Mapa del castillo, pelea con el jefe y enemigos animados. 73 pruebas unitarias, build, `pnpm smoke` (81) y `pnpm smoke:castle` (10, recorre el nivel completo) pasan. El jefe usa un bloque provisorio: `boss-v2.png`, con las dos piernas, espera el visto bueno del usuario para animarse.

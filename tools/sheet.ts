@@ -116,9 +116,10 @@ function sample(image: Bitmap, owners: Int16Array, frame: number, x0: number, y0
 /**
  * Cuts equal cells and stands every frame on the same ground line. The first
  * frame, a standing pose, is scaled to `height` and sets the scale of the rest.
- * Horizontal position inside the cell is kept.
+ * Horizontal position inside the cell is kept. Flying figures use `drawn` to
+ * keep their vertical position too.
  */
-export function buildSheet(source: Bitmap, frames: number, height: number): Sheet {
+export function buildSheet(source: Bitmap, frames: number, height: number, vertical: "ground" | "drawn" = "ground"): Sheet {
   const image = removeKey(source);
   const cell = Math.floor(image.width / frames);
   const owners = ownersOf(image, frames, cell);
@@ -132,14 +133,17 @@ export function buildSheet(source: Bitmap, frames: number, height: number): Shee
   const right = Math.max(...boxes.map((b) => b.right));
   const heights = boxes.map((b) => b.bottom - b.top);
   const scale = heights[0]! / height;
-  const frameHeight = Math.ceil(Math.max(...heights) / scale);
+  const lowest = Math.max(...boxes.map((b) => b.bottom));
+  const highest = Math.min(...boxes.map((b) => b.top));
+  const tallest = vertical === "drawn" ? lowest - highest : Math.max(...heights);
+  const frameHeight = Math.ceil(tallest / scale);
   const frameWidth = Math.ceil((right - left) / scale);
   const width = frameWidth * frames;
   const data = new Uint8ClampedArray(width * frameHeight * 4);
 
   boxes.forEach((box, f) => {
     const originX = f * cell + left;
-    const originY = box.bottom - frameHeight * scale;
+    const originY = (vertical === "drawn" ? lowest : box.bottom) - frameHeight * scale;
     for (let y = 0; y < frameHeight; y++)
       for (let x = 0; x < frameWidth; x++) {
         const sx = originX + x * scale;

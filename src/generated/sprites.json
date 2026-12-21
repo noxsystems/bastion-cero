@@ -93,5 +93,25 @@
     "frameWidth": 14,
     "frameHeight": 19,
     "anchorX": 7
+  },
+  "enemy-squire": {
+    "frameWidth": 70,
+    "frameHeight": 60,
+    "anchorX": 39
+  },
+  "enemy-crossbow": {
+    "frameWidth": 69,
+    "frameHeight": 66,
+    "anchorX": 40
+  },
+  "enemy-raven": {
+    "frameWidth": 71,
+    "frameHeight": 64,
+    "anchorX": 36
+  },
+  "enemy-bomber": {
+    "frameWidth": 77,
+    "frameHeight": 82,
+    "anchorX": 44
   }
 }

@@ -1,6 +1,8 @@
 /** Turns every generated sheet into game sprites. Usage: pnpm sprites:build */
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
+import { ENEMY_KINDS } from "../src/core/enemies.ts";
+import { ENEMY_FRAMES } from "../src/core/enemyPoses.ts";
 import { SHEETS } from "../src/core/poses.ts";
 import { buildSheet } from "./sheet.ts";
 
@@ -8,22 +10,26 @@ import { buildSheet } from "./sheet.ts";
 const HERO_HEIGHT = 64;
 const DRONE_HEIGHT = 18;
 
-const sheets = [
+const ENEMY_HEIGHTS = { squire: 60, crossbow: 64, raven: 46, bomber: 72 };
+
+const sheets: { folder: string; sheet: string; frames: number; height: number; id?: string; flying?: boolean }[] = [
   ...Object.entries(SHEETS).flatMap(([hero, list]) =>
-    Object.entries(list).map(([sheet, frames]) => ({ hero, sheet, frames, height: HERO_HEIGHT })),
+    Object.entries(list).map(([sheet, frames]) => ({ folder: hero, sheet, frames, height: HERO_HEIGHT })),
   ),
-  { hero: "sibila", sheet: "drone", frames: 4, height: DRONE_HEIGHT },
+  { folder: "sibila", sheet: "drone", frames: 4, height: DRONE_HEIGHT },
+  ...ENEMY_KINDS.map((kind) => ({
+    folder: "enemies", sheet: kind, id: `enemy-${kind}`, frames: ENEMY_FRAMES[kind], height: ENEMY_HEIGHTS[kind], flying: kind === "raven",
+  })),
 ];
 
 await mkdir("public/sprites", { recursive: true });
 await mkdir("src/generated", { recursive: true });
 const manifest: Record<string, { frameWidth: number; frameHeight: number; anchorX: number }> = {};
-for (const { hero, sheet: name, frames, height } of sheets) {
-  const source = `assets-src/${hero}/${name}.png`;
+for (const { folder, sheet: name, frames, height, flying, id = `${folder}-${name}` } of sheets) {
+  const source = `assets-src/${folder}/${name}.png`;
   const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bitmap = { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
-  const { sheet, frameWidth, frameHeight, anchorX } = buildSheet(bitmap, frames, height);
-  const id = `${hero}-${name}`;
+  const { sheet, frameWidth, frameHeight, anchorX } = buildSheet(bitmap, frames, height, flying ? "drawn" : "ground");
   await sharp(Buffer.from(sheet.data), { raw: { width: sheet.width, height: sheet.height, channels: 4 } })
     .png({ compressionLevel: 9 })
     .toFile(`public/sprites/${id}.png`);

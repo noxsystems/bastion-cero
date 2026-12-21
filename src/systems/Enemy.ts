@@ -1,12 +1,16 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import {
   centre, ENEMY_SPECS, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World,
 } from "../core/enemies.ts";
+import { DEFEATED_FRAME, enemyFrame } from "../core/enemyPoses.ts";
 import type { Point } from "../core/vitals.ts";
+import sprites from "../generated/sprites.json";
 import type { Target } from "./Projectiles.ts";
 
-const COLORS: Record<EnemyKind, number> = { squire: 0x7d4a35, crossbow: 0x4a5a45, raven: 0x3b4252, bomber: 0x6b3f52 };
-const SHADOW_COLOR = 0x3a3440;
+const SHADOW_TINT = 0x6a5666;
+const WARNING_TINT = 0xffb8a0;
+/** The raven frames leave room below for the lowered wings. */
+const RAVEN_DROP = 21;
 
 /** An enemy, or the shadow of one fighting for Sunrev. */
 export class Enemy implements Target {
@@ -15,9 +19,11 @@ export class Enemy implements Target {
   readonly height: number;
   health: number;
   state: EnemyState;
-  private readonly view: Phaser.GameObjects.Rectangle;
-  private readonly eye: Phaser.GameObjects.Rectangle;
-  private readonly color: number;
+  private readonly scene: Phaser.Scene;
+  private readonly shadow: boolean;
+  private readonly view: Phaser.GameObjects.Sprite;
+  /** Own clock, so the animation slows down with the enemy. */
+  private clock = 0;
   private flashMs = 0;
 
   constructor(scene: Phaser.Scene, kind: EnemyKind, feet: Point, shadow = false) {
@@ -27,9 +33,9 @@ export class Enemy implements Target {
     this.height = spec.height;
     this.health = spec.health;
     this.state = spawnEnemy(kind, feet);
-    this.color = shadow ? SHADOW_COLOR : COLORS[kind];
-    this.view = scene.add.rectangle(0, 0, spec.width, spec.height, this.color, shadow ? 0.6 : 1);
-    this.eye = scene.add.rectangle(0, 0, 6, 4, 0x6fd0ff);
+    this.scene = scene;
+    this.shadow = shadow;
+    this.view = scene.add.sprite(0, 0, `enemy-${kind}`);
     this.draw();
   }
 
@@ -54,6 +60,7 @@ export class Enemy implements Target {
     if (!this.alive) return [];
     const { state, attacks } = step(this.state, target, world, deltaMs);
     this.state = state;
+    this.clock += deltaMs;
     this.flashMs = Math.max(0, this.flashMs - deltaMs);
     this.draw();
     return attacks;
@@ -62,22 +69,34 @@ export class Enemy implements Target {
   damage(amount: number): void {
     this.health = Math.max(0, this.health - amount);
     this.flashMs = 50;
-    if (!this.alive) this.setVisible(false);
+    if (!this.alive) this.fall();
   }
 
   destroy(): void {
     this.view.destroy();
-    this.eye.destroy();
   }
 
-  private setVisible(visible: boolean): void {
-    this.view.setVisible(visible);
-    this.eye.setVisible(visible);
+  private fall(): void {
+    this.view.clearTint().setTintMode(Phaser.TintModes.MULTIPLY).setFrame(DEFEATED_FRAME[this.kind]);
+    this.scene.tweens.add({ targets: this.view, alpha: 0, delay: 500, duration: 500 });
   }
 
   private draw(): void {
-    const warning = this.state.mode === "windup";
-    this.view.setPosition(this.x, this.y).setFillStyle(this.flashMs > 0 ? 0xffffff : this.color, this.view.fillAlpha);
-    this.eye.setPosition(this.x + this.state.facing * 8, this.y - this.height / 4).setFillStyle(warning ? 0xff4030 : 0x6fd0ff);
+    const { facing, mode, x, y } = this.state;
+    const { frameWidth, anchorX } = sprites[`enemy-${this.kind}`];
+    const origin = anchorX / frameWidth;
+    // The art faces left.
+    this.view
+      .setFrame(enemyFrame(this.state, this.clock))
+      .setFlipX(facing > 0)
+      .setOrigin(facing > 0 ? 1 - origin : origin, 1)
+      .setPosition(Math.round(x), Math.round(y + (this.kind === "raven" ? RAVEN_DROP : 0)));
+    if (this.flashMs > 0) this.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else {
+      const tint = this.shadow ? SHADOW_TINT : mode === "windup" ? WARNING_TINT : 0xffffff;
+      this.view.setTint(tint).setTintMode(Phaser.TintModes.MULTIPLY);
+    }
+    // Shadows flicker like a damaged recording.
+    if (this.shadow) this.view.setAlpha(Math.floor(this.clock / 70) % 5 === 0 ? 0.35 : 0.7);
   }
 }
