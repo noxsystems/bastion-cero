@@ -61,7 +61,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - [x] T4 Armas y potenciadores (S6) | inline | commit: 5568a6c
 - [x] T5a Enemigos, atributos y habilidades (S3-S5, S13-S15) | inline | commit: 2498895
 - [x] T5b Animaciones de los personajes en el juego (S3-S5, S10) | inline + Codex | commit: 87a0ec1, 5675b2b
-- [ ] T6 Nivel del castillo, arte de enemigos y jefe (S1, S2) | inline + Codex | commit: -
+- [x] T6 Nivel del castillo, arte de enemigos y jefe (S1, S2) | inline + Codex | commit: 31e9074, 18ee29a, 5f2d815, 6937818, 714fe3d, f1daf6e
 - [ ] T7 Pantallas, HUD y ranking local (S8) | inline | commit: -
 - [ ] T8 Música y efectos (S9) | inline | commit: -
 - [ ] T9 Partida completa en navegador, de inicio a victoria y a Game Over (S1-S10) | inline | commit: -
@@ -93,3 +93,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L23 (2026-12-21)** Jefe y caminatas animados. 85 pruebas unitarias, build, `pnpm smoke` (81) y `pnpm smoke:castle` (11) pasan.
 - **L24 (2026-12-21, usuario)** "dos cosas a mejorar uno los diapros se cortan, dos para obtener habilidades se ven raro las cajas con letras desentonan, y por ultimo por lo menos con sunrev la sombra se va para otro lado no acompañá el movimieno del jugador a que me refiero se mueve en direccion contraria".
 - **L25 (2026-12-21)** Hecho lo de L24: disparos de pantalla completa con dibujo propio, reliquias en lugar de letras, explosiones y sombra que acompaña al jugador. 90 pruebas unitarias, build, `pnpm smoke` (83) y `pnpm smoke:castle` (11) pasan.
+- **L26 (2026-12-21, usuario)** "en la proxima iteracion paras y preparas relevo". Relevo en `odd/HANDOFF.md`.
