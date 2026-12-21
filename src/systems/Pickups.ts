@@ -1,9 +1,9 @@
 import type Phaser from "phaser";
 import type { Point } from "../core/vitals.ts";
-import type { Weapon } from "../core/weapons.ts";
+import type { SpecialWeapon } from "../core/arsenal.ts";
 import type { Level } from "./Level.ts";
 
-export type PowerUp = Exclude<Weapon, "normal"> | "speed" | "shield" | "life";
+export type PowerUp = SpecialWeapon | "speed" | "shield" | "life";
 
 const POWER_UPS: Record<string, { kind: PowerUp; color: number }> = {
   S: { kind: "spread", color: 0xd9482b },

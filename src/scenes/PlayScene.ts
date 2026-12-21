@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { aim, type Facing } from "../core/aim.ts";
+import { EMPTY_ARSENAL, inHand, pickUp, spare, swap, type Arsenal } from "../core/arsenal.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { TEST_LEVEL, TILE } from "../core/level.ts";
 import {
@@ -34,14 +35,14 @@ const WEAPON_NAMES: Record<Weapon, string> = {
   rocket: "COHETE",
 };
 
-type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk";
+type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk" | "swap";
 
 export class PlayScene extends Phaser.Scene {
   vitals!: Vitals;
   facing: Facing = 1;
   crouching = false;
   hero: Hero = "sunrev";
-  weapon: Weapon = "normal";
+  arsenal: Arsenal = EMPTY_ARSENAL;
   battle!: Battle;
   projectiles!: Projectiles;
   abilities!: Abilities;
@@ -81,7 +82,7 @@ export class PlayScene extends Phaser.Scene {
     this.crouching = false;
     this.groundedAt = this.jumpPressedAt = -Infinity;
     this.dropUntil = this.nextShotAt = this.boostUntil = 0;
-    this.weapon = "normal";
+    this.arsenal = EMPTY_ARSENAL;
     this.shotAt = this.hurtAt = this.landedAt = -Infinity;
     this.leftGroundAt = this.diedAt = undefined;
 
@@ -181,9 +182,11 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private shoot(now: number): void {
+    if (this.pressed("swap")) this.arsenal = swap(this.arsenal);
     if (!this.held("shoot") || now < this.nextShotAt) return;
-    const { cooldownMs, shots } = fire(this.hero, this.weapon, this.aimAt);
-    this.projectiles.launch(this.muzzle(), this.weapon, shots);
+    const weapon = inHand(this.arsenal);
+    const { cooldownMs, shots } = fire(this.hero, weapon, this.aimAt);
+    this.projectiles.launch(this.muzzle(), weapon, shots);
     this.nextShotAt = now + cooldownMs;
     this.shotAt = now;
   }
@@ -206,7 +209,7 @@ export class PlayScene extends Phaser.Scene {
     if (kind === "speed") this.boostUntil = now + BOOST_MS;
     else if (kind === "shield") this.vitals = addShield(this.vitals);
     else if (kind === "life") this.vitals = addLife(this.vitals);
-    else this.weapon = kind;
+    else this.arsenal = pickUp(kind);
   }
 
   /** Test level only, until the character select screen exists. */
@@ -249,7 +252,7 @@ export class PlayScene extends Phaser.Scene {
       this.body.setVelocityY(-JUMP / 2);
     }
     if (outcome === "lifeLost") {
-      this.weapon = "normal";
+      this.arsenal = EMPTY_ARSENAL;
       this.boostUntil = 0;
       if (fell) this.respawn(now);
       else {
@@ -288,8 +291,10 @@ export class PlayScene extends Phaser.Scene {
   private draw(now: number): void {
     this.drawHero(now);
     const { lives, health, maxHealth, shield } = this.vitals;
+    const other = spare(this.arsenal);
     this.hud.setText(
-      `${HERO_STATS[this.hero].name}  VIDAS ${lives}  SALUD ${health}/${maxHealth}  ARMA ${WEAPON_NAMES[this.weapon]}` +
+      `${HERO_STATS[this.hero].name}  VIDAS ${lives}  SALUD ${health}/${maxHealth}  ARMA ${WEAPON_NAMES[inHand(this.arsenal)]}` +
+        (other ? `  [Q] ${WEAPON_NAMES[other]}` : "") +
         (shield > 0 ? `  ESCUDO ${shield}` : "") +
         (now < this.boostUntil ? "  VELOZ" : "") +
         `\n${this.abilities.status(this.hero, now)}`,
@@ -357,7 +362,7 @@ export class PlayScene extends Phaser.Scene {
   private createKeys(): void {
     const keyboard = this.input.keyboard;
     if (!keyboard) throw new Error("Keyboard input is required");
-    const { LEFT, RIGHT, UP, DOWN, A, D, W, S, SPACE, K, J, X, L, C, SHIFT, ONE, TWO, THREE } = Phaser.Input.Keyboard.KeyCodes;
+    const { LEFT, RIGHT, UP, DOWN, A, D, W, S, SPACE, K, J, X, L, C, SHIFT, Q, ONE, TWO, THREE } = Phaser.Input.Keyboard.KeyCodes;
     const add = (...codes: number[]) => codes.map((code) => keyboard.addKey(code));
     this.keys = {
       left: add(LEFT, A),
@@ -368,6 +373,7 @@ export class PlayScene extends Phaser.Scene {
       shoot: add(J, X),
       ability: add(L, C),
       walk: add(SHIFT),
+      swap: add(Q),
     };
     this.heroKeys = add(ONE, TWO, THREE);
   }

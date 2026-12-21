@@ -122,13 +122,13 @@ try {
   const combat = () =>
     page.evaluate<Combat>(`(() => {
       const s = window.bastion.scene.getScene("play");
-      return { weapon: s.weapon, hero: s.hero, health: s.battle.dummies[0].health, shots: s.projectiles.count,
+      return { weapon: s.arsenal.usingSpecial ? s.arsenal.special : "normal", hero: s.hero, health: s.battle.dummies[0].health, shots: s.projectiles.count,
         lives: s.vitals.lives, shield: s.vitals.shield };
     })()`);
   const setWeapon = (weapon: string) =>
     page.evaluate(`(() => {
       const s = window.bastion.scene.getScene("play");
-      s.weapon = "${weapon}"; s.battle.dummies[0].health = 20;
+      s.arsenal = "${weapon}" === "normal" ? { usingSpecial: false } : { special: "${weapon}", usingSpecial: true }; s.battle.dummies[0].health = 20;
     })()`);
   const heroes = ["sunrev", "magda", "sibila"];
   for (const [i, hero] of heroes.entries()) {
@@ -159,6 +159,12 @@ try {
   await wait(150);
   c = await combat();
   check("picks up the flamethrower", c.weapon === "flame", c);
+  await page.keyboard.press("KeyQ", { delay: 60 });
+  c = await combat();
+  check("swaps back to the own weapon", c.weapon === "normal", c);
+  await page.keyboard.press("KeyQ", { delay: 60 });
+  c = await combat();
+  check("swaps to the special weapon again", c.weapon === "flame", c);
   await place(528, 124);
   await wait(200);
   c = await combat();
@@ -327,6 +333,7 @@ try {
   check("reaches the checkpoint", s.checkpointX === 1168, s);
   await wait(1600);
 
+  await setWeapon("laser");
   await place(1808, 316);
   s = await until((v) => v.health < 3);
   check("spikes hurt once", s.health === 2 && s.lives === 2, s);
@@ -339,6 +346,7 @@ try {
   s = await state();
   check("dying plays the death animation in place", (await shown()) === "sunrev-death:4" && Math.abs(s.x - 1808) < 2, await shown());
   s = await until((v) => v.x === 1168);
+  check("losing a life drops the special weapon", (await combat()).weapon === "normal", await combat());
   check("losing all health returns to the checkpoint", s.lives === 1 && s.health === 3 && s.x === 1168, s);
 
   await place(1060, 330);

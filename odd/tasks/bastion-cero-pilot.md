@@ -23,6 +23,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
   - **(propuesto)** Rápida, poca vida.
 - **S6 Armas.** Consigna: "Disparo convencional", "Disparo múltiple", "Láser", "Lanzallamas", "Lanzacohetes"; más potenciadores de velocidad, protección y vidas.
   - Confirmado: el potenciador transforma el arma propia. Láser: la espada lanza un corte de luz y el dron dispara un rayo.
+  - Se llevan dos: el arma propia siempre, más una especial. Q cambia entre ellas; otra caja reemplaza solo la especial, y perder una vida la quita.
 - **S7 Mecánicas.** Consigna: correr, saltar y agacharse; disparar en múltiples direcciones; plataformas y obstáculos; colisiones; tres vidas; invulnerabilidad temporal al recibir daño; checkpoints.
 - **S8 Interfaz.** Consigna: inicio, selector de personajes, instrucciones y controles, HUD con vidas, arma, puntuación y nivel, pausa, Game Over, victoria, ranking local.
 - **S9 Sonido.** Consigna: música retro, efectos de disparos, explosiones, saltos y daño, música especial para el jefe, silenciar.
@@ -72,3 +73,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L14 (2026-12-21, usuario)** "sabes que nos falto de los personajes los movimientos el salto con giro la caminata etc los bocetos pues". Se generan caminata, corrida, salto con giro, ataque, daño y muerte de los tres con `assets-src/heroes.sh`.
 - **L15 (2026-12-21, usuario)** "ok siento que el movimietno se siete algo lento un poco solamente". Reemplaza a L11 en la velocidad.
 - **L16 (2026-12-21)** T5b en 5675b2b: 19 hojas en el juego, 52 pruebas unitarias, build y `pnpm smoke` (78 comprobaciones) pasan. Faltan arte de escenario y enemigos (T6).
+- **L17 (2026-12-21, usuario)** "en las cajas de habilideades hay formas de cambir entre diparor o cuando escoges uno se elimina el otro?". Eligió "Llevar 2 y cambiar con una tecla". Sobre la nueva velocidad: "dale quedo bien".
