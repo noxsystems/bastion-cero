@@ -8,6 +8,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 
 - **S1 Alcance.** 1 nivel completo y pulido, con jefe, 3 personajes, 5 armas, HUD y sonido. No los 10 niveles.
 - **S2 Universo.** Usuario: "peleamos contra enemigos mejorados tecnologicamente en un escenario desiertico un castillo en medio de la nada con distintos ecenario medievales". Tono post-apocalíptico retro serio.
+  - Ambiente. Usuario: "el fondo y la ambienta un poco darksoul el escenario". Gótico, ruinoso y melancólico, sin copiar lugares ni diseños de Dark Souls. Los fondos quedan más claros y brumosos que los personajes, para que Sunrev se lea.
   - **(propuesto)** Una máquina que se cree rey convierte gente en caballeros mecánicos; los tres entran a apagarla.
 - **S3 Sunrev** (hombre). Usuario: "habilidad copiar una habilidad del enemigo por un cierto tiempo armamento y demas pero en lugar de mostrar al otro personaje sera una sombra de el"; "convocar a un enemigo derrotado por cierto tiempo"; "lo enmascarmos y lo vestimos de negro, arma unica una espada".
   - Aspecto elegido: máscara negra redonda con un aro dorado, como un eclipse; ropa negra de viajero del desierto, con capucha; espada medieval recta, negra con borde dorado encendido.
@@ -50,3 +51,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L6 (2026-12-21)** T2 y T3 en ce05733: 19 pruebas unitarias, build y `pnpm smoke` (14 comprobaciones con teclado real en Chromium) pasan. Todavía con bloques provisorios. Lámina `cast-v2.png` con los cambios pedidos; espera aprobación. Magda, Sunrev y Sibila aún comparten atributos (T5).
 - **L7 (2026-12-21, usuario)** Sobre la v2: "ok mas joven a la enfermera". Sunrev y Sibila quedan como en la v2.
 - **L8 (2026-12-21)** T4 en 5568a6c: 27 pruebas unitarias, build y `pnpm smoke` (34 comprobaciones) pasan. Las 5 armas dañan con los 3 personajes. El arma se conserva hasta perder una vida. Lámina `cast-v3.png` con Magda más joven; espera aprobación para generar animaciones.
+- **L9 (2026-12-21, usuario)** "el fondo y la ambienta un poco darksoul el escenario".
