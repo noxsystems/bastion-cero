@@ -1,0 +1,47 @@
+# Bastión Cero: piloto
+
+Run & gun 2D original, pixel art 16 bits, jugable en navegador, para la Gentleman Game Jam.
+Piloto: 1 nivel completo con jefe. Consignas completas: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
+Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
+
+## Specs
+
+- **S1 Alcance.** 1 nivel completo y pulido, con jefe, 3 personajes, 5 armas, HUD y sonido. No los 10 niveles.
+- **S2 Universo.** Usuario: "peleamos contra enemigos mejorados tecnologicamente en un escenario desiertico un castillo en medio de la nada con distintos ecenario medievales". Tono post-apocalíptico retro serio.
+  - **(propuesto)** Una máquina que se cree rey convierte gente en caballeros mecánicos; los tres entran a apagarla.
+- **S3 Sunrev** (hombre). Usuario: "habilidad copiar una habilidad del enemigo por un cierto tiempo armamento y demas pero en lugar de mostrar al otro personaje sera una sombra de el"; "convocar a un enemigo derrotado por cierto tiempo"; "lo enmascarmos y lo vestimos de negro, arma unica una espada".
+  - Aspecto elegido: máscara negra redonda con un aro dorado, como un eclipse; ropa negra de viajero del desierto, con capucha; espada negra con borde dorado encendido.
+  - **(propuesto)** Sombras de óxido y estática, para no parecerse a Solo Leveling. Mucho daño de cerca; tiene que arriesgarse.
+- **S4 Magda Trueno** (mujer). Usuario: "lanzar una explosion o granada que barra con los enemigos, soporte de vitalidad a aliados arma unica estilo amatrelladora".
+  - Aspecto elegido: abrigo blanco sucio con cruz verde, trenza gris; mochila con frascos verdes que brillan; ametralladora pesada con cinta de balas.
+  - **(propuesto)** La granada deja vida para quien juega; en cooperativo cura a los dos. Mucha vida, lenta.
+- **S5 Sibila** (mujer). Usuario: "habilidad unica predecir o teletrasportarse arma unica dron de soporte".
+  - Aspecto elegido: delgada, túnica color arena, capucha; ojo mecánico celeste que deja estela; dron esférico que flota como un halcón de cetrería.
+  - **(propuesto)** Combina las dos: ve los ataques venir y se teletransporta. Rápida, poca vida.
+- **S6 Armas.** Consigna: "Disparo convencional", "Disparo múltiple", "Láser", "Lanzallamas", "Lanzacohetes"; más potenciadores de velocidad, protección y vidas.
+  - **(propuesto)** Cada potenciador transforma el arma propia del personaje.
+- **S7 Mecánicas.** Consigna: correr, saltar y agacharse; disparar en múltiples direcciones; plataformas y obstáculos; colisiones; tres vidas; invulnerabilidad temporal al recibir daño; checkpoints.
+- **S8 Interfaz.** Consigna: inicio, selector de personajes, instrucciones y controles, HUD con vidas, arma, puntuación y nivel, pausa, Game Over, victoria, ranking local.
+- **S9 Sonido.** Consigna: música retro, efectos de disparos, explosiones, saltos y daño, música especial para el jefe, silenciar.
+- **S10 Animaciones.** Consigna, por personaje: movimiento, salto, disparo, daño y muerte.
+- **S11 Assets.** Codex CLI genera los gráficos; el código lo hace el agente de Pi. Sin recursos copiados de otros juegos.
+- **S12 Stack (propuesto).** Phaser + TypeScript + Vite, publicado como sitio estático.
+
+## Tasks
+
+- [ ] T1 Lámina de concepto de los 3 personajes, aprobada por el usuario (S3-S5, S11) | inline + Codex | commit: -
+- [ ] T2 Base del proyecto y script que limpia y recorta los assets (S11, S12) | inline | commit: -
+- [ ] T3 Movimiento, colisiones, vidas, invulnerabilidad y checkpoints (S7) | inline | commit: -
+- [ ] T4 Armas y potenciadores (S6) | inline | commit: -
+- [ ] T5 Personajes: atributos, habilidades y animaciones (S3-S5, S10) | inline + Codex | commit: -
+- [ ] T6 Nivel del castillo, enemigos y jefe (S1, S2) | inline + Codex | commit: -
+- [ ] T7 Pantallas, HUD y ranking local (S8) | inline | commit: -
+- [ ] T8 Música y efectos (S9) | inline | commit: -
+- [ ] T9 Partida completa en navegador, de inicio a victoria y a Game Over (S1-S10) | inline | commit: -
+
+## Log
+
+- **L1 (2026-12-21, usuario)** "dale el nombre vamos a planearlo asi como el de los presonajes no soy tan bueno con lo nombres ocupare tu soporte para eso, personaje 1 habilidad copiar una habilidad del enemigo por un cierto tiempo armamento y demas pero en lugar de mostrar al otro personaje sera una sombra de el, 2 habilidad convocar a un enemigo derrotado por cierto tiempo genero hombre para evitar kilombo de este personaje lo enmascarmos y lo vestimos de negro, arma unica una espada, 2 mujer habilidad expecial lanzar una explosion o granada que barra con los enemigos, soporte de vitalidad a aliados arma unica estilo amatrelladora, 3 personaje mujer habilidad unica predecir o teletrasportarse arma unica dron de soporte para la apariencia y nombre dame opciones locura peleamos contra enemigos mejorados tecnologicamente en un escenario desiertico un castillo en medio de la nada con distintos ecenario medievales"
+- **L2 (2026-12-21, usuario)** Eligió: juego "Bastión Cero"; personaje 1 "Sunrev", aspecto "Eclipse"; personaje 2 "Magda Trueno"; personaje 3 "Sibila".
+- **L3 (2026-12-21)** Codex genera imágenes desde `codex exec`: robot de prueba con 4 cuadros, unos 3 min y 64k tokens. El fondo #FF00FF deja borde magenta con un recorte simple; T2 lo corrige.
+- **L4 (2026-12-21)** Lámina `assets-src/concepts/cast-v1.png` generada (~1,5 min, 27k tokens); espera aprobación del usuario. T2 parcial: `pnpm sprites` limpia el magenta, alinea al piso y reduce; 5 pruebas pasan. Falta la base de Phaser.
