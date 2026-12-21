@@ -29,6 +29,17 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **S10 Animaciones.** Consigna, por personaje: movimiento, salto, disparo, daño y muerte.
 - **S11 Assets.** Codex CLI genera los gráficos; el código lo hace el agente de Pi. Sin recursos copiados de otros juegos.
 - **S12 Stack (propuesto).** Phaser + TypeScript + Vite, publicado como sitio estático.
+- **S13 Enemigos del piloto (decisión del agente, ajustable).** Mejorados con tecnología (S2). Cada uno tiene una técnica que Sunrev puede copiar.
+  - `squire` Escudero: terrestre. Patrulla, gira en bordes y paredes, y embiste al ver al jugador en su misma altura. Técnica: embestida.
+  - `crossbow` Ballestero: a distancia. Quieto; apunta, avisa 400 ms y dispara un virote en línea recta. Técnica: ráfaga de 3 virotes.
+  - `raven` Cuervo mecánico: volador. Planea en su altura y se lanza en picada hacia el jugador, luego vuelve a subir. Técnica: lluvia de 3 plumas en picada.
+  - `bomber` Bombardero: a distancia. Lanza bombas en arco que explotan al tocar suelo o jugador. Técnica: bomba en arco.
+  - Tocar un enemigo vivo o su proyectil hace 1 de daño al jugador, con las reglas de invulnerabilidad y escudo ya existentes.
+- **S14 Habilidades (L o C), con recarga visible en el HUD.**
+  - Sunrev: guarda la técnica del último enemigo que derrotó. Toque corto: la usa una vez como sombra. Mantener 350 ms: invoca una sombra de ese enemigo durante 6 s, que pelea a su favor. Sin técnica guardada no hace nada ni gasta recarga. La sombra nunca daña al jugador.
+  - Magda: granada que daña a todos los enemigos visibles en cámara, borra los proyectiles enemigos visibles y le devuelve 1 de salud sin pasar el máximo.
+  - Sibila: durante 2,5 s enemigos y proyectiles enemigos van al 25 % de velocidad y se dibuja la trayectoria de cada ataque; al activarla se teletransporta 120 px hacia donde apunta, sin terminar dentro de una pared ni fuera del mapa.
+- **S15 Atributos.** Salud: Sunrev 3, Magda 5, Sibila 2. Velocidad: Sunrev 170, Magda 145, Sibila 195.
 
 ## Tasks
 
@@ -36,8 +47,9 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - [x] T2 Base del proyecto y script que limpia y recorta los assets (S11, S12) | inline | commit: e5eda45, ce05733
 - [x] T3 Movimiento, colisiones, vidas, invulnerabilidad y checkpoints (S7) | inline | commit: ce05733
 - [x] T4 Armas y potenciadores (S6) | inline | commit: 5568a6c
-- [ ] T5 Personajes: atributos, habilidades y animaciones (S3-S5, S10) | inline + Codex | commit: -
-- [ ] T6 Nivel del castillo, enemigos y jefe (S1, S2) | inline + Codex | commit: -
+- [ ] T5a Enemigos, atributos y habilidades (S3-S5, S13-S15) | gentle-ai-worker | commit: -
+- [ ] T5b Animaciones de los personajes en el juego (S3-S5, S10) | inline + Codex | commit: -
+- [ ] T6 Nivel del castillo, arte de enemigos y jefe (S1, S2) | inline + Codex | commit: -
 - [ ] T7 Pantallas, HUD y ranking local (S8) | inline | commit: -
 - [ ] T8 Música y efectos (S9) | inline | commit: -
 - [ ] T9 Partida completa en navegador, de inicio a victoria y a Game Over (S1-S10) | inline | commit: -
