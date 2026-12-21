@@ -33,7 +33,7 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - [ ] T1 Lámina de concepto de los 3 personajes, aprobada por el usuario (S3-S5, S11) | inline + Codex | commit: -
 - [x] T2 Base del proyecto y script que limpia y recorta los assets (S11, S12) | inline | commit: e5eda45, ce05733
 - [x] T3 Movimiento, colisiones, vidas, invulnerabilidad y checkpoints (S7) | inline | commit: ce05733
-- [ ] T4 Armas y potenciadores (S6) | inline | commit: -
+- [x] T4 Armas y potenciadores (S6) | inline | commit: 5568a6c
 - [ ] T5 Personajes: atributos, habilidades y animaciones (S3-S5, S10) | inline + Codex | commit: -
 - [ ] T6 Nivel del castillo, enemigos y jefe (S1, S2) | inline + Codex | commit: -
 - [ ] T7 Pantallas, HUD y ranking local (S8) | inline | commit: -
@@ -49,3 +49,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L5 (2026-12-21, usuario)** Sobre la v1: "ok para la enfermera vamos a hacerlo mas delgada". Se toma el "ok" como sí a los dos cambios sugeridos (Sibila azul oscuro, espada recta para Sunrev). Sibila: "Las dos juntas". Armas: "El potenciador transforma tu arma".
 - **L6 (2026-12-21)** T2 y T3 en ce05733: 19 pruebas unitarias, build y `pnpm smoke` (14 comprobaciones con teclado real en Chromium) pasan. Todavía con bloques provisorios. Lámina `cast-v2.png` con los cambios pedidos; espera aprobación. Magda, Sunrev y Sibila aún comparten atributos (T5).
 - **L7 (2026-12-21, usuario)** Sobre la v2: "ok mas joven a la enfermera". Sunrev y Sibila quedan como en la v2.
+- **L8 (2026-12-21)** T4 en 5568a6c: 27 pruebas unitarias, build y `pnpm smoke` (34 comprobaciones) pasan. Las 5 armas dañan con los 3 personajes. El arma se conserva hasta perder una vida. Lámina `cast-v3.png` con Magda más joven; espera aprobación para generar animaciones.
