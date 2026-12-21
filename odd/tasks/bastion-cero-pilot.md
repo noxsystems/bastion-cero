@@ -75,3 +75,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L16 (2026-12-21)** T5b en 5675b2b: 19 hojas en el juego, 52 pruebas unitarias, build y `pnpm smoke` (78 comprobaciones) pasan. Faltan arte de escenario y enemigos (T6).
 - **L17 (2026-12-21, usuario)** "en las cajas de habilideades hay formas de cambir entre diparor o cuando escoges uno se elimina el otro?". Eligió "Llevar 2 y cambiar con una tecla". Sobre la nueva velocidad: "dale quedo bien".
 - **L18 (2026-12-21)** Fondo con cuatro capas, suelo de piedra, pinchos y brasero de checkpoint en el juego (`pnpm level:build`). 58 pruebas unitarias, build y `pnpm smoke` (81 comprobaciones) pasan. `enemies-v1.png` y `boss-v1.png` esperan aprobación antes de animarse.
+- **L19 (2026-12-21, usuario)** Sobre `boss-v1.png`: "al jefe no le flta una pierna o asi es?". Es un error del dibujo; se genera `boss-v2.png` con las dos piernas.
