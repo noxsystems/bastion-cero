@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INVULNERABLE_MS, MAX_LIVES, addLife, addShield, fall, hit, isInvulnerable, newVitals, reachCheckpoint, type Vitals } from "./vitals.ts";
+import { INVULNERABLE_MS, MAX_LIVES, addLife, addShield, fall, heal, hit, isInvulnerable, newVitals, reachCheckpoint, withMaxHealth, type Vitals } from "./vitals.ts";
 
 const start = { x: 10, y: 20 };
 
@@ -68,5 +68,16 @@ describe("vitals", () => {
     expect(vitals.lives).toBe(4);
     for (let i = 0; i < 20; i++) vitals = addLife(vitals);
     expect(vitals.lives).toBe(MAX_LIVES);
+  });
+
+  it("heals without passing the maximum", () => {
+    const full = newVitals(5, start);
+    expect(heal(full)).toBe(full);
+    expect(heal(hit(full, 0).vitals).health).toBe(5);
+  });
+
+  it("changes hero with full health and keeps lives and checkpoint", () => {
+    const worn = fall(reachCheckpoint(newVitals(3, start), { x: 99, y: 1 }), 0).vitals;
+    expect(withMaxHealth(worn, 5)).toMatchObject({ health: 5, maxHealth: 5, lives: 2, checkpoint: { x: 99, y: 1 } });
   });
 });

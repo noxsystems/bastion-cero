@@ -90,13 +90,13 @@ try {
   const combat = () =>
     page.evaluate<Combat>(`(() => {
       const s = window.bastion.scene.getScene("play");
-      return { weapon: s.weapon, hero: s.hero, health: s.dummies[0].health, shots: s.projectiles.count,
+      return { weapon: s.weapon, hero: s.hero, health: s.battle.dummies[0].health, shots: s.projectiles.count,
         lives: s.vitals.lives, shield: s.vitals.shield };
     })()`);
   const setWeapon = (weapon: string) =>
     page.evaluate(`(() => {
       const s = window.bastion.scene.getScene("play");
-      s.weapon = "${weapon}"; s.dummies[0].health = 20;
+      s.weapon = "${weapon}"; s.battle.dummies[0].health = 20;
     })()`);
   const heroes = ["sunrev", "magda", "sibila"];
   for (const [i, hero] of heroes.entries()) {
@@ -143,9 +143,137 @@ try {
   await page.keyboard.up("ArrowLeft");
   check("the speed power-up runs faster", boostFrom - (await state()).x > 195, await state());
 
+  // Enemies and abilities. Enemies sit at tiles 76, 92, 108 and 124.
+  interface Fight {
+    x: number;
+    health: number;
+    lives: number;
+    hostile: number;
+    friendly: number;
+    shadows: number;
+    stored: string | null;
+    status: string;
+    enemies: { kind: string; health: number; x: number }[];
+  }
+  const fight = () =>
+    page.evaluate<Fight>(`(() => {
+      const s = window.bastion.scene.getScene("play");
+      return { x: s.player.x, health: s.vitals.health, lives: s.vitals.lives,
+        hostile: s.battle.hostile.count, friendly: s.battle.friendly.count, shadows: s.battle.shadows.length,
+        stored: s.abilities.stored ?? null, status: s.abilities.status(s.hero, s.time.now),
+        enemies: s.battle.enemies.map((e) => ({ kind: e.kind, health: e.health, x: e.x })) };
+    })()`);
+  const untilFight = async (test: (f: Fight) => boolean, ms = 5000) => {
+    const end = Date.now() + ms;
+    let current = await fight();
+    while (!test(current) && Date.now() < end) {
+      await wait(16);
+      current = await fight();
+    }
+    return current;
+  };
+  const freshRun = async (digit: number) => {
+    await page.evaluate(`window.bastion.scene.getScene("play").scene.restart()`);
+    await wait(150);
+    await until((v) => v.grounded && v.lives === 3 && v.x === 80);
+    await page.keyboard.press(`Digit${digit}`, { delay: 60 });
+  };
+  const health = (f: Fight, kind: string) => f.enemies.find((e) => e.kind === kind)?.health ?? -1;
+  const tap = (key: string) => page.keyboard.press(key, { delay: 60 });
+
+  const spots = { squire: 76, crossbow: 92, raven: 108, bomber: 124 };
+  for (const [kind, column] of Object.entries(spots)) {
+    const enemyX = (column + 0.5) * 32;
+    await freshRun(2);
+    await place(enemyX - 130, 320);
+    let f = await untilFight((v) => v.health < 5, 7000);
+    check(`${kind} hurts the player`, f.health === 4, f);
+    await shot(`enemy-${kind}`);
+
+    await freshRun(3);
+    await place(enemyX - 130, 320);
+    await page.keyboard.down("KeyJ");
+    f = await untilFight((v) => health(v, kind) === 0, 9000);
+    await page.keyboard.up("KeyJ");
+    check(`${kind} can be defeated`, health(f, kind) === 0, f);
+  }
+
+  await freshRun(1);
+  await tap("KeyL");
+  await wait(100);
+  let f = await fight();
+  check("Sunrev without a technique spends nothing", f.friendly === 0 && f.status.includes("LISTA"), f);
+  for (const kind of Object.keys(spots)) {
+    await freshRun(1);
+    await place(700, 320);
+    await wait(100);
+    await page.evaluate(`window.bastion.scene.getScene("play").battle.enemies.find((e) => e.kind === "${kind}").damage(99)`);
+    f = await untilFight((v) => v.stored === kind);
+    check(`Sunrev stores the ${kind} technique`, f.stored === kind, f);
+    const dummy = async () => (await combat()).health;
+    await place(kind === "bomber" || kind === "raven" ? 740 : 780, 320);
+    await wait(60);
+    await tap("KeyL");
+    await untilFight((v) => v.friendly === 0 && v.status.includes("s"), 2500);
+    check(`the ${kind} technique hurts the target`, (await dummy()) < 20, await combat());
+    f = await fight();
+    check(`the ${kind} technique starts the cooldown`, !f.status.includes("LISTA"), f);
+  }
+  await freshRun(1);
+  await place(760, 320);
+  await wait(60);
+  await page.evaluate(`window.bastion.scene.getScene("play").abilities.stored = "crossbow"`);
+  await page.keyboard.down("KeyL");
+  f = await untilFight((v) => v.shadows === 1);
+  await page.keyboard.up("KeyL");
+  check("holding the key summons a shadow", f.shadows === 1, f);
+  await wait(2500);
+  await shot("shadow");
+  check("the shadow fights the target and not the player", (await combat()).health < 20 && (await fight()).health === 3, await combat());
+  f = await untilFight((v) => v.shadows === 0, 6000);
+  check("the shadow leaves", f.shadows === 0, f);
+
+  await freshRun(2);
+  await place(92.5 * 32 - 200, 320);
+  f = await untilFight((v) => v.health === 4, 7000);
+  f = await untilFight((v) => v.hostile > 0, 7000);
+  await tap("KeyL");
+  f = await untilFight((v) => health(v, "crossbow") === 0, 500);
+  check(
+    "the grenade clears the screen and heals",
+    health(f, "crossbow") === 0 && health(f, "bomber") === 10 && f.hostile === 0 && f.health === 5,
+    f,
+  );
+  await tap("KeyL");
+  check("the grenade needs its cooldown", !(await fight()).status.includes("LISTA"), await fight());
+
+  await freshRun(3);
+  await place(76.5 * 32 - 260, 320);
+  await wait(150);
+  const paceOf = async () => {
+    const from = await page.evaluate<number>(`window.bastion.scene.getScene("play").time.now`);
+    const before = squireX(await fight());
+    await wait(500);
+    const to = await page.evaluate<number>(`window.bastion.scene.getScene("play").time.now`);
+    return Math.abs(squireX(await fight()) - before) / (to - from);
+  };
+  const squireX = (v: Fight) => v.enemies.find((e) => e.kind === "squire")?.x ?? 0;
+  // The camera glides here, so wait for it to wake the squire.
+  const asleepAt = squireX(await fight());
+  await untilFight((v) => squireX(v) !== asleepAt);
+  const normalPace = await paceOf();
+  const startX = (await fight()).x;
+  await page.keyboard.press("ArrowLeft", { delay: 30 });
+  const turnedX = (await fight()).x;
+  await tap("KeyL");
+  f = await fight();
+  check("Sibila teleports where she aims", Math.abs(turnedX - f.x - 120) < 3 && f.x < startX, f);
+  const slowPace = await paceOf();
+  check("her ability slows the enemies", slowPace > 0 && slowPace < normalPace * 0.4, { normalPace, slowPace });
+  await shot("slow");
+
   // A fresh run for the damage checks below.
-  await page.evaluate(`window.bastion.scene.getScene("play").scene.restart()`);
-  await until((v) => v.grounded && v.lives === 3 && v.x === 80);
+  await freshRun(1);
 
   await place(560, 320);
   await page.keyboard.down("ArrowRight");

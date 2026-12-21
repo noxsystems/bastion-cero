@@ -2,10 +2,14 @@ import type Phaser from "phaser";
 import type { Point } from "../core/vitals.ts";
 import type { Shot, Weapon } from "../core/weapons.ts";
 
-/** Anything the player can shoot. `x`, `y` is the centre. */
-export interface Target extends Point {
+/** `x`, `y` is the centre. */
+export interface Box extends Point {
   readonly width: number;
   readonly height: number;
+}
+
+/** Anything the player can shoot. */
+export interface Target extends Box {
   readonly alive: boolean;
   damage(amount: number): void;
 }
@@ -125,7 +129,7 @@ export class Projectiles {
 }
 
 /** Circle against the target's box. */
-function touches(centre: Point, radius: number, target: Target): boolean {
+export function touches(centre: Point, radius: number, target: Box): boolean {
   const dx = Math.max(Math.abs(centre.x - target.x) - target.width / 2, 0);
   const dy = Math.max(Math.abs(centre.y - target.y) - target.height / 2, 0);
   return dx * dx + dy * dy <= radius * radius;

@@ -1,0 +1,112 @@
+import type Phaser from "phaser";
+import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
+import type { Point } from "../core/vitals.ts";
+import { Attacks } from "./Attacks.ts";
+import { Dummy } from "./Dummy.ts";
+import { Enemy } from "./Enemy.ts";
+import type { Level } from "./Level.ts";
+import { touches, type Target } from "./Projectiles.ts";
+
+const SYMBOLS: Record<EnemyKind, string> = { squire: "E", crossbow: "B", raven: "A", bomber: "M" };
+const WAKE_MARGIN = 64;
+const SHADOW_CONTACT = { damage: 4, everyMs: 500 };
+
+interface Shadow {
+  readonly body: Enemy;
+  leftMs: number;
+  contactMs: number;
+}
+
+/** Both sides of the fight: enemies, Sunrev's shadows and what they throw. */
+export class Battle {
+  readonly enemies: Enemy[];
+  readonly dummies: Dummy[];
+  readonly hostile: Attacks;
+  readonly friendly: Attacks;
+  readonly shadows: Shadow[] = [];
+  private readonly targets: readonly Target[];
+  private readonly defeated = new Set<Enemy>();
+  private readonly scene: Phaser.Scene;
+  private readonly level: Level;
+  private readonly player: Target;
+  private readonly onDefeat: (kind: EnemyKind) => void;
+
+  constructor(scene: Phaser.Scene, level: Level, player: Target, onDefeat: (kind: EnemyKind) => void) {
+    this.scene = scene;
+    this.level = level;
+    this.player = player;
+    this.onDefeat = onDefeat;
+    this.enemies = ENEMY_KINDS.flatMap((kind) => level.find(SYMBOLS[kind]).map((feet) => new Enemy(scene, kind, feet)));
+    this.dummies = level.find("T").map((feet) => new Dummy(scene, feet));
+    this.targets = [...this.enemies, ...this.dummies];
+    const isWall = (x: number, y: number) => level.solid(x, y);
+    this.hostile = new Attacks(scene, () => [player], isWall);
+    this.friendly = new Attacks(scene, () => this.targets, isWall, 0.6);
+  }
+
+  get everyTarget(): readonly Target[] {
+    return this.targets;
+  }
+
+  summon(kind: EnemyKind, feet: Point, ms: number): void {
+    const y = kind === "raven" ? feet.y - 110 : feet.y;
+    this.shadows.push({ body: new Enemy(this.scene, kind, { x: feet.x, y }, true), leftMs: ms, contactMs: 0 });
+  }
+
+  /** `enemyPace` below 1 slows the enemies and their attacks only. */
+  update(deltaMs: number, enemyPace: number): void {
+    const view = this.scene.cameras.main.worldView;
+    for (const enemy of this.enemies) {
+      if (!enemy.alive || enemy.x < view.left - WAKE_MARGIN || enemy.x > view.right + WAKE_MARGIN) continue;
+      this.hostile.launch(enemy.update(this.player, this.level, deltaMs * enemyPace));
+      if (touches(enemy, Math.min(enemy.width, enemy.height) / 2, this.player)) this.player.damage(1);
+    }
+    this.updateShadows(deltaMs);
+    this.hostile.update(deltaMs * enemyPace);
+    this.friendly.update(deltaMs);
+    for (const enemy of this.enemies) {
+      if (enemy.alive || this.defeated.has(enemy)) continue;
+      this.defeated.add(enemy);
+      this.onDefeat(enemy.kind);
+    }
+  }
+
+  /** Hits every enemy on screen and clears what they threw. */
+  sweep(damage: number): void {
+    const view = this.scene.cameras.main.worldView;
+    for (const target of this.targets) if (target.alive && view.contains(target.x, target.y)) target.damage(damage);
+    this.hostile.clearInside(view);
+  }
+
+  /** Draws the path of every attack, announced or in flight. */
+  trace(graphics: Phaser.GameObjects.Graphics): void {
+    this.hostile.trace(graphics);
+    for (const { x, y, warning } of this.enemies) if (warning) graphics.lineBetween(x, y, warning.x, warning.y);
+  }
+
+  private updateShadows(deltaMs: number): void {
+    for (let i = this.shadows.length - 1; i >= 0; i--) {
+      const shadow = this.shadows[i];
+      if (!shadow) continue;
+      const { body } = shadow;
+      shadow.leftMs -= deltaMs;
+      if (shadow.leftMs <= 0) {
+        body.destroy();
+        this.shadows.splice(i, 1);
+        continue;
+      }
+      this.friendly.launch(body.update(this.nearest(body), this.level, deltaMs));
+      shadow.contactMs -= deltaMs;
+      const struck = this.targets.find((t) => t.alive && touches(body, Math.min(body.width, body.height) / 2, t));
+      if (struck && shadow.contactMs <= 0) {
+        struck.damage(SHADOW_CONTACT.damage);
+        shadow.contactMs = SHADOW_CONTACT.everyMs;
+      }
+    }
+  }
+
+  private nearest(from: Point): Target | undefined {
+    const distance = (t: Point) => Math.hypot(t.x - from.x, t.y - from.y);
+    return this.targets.filter((t) => t.alive).sort((a, b) => distance(a) - distance(b))[0];
+  }
+}

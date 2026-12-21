@@ -74,3 +74,11 @@ function loseLife(vitals: Vitals, now: number): DamageResult {
     vitals: { ...vitals, lives, health: vitals.maxHealth, shield: 0, invulnerableUntil: now + INVULNERABLE_MS },
   };
 }
+
+export function heal(vitals: Vitals): Vitals {
+  return vitals.health < vitals.maxHealth ? { ...vitals, health: vitals.health + 1 } : vitals;
+}
+
+export function withMaxHealth(vitals: Vitals, maxHealth: number): Vitals {
+  return { ...vitals, health: maxHealth, maxHealth };
+}
