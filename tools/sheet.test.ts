@@ -59,4 +59,36 @@ describe("buildSheet", () => {
     const half = paint(40, 20, (x, y) => (x > 5 && x < 14 && y > 5 && y < 15 ? RUST : KEY));
     expect(() => buildSheet(half, 2, 5)).toThrow("Frame 2 is empty");
   });
+
+  it("keeps one scale and one ground line when frames differ in height", () => {
+    // Standing 8x10, then crouched 8x5 on the same floor.
+    const mixed = paint(40, 20, (x, y) => {
+      const top = x < 20 ? 4 : 9;
+      return x % 20 >= 6 && x % 20 < 14 && y >= top && y < 14 ? RUST : KEY;
+    });
+    const { sheet, frameHeight } = buildSheet(mixed, 2, 10);
+    expect(frameHeight).toBe(10);
+    expect(pixel(sheet, 0, 0)).toEqual(RUST);
+    expect(pixel(sheet, 8, 4)[3]).toBe(0);
+    expect(pixel(sheet, 8, 5)).toEqual(RUST);
+    expect(pixel(sheet, 8, 9)).toEqual(RUST);
+  });
+
+  it("measures scale on the first frame and leaves room for taller ones", () => {
+    // Standing 8x10, then an arm raised to 15.
+    const raised = paint(40, 20, (x, y) => {
+      const top = x < 20 ? 8 : 3;
+      return x % 20 >= 6 && x % 20 < 14 && y >= top && y < 18 ? RUST : KEY;
+    });
+    const { sheet, frameHeight } = buildSheet(raised, 2, 10);
+    expect(frameHeight).toBe(15);
+    expect(pixel(sheet, 0, 4)[3]).toBe(0);
+    expect(pixel(sheet, 0, 5)).toEqual(RUST);
+    expect(pixel(sheet, 8, 0)).toEqual(RUST);
+  });
+
+  it("reports where the centre of each cell falls, so sheets line up", () => {
+    // Body at x=6..13 of a 20px cell: the cell centre is 4px into the frame.
+    expect(buildSheet(source, 2, 10).anchorX).toBe(4);
+  });
 });

@@ -11,7 +11,7 @@ if (!input || !output || !Number.isInteger(frames) || frames < 1 || !Number.isIn
 }
 
 const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-const { sheet, frameWidth, frameHeight } = buildSheet(
+const { sheet, frameWidth, frameHeight, anchorX } = buildSheet(
   { data: new Uint8ClampedArray(data), width: info.width, height: info.height },
   frames,
   height,
@@ -19,4 +19,4 @@ const { sheet, frameWidth, frameHeight } = buildSheet(
 await sharp(Buffer.from(sheet.data), { raw: { width: sheet.width, height: sheet.height, channels: 4 } })
   .png()
   .toFile(output);
-console.log(`${output}: ${frames} frames of ${frameWidth}x${frameHeight}`);
+console.log(`${output}: ${frames} frames of ${frameWidth}x${frameHeight}, anchor ${anchorX}`);

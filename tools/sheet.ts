@@ -10,6 +10,8 @@ export interface Sheet {
   sheet: Bitmap;
   frameWidth: number;
   frameHeight: number;
+  /** Centre of the source cell, in pixels from the left of the frame. */
+  anchorX: number;
 }
 
 /** Magenta excess below this is treated as sprite colour, not background spill. */
@@ -77,8 +79,9 @@ function sample(image: Bitmap, x0: number, y0: number, x1: number, y1: number): 
 }
 
 /**
- * Cuts equal cells, stands every frame on the same ground line and scales the
- * tallest frame to `height`. Horizontal position inside the cell is kept.
+ * Cuts equal cells and stands every frame on the same ground line. The first
+ * frame, a standing pose, is scaled to `height` and sets the scale of the rest.
+ * Horizontal position inside the cell is kept.
  */
 export function buildSheet(source: Bitmap, frames: number, height: number): Sheet {
   const image = removeKey(source);
@@ -91,20 +94,27 @@ export function buildSheet(source: Bitmap, frames: number, height: number): Shee
 
   const left = Math.min(...boxes.map((b) => b.left));
   const right = Math.max(...boxes.map((b) => b.right));
-  const scale = Math.max(...boxes.map((b) => b.bottom - b.top)) / height;
+  const heights = boxes.map((b) => b.bottom - b.top);
+  const scale = heights[0]! / height;
+  const frameHeight = Math.ceil(Math.max(...heights) / scale);
   const frameWidth = Math.ceil((right - left) / scale);
   const width = frameWidth * frames;
-  const data = new Uint8ClampedArray(width * height * 4);
+  const data = new Uint8ClampedArray(width * frameHeight * 4);
 
   boxes.forEach((box, f) => {
     const originX = f * cell + left;
-    const originY = box.bottom - height * scale;
-    for (let y = 0; y < height; y++)
+    const originY = box.bottom - frameHeight * scale;
+    for (let y = 0; y < frameHeight; y++)
       for (let x = 0; x < frameWidth; x++) {
         const sx = originX + x * scale;
         const sy = originY + y * scale;
         data.set(sample(image, sx, sy, sx + scale, sy + scale), (y * width + f * frameWidth + x) * 4);
       }
   });
-  return { sheet: { data, width, height }, frameWidth, frameHeight: height };
+  return {
+    sheet: { data, width, height: frameHeight },
+    frameWidth,
+    frameHeight,
+    anchorX: Math.round((cell / 2 - left) / scale),
+  };
 }
