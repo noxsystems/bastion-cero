@@ -1,7 +1,8 @@
 import { addCards, parseGrowth, type GrowthCards } from "../core/growth.ts";
 import { addRecord, parseRanking, type RankingRecord } from "../core/ranking.ts";
-import { parseSettings, type Settings } from "../core/settings.ts";
+import { DEFAULT_SETTINGS, parseSettings, type Settings } from "../core/settings.ts";
 import type { Hero } from "../core/weapons.ts";
+import { TOUCH } from "./device.ts";
 
 const RANKING = "bastion-cero.ranking";
 const GROWTH = "bastion-cero.growth";
@@ -42,7 +43,8 @@ export function saveMuted(muted: boolean): void {
 }
 
 export function loadSettings(): Settings {
-  return parseSettings(read(SETTINGS));
+  // The bars of a phone browser take a good part of its small screen.
+  return parseSettings(read(SETTINGS), { ...DEFAULT_SETTINGS, fullscreen: TOUCH });
 }
 
 export function saveSettings(settings: Settings): void {

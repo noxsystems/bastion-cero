@@ -1,11 +1,12 @@
 import Phaser from "phaser";
 import type { Point } from "../core/vitals.ts";
+import { TOUCH } from "./device.ts";
 import { loadSettings } from "./Records.ts";
 
 /** What the player sees, in game pixels. Every position in the game uses them. */
 export const VIEW = { width: 640, height: 360 };
-/** Canvas pixels per game pixel, so letters and art stay sharp on a large screen. The browser checks run at 1. */
-export const ZOOM = Number(import.meta.env.VITE_ZOOM ?? 3);
+/** Canvas pixels per game pixel, so letters and art stay sharp on a large screen. A phone needs fewer. The browser checks run at 1. */
+export const ZOOM = Number(import.meta.env.VITE_ZOOM ?? (TOUCH ? 2 : 3));
 /** Phaser centres its camera on the canvas, not on the zoomed view. This is the difference. */
 const CENTRE = { x: (VIEW.width * (ZOOM - 1)) / 2, y: (VIEW.height * (ZOOM - 1)) / 2 };
 

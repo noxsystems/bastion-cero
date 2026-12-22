@@ -1,0 +1,33 @@
+.touch, .touch-turn {
+  position: fixed; inset: 0; z-index: 10;
+  font: 18px "Jersey 10", sans-serif; color: #f3e6d0;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.touch { pointer-events: none; }
+.touch[hidden] { display: none; }
+
+.touch-zone { position: absolute; left: 0; bottom: 0; width: 42%; height: 80%; pointer-events: auto; touch-action: none; }
+.touch-base {
+  position: absolute; box-sizing: border-box; width: 116px; height: 116px; border-radius: 50%;
+  left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
+  background: #120d1855; border: 2px solid #f3e6d066;
+}
+.touch-knob { position: absolute; inset: 30px; border-radius: 50%; background: #120d18bb; border: 3px solid #ff9a3c; }
+
+.touch-button {
+  --size: 72px;
+  position: absolute; box-sizing: border-box; width: var(--size); height: var(--size); border-radius: 50%;
+  display: grid; place-items: center;
+  background: #120d1844; border: 2px solid #f3e6d088; text-shadow: 0 1px 2px #000;
+  pointer-events: auto; touch-action: none;
+  right: calc(var(--x) + env(safe-area-inset-right)); bottom: calc(var(--y) + env(safe-area-inset-bottom));
+}
+.touch-button.down { background: #ff9a3ccc; border-color: #ff9a3c; }
+.touch-jump { --x: 12px; --y: 30px; }
+.touch-shoot { --x: 92px; --y: 12px; border-color: #ff9a3c; }
+.touch-ability { --size: 62px; --x: 80px; --y: 94px; border-color: #7fd0ff; }
+.touch-swap { --size: 54px; --x: 12px; --y: 114px; font-size: 16px; }
+.touch-pause { --size: 48px; --x: 12px; bottom: auto; top: 56px; font-size: 14px; }
+
+.touch-turn { display: none; place-items: center; z-index: 20; background: #14110f; font-size: 28px; }
+@media (orientation: portrait) { .touch-turn { display: grid; } }

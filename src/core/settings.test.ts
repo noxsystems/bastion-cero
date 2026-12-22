@@ -18,6 +18,13 @@ describe("settings", () => {
     expect(parseSettings(JSON.stringify(saved))).toEqual(saved);
   });
 
+  it("starts as the device prefers until the player chooses", () => {
+    const phone = { ...DEFAULT_SETTINGS, fullscreen: true };
+    expect(parseSettings(null, phone)).toEqual(phone);
+    expect(parseSettings('{"music":4}', phone)).toEqual({ ...phone, music: 4 });
+    expect(parseSettings('{"fullscreen":false}', phone).fullscreen).toBe(false);
+  });
+
   it("replaces only what is missing or broken", () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings("nonsense")).toEqual(DEFAULT_SETTINGS);

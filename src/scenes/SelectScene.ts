@@ -7,8 +7,9 @@ import { HERO_STATS } from "../core/heroes.ts";
 import { HEROES, type Hero } from "../core/weapons.ts";
 import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
+import { hint, TOUCH } from "../systems/device.ts";
 import { loadGrowth } from "../systems/Records.ts";
-import { heading, INK, label, onMenuKey, veil } from "../systems/ui.ts";
+import { heading, INK, label, onMenuKey, tapArea, veil } from "../systems/ui.ts";
 import type { Story } from "./StoryScene.ts";
 
 const COLUMNS = [120, 320, 520];
@@ -51,8 +52,9 @@ export class SelectScene extends GameScene {
         .setOrigin(0.5, 1)
         .setScale(2 * ART_SCALE)
         .setInteractive({ useHandCursor: true })
-        .on("pointerover", () => this.choose(hero))
-        .on("pointerup", () => this.play()),
+        .on("pointerover", () => TOUCH || this.choose(hero))
+        // A finger cannot hover, so the first tap shows the hero and the button enters.
+        .on("pointerup", () => (TOUCH ? this.choose(hero) : this.play())),
     );
     this.names = HEROES.map((hero, i) => label(this, COLUMNS[i] ?? 0, FEET + 8, HERO_STATS[hero].fullName, { origin: 0.5 }));
 
@@ -66,8 +68,9 @@ export class SelectScene extends GameScene {
     this.ability = label(this, 330, 232, "", { color: INK.ember });
     this.about = label(this, 330, 254, "", { width: 290 });
     this.mastery = label(this, 330, 298, "");
-    label(this, 320, 332, "Izquierda y derecha: personaje   Arriba y abajo: dificultad   Enter: entrar", { origin: 0.5, color: INK.ash });
+    label(this, 320, 332, hint("Izquierda y derecha: personaje   Arriba y abajo: dificultad   Enter: entrar", "Toca un personaje o la dificultad"), { origin: 0.5, color: INK.ash });
 
+    if (TOUCH) this.addButtons();
     this.choose(this.hero);
     onMenuKey(this, (action) => {
       if (action === "left") this.step(-1);
@@ -77,6 +80,14 @@ export class SelectScene extends GameScene {
       else if (action === "confirm") this.play();
       else if (action === "back") this.scene.start("title");
     });
+  }
+
+  private addButtons(): void {
+    tapArea(this, this.difficulty, 240, 40).on("pointerup", () => this.stepDifficulty(1));
+    const button = (x: number, text: string, run: () => void) =>
+      tapArea(this, label(this, x, 330, text, { origin: 0.5, color: INK.ember }), 150, 50).on("pointerup", run);
+    button(80, "VOLVER", () => this.scene.start("title"));
+    button(560, "ENTRAR", () => this.play());
   }
 
   override update(time: number): void {

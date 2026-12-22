@@ -1,3 +1,4 @@
+import type Phaser from "phaser";
 import { GameScene } from "../systems/GameScene.ts";
 import { erase, moveCursor, newInitials, turnLetter, typeLetter, type Initials } from "../core/initials.ts";
 import { rankFor } from "../core/ranking.ts";
@@ -5,10 +6,11 @@ import { BOSS_POINTS, formatScore, LIFE_BONUS } from "../core/score.ts";
 import { STAGES } from "../core/stages.ts";
 import type { Hero } from "../core/weapons.ts";
 import { audio } from "../systems/Audio.ts";
+import { hint, TOUCH } from "../systems/device.ts";
 import { lastName, loadRanking, saveRecord } from "../systems/Records.ts";
 import type { PlayScene } from "./PlayScene.ts";
 import type { Story } from "./StoryScene.ts";
-import { heading, INK, label, Menu, onKey, onMenuKey, openOver, veil } from "../systems/ui.ts";
+import { heading, INK, label, Menu, onKey, onMenuKey, openOver, tapArea, veil } from "../systems/ui.ts";
 
 export interface RunResult {
   readonly won: boolean;
@@ -25,6 +27,11 @@ export interface RunResult {
 
 /** Buttons mashed in the heat of the fight must not skip this screen. */
 const GUARD_MS = 400;
+
+/** The letters of the name. A finger needs room for the arrows around them. */
+const COLUMN = TOUCH ? 72 : 36;
+const LETTERS = TOUCH ? 242 : 218;
+const REPEAT_MS = 160;
 
 /** Game over and victory. A score that enters the ranking asks for a name first. */
 export class ResultScene extends GameScene {
@@ -55,10 +62,12 @@ export class ResultScene extends GameScene {
   }
 
   private askName(rank: number): void {
-    const letters = [0, 1, 2].map((i) => label(this, 284 + i * 36, 218, "", { size: 40, origin: 0.5 }));
-    const views = [
+    const letters = [0, 1, 2].map((i) => label(this, 320 + (i - 1) * COLUMN, LETTERS, "", { size: 40, origin: 0.5 }));
+    const saveLabel = label(this, 320, TOUCH ? 314 : 268, hint("Letras o flechas, Enter para guardar", "GUARDAR"), { origin: 0.5, color: TOUCH ? INK.ember : INK.ash });
+    if (TOUCH) saveLabel.setPadding(20, 4).setBackgroundColor(INK.dark);
+    const views: Phaser.GameObjects.GameObject[] = [
       label(this, 320, 194, `Puesto ${rank} del ranking. Escribe tus iniciales.`, { origin: 0.5 }),
-      label(this, 320, 268, "Letras o flechas, Enter para guardar", { origin: 0.5, color: INK.ash }),
+      saveLabel,
       ...letters,
     ];
     const show = (entry: Initials) => {
@@ -66,6 +75,17 @@ export class ResultScene extends GameScene {
       letters.forEach((text, i) => text.setText(entry.letters.charAt(i)).setColor(i === entry.cursor ? INK.ember : INK.bone));
     };
     show(newInitials(lastName()));
+    const save = () => {
+      const { entry } = this;
+      if (!entry) return;
+      const { score, hero, won } = this.result;
+      audio.play("confirm");
+      saveRecord({ name: entry.letters, score, hero, won });
+      this.entry = undefined;
+      for (const view of views) view.destroy();
+      // Later, so what saved the name does not also choose an option.
+      this.time.delayedCall(0, () => this.showMenu());
+    };
     onKey(this, (event) => {
       const { entry } = this;
       if (!entry) return;
@@ -75,16 +95,29 @@ export class ResultScene extends GameScene {
       else if (event.code === "ArrowDown") show(turnLetter(entry, -1));
       else if (event.code === "Backspace") show(erase(entry));
       else if (!["Enter", "NumpadEnter", "Space"].includes(event.code)) show(typeLetter(entry, event.key));
-      else if (!event.repeat) {
-        const { score, hero, won } = this.result;
-        audio.play("confirm");
-        saveRecord({ name: entry.letters, score, hero, won });
-        this.entry = undefined;
-        for (const view of views) view.destroy();
-        // Later, so the key that saved the name does not also choose an option.
-        this.time.delayedCall(0, () => this.showMenu());
-      }
+      else if (!event.repeat) save();
     });
+    if (TOUCH) views.push(...this.letterArrows(show), tapArea(this, saveLabel, 200, 44).on("pointerup", save));
+  }
+
+  /** Two arrows for each letter. Holding one keeps turning. */
+  private letterArrows(show: (entry: Initials) => void): Phaser.GameObjects.GameObject[] {
+    let turning: Phaser.Time.TimerEvent | undefined;
+    this.input.on("pointerup", () => turning?.remove());
+    const arrow = (cursor: number, step: 1 | -1) => {
+      const [x, y] = [320 + (cursor - 1) * COLUMN, step === 1 ? 230 : 298];
+      const turn = () => {
+        if (this.entry) show(turnLetter({ ...this.entry, cursor }, step));
+      };
+      const area = this.add.zone(x, y, COLUMN, 34).setInteractive();
+      area.on("pointerdown", () => {
+        turning?.remove();
+        turning = this.time.addEvent({ delay: REPEAT_MS, startAt: -REPEAT_MS, loop: true, callback: turn });
+        turn();
+      });
+      return [area, this.add.triangle(x, y, 0, step === 1 ? 12 : 0, 24, step === 1 ? 12 : 0, 12, step === 1 ? 0 : 12, 0xff9a3c)];
+    };
+    return [0, 1, 2].flatMap((cursor) => [...arrow(cursor, 1), ...arrow(cursor, -1)]);
   }
 
   private showMenu(): void {

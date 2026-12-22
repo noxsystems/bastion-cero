@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import "@fontsource/jacquard-24/latin.css";
 import "@fontsource/jersey-10/latin.css";
 import { audio } from "./Audio.ts";
+import { TOUCH } from "./device.ts";
 import { VIEW, ZOOM } from "./GameScene.ts";
 
 const BODY_FONT = '"Jersey 10"';
@@ -81,6 +82,17 @@ export interface MenuOption {
   turn?(step: 1 | -1): void;
 }
 
+/** Rows of a menu. A fingertip needs more room than a mouse. */
+const ROW = TOUCH ? 30 : 24;
+const FINGER_WIDTH = 260;
+
+/** What a player taps to use `text`: the text itself, or a wider area around it for a finger. */
+export function tapArea(scene: Phaser.Scene, text: Phaser.GameObjects.Text, width = FINGER_WIDTH, height = ROW): Phaser.GameObjects.GameObject {
+  if (!TOUCH) return text.setInteractive({ useHandCursor: true });
+  const { x, y } = text.getCenter();
+  return scene.add.zone(x, y, width, height).setScrollFactor(0).setInteractive();
+}
+
 /** Turns the sound on and off. Its text follows the M key too. */
 export const SOUND_OPTION: MenuOption = { text: () => `SONIDO: ${audio.muted ? "NO" : "SÍ"}`, run: () => audio.toggle() };
 
@@ -93,15 +105,16 @@ export class Menu {
 
   constructor(scene: Phaser.Scene, x: number, y: number, options: readonly MenuOption[]) {
     this.options = options;
-    this.labels = options.map(({ text }, i) =>
-      label(scene, x, y + i * 24, read(text), { origin: 0.5 })
-        .setInteractive({ useHandCursor: true })
+    this.labels = options.map(({ text }, i) => {
+      const view = label(scene, x, y + i * ROW, read(text), { origin: 0.5 });
+      tapArea(scene, view)
         .on("pointerover", () => this.choose(i))
         .on("pointerup", () => {
           this.choose(i);
           this.handle("confirm");
-        }),
-    );
+        });
+      return view;
+    });
     this.ring = scene.add.circle(0, 0, 5, 0x120d18).setStrokeStyle(2, 0xff9a3c).setScrollFactor(0).setDepth(10);
     this.choose(0);
     const refresh = () => {

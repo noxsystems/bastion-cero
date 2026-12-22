@@ -1,5 +1,6 @@
 import { turnVolume, VOLUME_STEPS, type Volume } from "../core/settings.ts";
 import { audio } from "../systems/Audio.ts";
+import { hint } from "../systems/device.ts";
 import { GameScene } from "../systems/GameScene.ts";
 import { loadSettings, saveSettings } from "../systems/Records.ts";
 import { closeOver, heading, INK, label, Menu, onMenuKey, SOUND_OPTION, veil, type MenuOption } from "../systems/ui.ts";
@@ -19,13 +20,8 @@ export class SettingsScene extends GameScene {
       SOUND_OPTION,
       volume("MÚSICA", "music"),
       volume("EFECTOS", "effects"),
-      {
-        text: () => `PANTALLA COMPLETA: ${this.scale.isFullscreen ? "SÍ" : "NO"}`,
-        run: () => {
-          saveSettings({ ...loadSettings(), fullscreen: !this.scale.isFullscreen });
-          this.scale.toggleFullscreen();
-        },
-      },
+      // The iPhone fills the screen only when the game is installed.
+      ...(this.sys.game.device.fullscreen.available ? [this.fullscreenOption()] : []),
       {
         text: () => `TEMBLOR: ${loadSettings().shake ? "SÍ" : "NO"}`,
         run: () => {
@@ -35,11 +31,21 @@ export class SettingsScene extends GameScene {
       },
       { text: "VOLVER", run: () => closeOver(this, from) },
     ]);
-    label(this, 320, 300, "Izquierda y derecha cambian el volumen", { origin: 0.5, color: INK.ash });
+    label(this, 320, 300, hint("Izquierda y derecha cambian el volumen", "Toca un volumen para cambiarlo"), { origin: 0.5, color: INK.ash });
     onMenuKey(this, (action) => {
       if (action === "back") closeOver(this, from);
       else this.menu.handle(action);
     });
+  }
+
+  private fullscreenOption(): MenuOption {
+    return {
+      text: () => `PANTALLA COMPLETA: ${this.scale.isFullscreen ? "SÍ" : "NO"}`,
+      run: () => {
+        saveSettings({ ...loadSettings(), fullscreen: !this.scale.isFullscreen });
+        this.scale.toggleFullscreen();
+      },
+    };
   }
 }
 

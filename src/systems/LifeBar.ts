@@ -1,7 +1,9 @@
 import type Phaser from "phaser";
+import { TOUCH } from "./device.ts";
 import { label } from "./ui.ts";
 
-const BAR = { x: 170, y: 344, width: 300, height: 8 };
+/** Over the floor, or at the top when the thumbs and the weapons take the floor. */
+const BAR = TOUCH ? { x: 230, y: 30, width: 240, height: 8 } : { x: 170, y: 344, width: 300, height: 8 };
 
 /** Name and health of whoever the player is facing in a closed room. */
 export class LifeBar {
@@ -10,7 +12,7 @@ export class LifeBar {
 
   constructor(scene: Phaser.Scene, name: string) {
     this.bar = scene.add.graphics().setScrollFactor(0).setDepth(10);
-    this.name = label(scene, 320, 318, name, { origin: 0.5 });
+    this.name = label(scene, BAR.x + BAR.width / 2, BAR.y - 26, name, { origin: 0.5 });
   }
 
   /** `share` goes from 0 to 1; undefined hides it. */

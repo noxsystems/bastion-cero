@@ -26,6 +26,10 @@ Todo guardado en git; no queda trabajo a medias ni procesos corriendo. Última c
 3. **Con su permiso, publicar:** repositorio de GitHub y sitio estático (`pnpm build` genera `dist/`). En una subcarpeta, como GitHub Pages, hay que configurar `base` en Vite y comprobar las rutas de `public/`. Después, poner el enlace en `README.md`.
 4. Puntos extra más baratos: joystick y código Konami. No están hechos.
 
+## Celular
+
+Hecho (S31): mismo juego y mismo enlace, con controles táctiles en `src/systems/Touch.ts`. Prueba: `pnpm smoke:touch /tmp/salida`. Falta probarlo en teléfonos reales.
+
 ## Historia
 
 Definida con el usuario: S24 (L49 a L51). Un ente consumió al Rey Máquina y somete a la humanidad a través de él.

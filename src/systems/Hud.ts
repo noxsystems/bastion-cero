@@ -5,6 +5,7 @@ import { HERO_STATS } from "../core/heroes.ts";
 import { formatScore } from "../core/score.ts";
 import type { Vitals } from "../core/vitals.ts";
 import type { Hero, Weapon } from "../core/weapons.ts";
+import { TOUCH } from "./device.ts";
 import { INK, label } from "./ui.ts";
 
 const WEAPONS: Record<Exclude<Weapon, "normal">, string> = {
@@ -14,7 +15,9 @@ const WEAPONS: Record<Exclude<Weapon, "normal">, string> = {
   rocket: "COHETE",
 };
 const PIP = { x: 66, y: 29, width: 12, height: 7, gap: 3 };
-const GAUGE = { x: 480, y: 348, width: 148, height: 4 };
+/** What the thumbs cover at each side of the floor. */
+const THUMB = TOUCH ? { left: 140, right: 158 } : { left: 0, right: 0 };
+const GAUGE = { x: 480 - THUMB.right, y: 348, width: 148, height: 4 };
 
 export interface HudState {
   readonly hero: Hero;
@@ -46,11 +49,11 @@ export class Hud {
     this.name = label(scene, PIP.x - 2, 2, "");
     this.score = label(scene, 628, 5, "", { origin: 1 });
     label(scene, 628, 24, level, { origin: 1, color: INK.ash });
-    this.relic = icon(26, 340, "relic-laser");
+    this.relic = icon(THUMB.left + 26, 340, "relic-laser");
     this.weapon = label(scene, 0, 316, "");
     this.other = label(scene, 0, 336, "", { color: INK.ash });
-    this.ability = label(scene, 628, 321, "", { origin: 1 });
-    this.status = label(scene, 478, 321, "", { color: INK.ash });
+    this.ability = label(scene, 628 - THUMB.right, 321, "", { origin: 1 });
+    this.status = label(scene, 478 - THUMB.right, 321, "", { color: INK.ash });
     this.boot = icon(0, 22, "relic-speed");
     this.bars = scene.add.graphics().setScrollFactor(0).setDepth(10);
   }
@@ -65,9 +68,9 @@ export class Hud {
     this.score.setText(formatScore(score));
     this.relic.setVisible(weapon !== "normal");
     if (weapon !== "normal") this.relic.setTexture(`relic-${weapon}`);
-    const left = weapon === "normal" ? 12 : 46;
+    const left = THUMB.left + (weapon === "normal" ? 12 : 46);
     this.weapon.setText(nameOf(weapon)).setX(left);
-    this.other.setText(other ? `Q  ${nameOf(other)}` : "").setX(left);
+    this.other.setText(other ? `${TOUCH ? "" : "Q  "}${nameOf(other)}` : "").setX(left);
     this.ability.setText(ability.name);
     this.status.setText(ability.status);
     this.drawBars(vitals, fast, ability.charge);

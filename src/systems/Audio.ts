@@ -45,8 +45,8 @@ class GameAudio {
   private readonly lastAt = new Map<SoundName, number>();
 
   constructor() {
-    // Browsers only allow sound after the player touches something.
-    for (const event of ["keydown", "pointerdown"]) window.addEventListener(event, () => this.start());
+    // Browsers only allow sound after the player touches something, and phones once the finger lifts.
+    for (const event of ["keydown", "pointerdown", "pointerup", "touchend"]) window.addEventListener(event, () => this.start());
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) void this.context?.suspend();
       else void this.context?.resume();
@@ -105,7 +105,7 @@ class GameAudio {
 
   private start(): void {
     if (this.context) {
-      if (this.context.state === "suspended") void this.context.resume();
+      if (this.context.state !== "running") void this.context.resume();
       return;
     }
     if (typeof AudioContext === "undefined") return;

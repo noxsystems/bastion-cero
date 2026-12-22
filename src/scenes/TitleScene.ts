@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import { GameScene } from "../systems/GameScene.ts";
 import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
+import { hint } from "../systems/device.ts";
 import { Level } from "../systems/Level.ts";
 import { heading, INK, label, Menu, onMenuKey, openOver } from "../systems/ui.ts";
 
@@ -43,7 +44,7 @@ export class TitleScene extends GameScene {
       { text: "RANKING", run: () => openOver(this, "title", "ranking") },
       { text: "AJUSTES", run: () => openOver(this, "title", "settings") },
     ]);
-    label(this, 320, 332, "Flechas para elegir, Enter para confirmar", { origin: 0.5, color: INK.ash });
+    label(this, 320, 332, hint("Flechas para elegir, Enter para confirmar", "Toca una opción"), { origin: 0.5, color: INK.ash });
     onMenuKey(this, (action) => this.menu.handle(action));
   }
 

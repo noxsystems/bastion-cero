@@ -125,6 +125,11 @@ Estado: juego completo; falta que lo juegue una persona y publicarlo. Entrega en
   - 3 Catacumbas: plataformas que se mueven y llevan al jugador. 4 Armería: Gárgola torreta y cuchillas que salen del suelo a intervalos. 5 Campo de justas: Jinete a vapor. 6 Torre helada: hielo, donde cuesta frenar. 7 Gran Forja: cintas que arrastran. 8 Cripta: Engendro, que al morir se parte en dos más chicos. 9 Observatorio: gravedad reducida, saltos más altos y lentos. 10 Sala del trono: corto, con todos los enemigos, y el Rey.
   - Música: al menos dos canciones nuevas para los niveles y una para el Rey.
 
+- **S31 Celular.** Usuario (L60): "dale genera la version para celular dime que stack utilizarias el mismo?".
+  - Mismo stack y misma dirección (decisión del agente, ajustable): al detectar un teléfono aparecen los controles, y se puede instalar. No funciona sin conexión.
+  - `src/systems/Touch.ts` aprieta las mismas teclas que ya escucha el juego: ninguna regla cambia. Stick de ocho direcciones y cinco botones. No hay botón para caminar.
+  - Se juega acostado; al ponerlo vertical o cambiar de aplicación, el juego se pausa. El lienzo es de 1280x720 en lugar de 1920x1080.
+
 ## Tasks
 
 - [x] T1 Lámina de concepto de los 3 personajes, aprobada por el usuario (S3-S5, S11) | inline + Codex | commit: 477bb01
@@ -156,6 +161,7 @@ Estado: juego completo; falta que lo juegue una persona y publicarlo. Entrega en
 - [x] T18 Niveles 8 a 10 con jefe, y Rey Máquina de 3 fases (S22, S30) | commit: f292481, 082e3c5
 - [x] T19 Campaña completa en navegador, de inicio a victoria (S21) | commit: 97869bf
 - [x] T20 README con los datos de entrega, sin publicar (S1) | commit: f6fb9e3
+- [ ] T30 Versión para celular: controles táctiles, menús con el dedo e instalación (S31) | inline | commit: pendiente
 
 ## Log
 
@@ -218,3 +224,5 @@ Estado: juego completo; falta que lo juegue una persona y publicarlo. Entrega en
 - **L57 (2026-12-22)** T27 y T28 unidas: 215 pruebas unitarias; `smoke:screens` (29), `smoke:story` (42) y `smoke:suburb` (19) pasan juntas.
 - **L58 (2026-12-22, 02:38)** Juego completo. El pedido L55 llegó a las 23:52; la campaña se ganó entera por primera vez a las 02:12 (2 h 20 min) y la pasada final terminó cerca de las 02:38. 658 pruebas unitarias y 662 comprobaciones de navegador en 20 pruebas pasan: campaña completa con los tres personajes y recorrido de los niveles 2 a 10 con teclas reales. No está probado: la dificultad con una persona jugando ni cómo suena la música nueva.
 - **L59 (2026-12-22, 08:20, usuario)** "dale prepara relevo". Relevo en `odd/HANDOFF.md`.
+- **L60 (2026-12-22, usuario)** "dale genera la version para celular dime que stack utilizarias el mismo?".
+- **L61 (2026-12-22)** T30: 663 pruebas unitarias, build, `smoke:touch` (39) y nueve pruebas de escritorio (287 comprobaciones) pasan. Probado solo en un teléfono emulado: faltan un Android y un iPhone reales, sobre todo fluidez, sonido y pantalla completa.

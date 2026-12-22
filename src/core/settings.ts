@@ -19,22 +19,22 @@ export function turnVolume(settings: Settings, volume: Volume, step: 1 | -1): Se
 }
 
 /** Anyone can edit the browser storage: whatever is wrong goes back to its default. */
-export function parseSettings(raw: string | null): Settings {
+export function parseSettings(raw: string | null, defaults: Settings = DEFAULT_SETTINGS): Settings {
   let data: unknown;
   try {
     data = JSON.parse(raw ?? "");
   } catch {
-    return DEFAULT_SETTINGS;
+    return defaults;
   }
-  if (typeof data !== "object" || data === null) return DEFAULT_SETTINGS;
+  if (typeof data !== "object" || data === null) return defaults;
   const stored = data as Partial<Record<keyof Settings, unknown>>;
   const volume = (name: Volume) => {
     const value = stored[name];
-    return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= VOLUME_STEPS ? value : DEFAULT_SETTINGS[name];
+    return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= VOLUME_STEPS ? value : defaults[name];
   };
   const choice = (name: "shake" | "fullscreen") => {
     const value = stored[name];
-    return typeof value === "boolean" ? value : DEFAULT_SETTINGS[name];
+    return typeof value === "boolean" ? value : defaults[name];
   };
   return {
     music: volume("music"),

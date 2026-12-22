@@ -21,6 +21,10 @@ El Bastión era el último refugio del desierto. Su rey, al morir, le dejó una 
 | Esc o P | Pausa |
 | M | Silenciar |
 
+### En el celular
+
+El mismo enlace, con el teléfono acostado. El pulgar izquierdo mueve y apunta; a la derecha están SALTAR, ATACAR, PODER, ARMA y PAUSA. Desde el menú del navegador se puede agregar a la pantalla de inicio, y abre a pantalla completa.
+
 Al perder las tres vidas se continúa desde el nivel donde caíste, con el puntaje en cero.
 
 ## Personajes

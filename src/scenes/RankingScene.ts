@@ -1,6 +1,7 @@
 import { GameScene } from "../systems/GameScene.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { formatScore } from "../core/score.ts";
+import { hint } from "../systems/device.ts";
 import { loadRanking } from "../systems/Records.ts";
 import { closeOver, heading, INK, label, onMenuKey, veil } from "../systems/ui.ts";
 
@@ -23,7 +24,7 @@ export class RankingScene extends GameScene {
       label(this, 330, y, HERO_STATS[hero].name, { color });
       if (won) label(this, 430, y, "VICTORIA", { color: INK.steel });
     });
-    label(this, 320, 330, "Enter o Esc para volver", { origin: 0.5, color: INK.ash });
+    label(this, 320, 330, hint("Enter o Esc para volver", "Toca para volver"), { origin: 0.5, color: INK.ash });
     onMenuKey(this, (action) => {
       if (action === "confirm" || action === "back") closeOver(this, from);
     });

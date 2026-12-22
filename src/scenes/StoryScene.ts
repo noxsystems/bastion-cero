@@ -7,8 +7,9 @@ import { advance, newTelling, press, shown, type Telling } from "../core/telling
 import type { Hero } from "../core/weapons.ts";
 import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
+import { hint, TOUCH } from "../systems/device.ts";
 import { GameScene } from "../systems/GameScene.ts";
-import { heading, INK, label, onKey, veil } from "../systems/ui.ts";
+import { heading, INK, label, onKey, tapArea, veil } from "../systems/ui.ts";
 import type { RunResult } from "./ResultScene.ts";
 
 /** What a new campaign starts with. */
@@ -65,7 +66,7 @@ export class StoryScene extends GameScene {
       heading(this, 320, 104, stage?.name ?? "");
     }
     this.views = lines.map((line, i) => label(this, 320, FIRST_LINE + i * LINE_HEIGHT, line, { origin: 0.5 }).setAlpha(0));
-    label(this, 320, 332, "Cualquier tecla o clic para seguir, Esc para omitir", { origin: 0.5, color: INK.ash });
+    label(this, 320, 332, hint("Cualquier tecla o clic para seguir, Esc para omitir", "Toca para seguir"), { origin: 0.5, color: INK.ash });
 
     this.time.delayedCall(GUARD_MS, () => (this.ready = true));
     onKey(this, (event) => {
@@ -77,6 +78,14 @@ export class StoryScene extends GameScene {
       else this.press();
     });
     this.input.on("pointerdown", () => this.press());
+    if (!TOUCH) return;
+    tapArea(this, label(this, 580, 24, "OMITIR", { origin: 0.5, color: INK.ember }), 110, 50).on(
+      "pointerdown",
+      (_pointer: unknown, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
+        event.stopPropagation();
+        this.skip();
+      },
+    );
   }
 
   override update(_time: number, delta: number): void {
