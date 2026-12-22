@@ -1,11 +1,11 @@
 # Relevo: Bastión Cero
 
 Run & gun para la Gentleman Game Jam. **El juego está completo**: 10 niveles, 10 jefes, historia y tres finales.
-Entrega en 3 días o menos desde el 2026-12-21. Publicar: **todavía no**; pedir permiso.
+Entrega en 3 días o menos desde el 2026-12-21. Publicado con permiso del usuario (L62): https://noxsystems.github.io/bastion-cero/
 
 Leer antes: `odd/tasks/bastion-cero-pilot.md` (especificación `S#`, tareas `T#`, pedidos textuales `L#`). Consignas de la jam: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
 
-Rama `feat/pilot`, sin remoto. `main` todavía no tiene commits.
+Repositorio: https://github.com/noxsystems/bastion-cero. Cada push a `main` prueba, construye y publica (`.github/workflows/pages.yml`). `main` y `feat/pilot` parten del mismo commit.
 
 ## Estado
 
@@ -14,7 +14,6 @@ Todo guardado en git; no queda trabajo a medias ni procesos corriendo. Última c
 ## Preguntas abiertas para el usuario
 
 - ¿Qué nivel o jefe se siente demasiado fácil o demasiado difícil? ¿Le gustan las canciones nuevas y los volúmenes?
-- ¿Se publica? ¿Con qué cuenta de GitHub, y repositorio público?
 - ¿Se hace la revisión de Gentle AI? Ver más abajo.
 - ¿Quiere arte propio para el león y la cabra de la Quimera?
 - ¿Quiere algún punto extra: joystick, código Konami, cambiar las teclas?
@@ -23,7 +22,7 @@ Todo guardado en git; no queda trabajo a medias ni procesos corriendo. Última c
 
 1. **Que el usuario lo juegue entero.** Ninguna prueba mide si la dificultad es justa: los recorridos automáticos van con el personaje invulnerable y los jefes caen por daño directo. Tampoco escuchó nadie las canciones nuevas (`depths`, `iron`, `king`).
 2. Ajustar lo que diga. Los números de cada jefe están en `src/core/bosses/specs.ts` y `attacks.ts`; los de los enemigos, en `src/core/enemies.ts`; los mapas, uno por archivo en `src/core/`.
-3. **Con su permiso, publicar:** repositorio de GitHub y sitio estático (`pnpm build` genera `dist/`). En una subcarpeta, como GitHub Pages, hay que configurar `base` en Vite y comprobar las rutas de `public/`. Después, poner el enlace en `README.md`.
+3. Publicado. Falta compartir la entrega de la jam con los datos de `README.md`.
 4. Puntos extra más baratos: joystick y código Konami. No están hechos.
 
 ## Celular

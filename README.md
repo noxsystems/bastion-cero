@@ -4,7 +4,7 @@ Run & gun 2D en pixel art, para la Gentleman Game Jam: 10 niveles, 3 vidas.
 
 El Bastión era el último refugio del desierto. Su rey, al morir, le dejó una sola orden a la máquina que cuidaba el castillo: «Que nadie muera». Entonces algo entró en ella.
 
-**Jugar:** enlace pendiente de publicación.
+**Jugar:** https://noxsystems.github.io/bastion-cero/ (computadora o celular)
 
 ## Cómo se juega
 

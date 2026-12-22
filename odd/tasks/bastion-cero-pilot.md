@@ -2,11 +2,11 @@
 
 Run & gun 2D original, pixel art 16 bits, jugable en navegador, para la Gentleman Game Jam.
 Los 10 niveles de la jam, con sus jefes, historia y tres finales. Consignas completas: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
-Estado: juego completo; falta que lo juegue una persona y publicarlo. Entrega en 3 días o menos desde el 2026-12-21. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
+Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3 días o menos desde el 2026-12-21. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 
 ## Specs
 
-- **S1 Alcance.** Usuario (L37): "Los 10 niveles", con entrega "En 3 días o menos". Reemplaza al alcance anterior, de 1 nivel. Publicar: "Todavía no".
+- **S1 Alcance.** Usuario (L37): "Los 10 niveles", con entrega "En 3 días o menos". Reemplaza al alcance anterior, de 1 nivel. Publicar: "dale publicalo" (L62), que reemplaza a "Todavía no".
 - **S2 Universo.** Usuario: "peleamos contra enemigos mejorados tecnologicamente en un escenario desiertico un castillo en medio de la nada con distintos ecenario medievales". Tono post-apocalíptico retro serio.
   - Ambiente. Usuario: "el fondo y la ambienta un poco darksoul el escenario". Gótico, ruinoso y melancólico, sin copiar lugares ni diseños de Dark Souls. Los fondos quedan más claros y brumosos que los personajes, para que Sunrev se lea.
   - Una máquina que se cree rey convierte gente en caballeros mecánicos; los tres entran a apagarla. Ver S24.
@@ -226,3 +226,4 @@ Estado: juego completo; falta que lo juegue una persona y publicarlo. Entrega en
 - **L59 (2026-12-22, 08:20, usuario)** "dale prepara relevo". Relevo en `odd/HANDOFF.md`.
 - **L60 (2026-12-22, usuario)** "dale genera la version para celular dime que stack utilizarias el mismo?".
 - **L61 (2026-12-22)** T30: 663 pruebas unitarias, build, `smoke:touch` (38) y nueve pruebas de escritorio (287 comprobaciones) pasan. Probado solo en un teléfono emulado: faltan un Android y un iPhone reales, sobre todo fluidez, sonido y pantalla completa.
+- **L62 (2026-12-22, usuario)** "dale publicalo". Cuenta `noxsystems`, antes `JEALVH`: "son la misma yo cambie el nombre".
