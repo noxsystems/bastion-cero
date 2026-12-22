@@ -21,6 +21,7 @@
     "smoke:mechanics": "node tools/smoke-mechanics.ts",
     "smoke:enemies": "node tools/smoke-enemies.ts",
     "smoke:size": "node tools/smoke-size.ts",
+    "smoke:full": "node tools/smoke-full.ts",
     "smoke:castle": "node tools/smoke-castle.ts",
     "sprites:build": "node tools/build-sprites.ts",
     "effects:build": "node tools/build-effects.ts",

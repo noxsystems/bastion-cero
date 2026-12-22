@@ -11,7 +11,11 @@ const shots = process.argv[2];
 process.env.VITE_ZOOM ??= "1";
 const server = await createServer({ server: { port: 0 }, logLevel: "error" });
 await server.listen();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+// The sound server of WSL stalls after a while and stops the clock of the audio. Without it Chromium uses a silent one.
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  env: { ...process.env, PULSE_SERVER: "unix:/nonexistent" },
+});
 const failures: string[] = [];
 
 try {
