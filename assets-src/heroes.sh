@@ -49,4 +49,12 @@ for job in "${jobs[@]}"; do
   draw $job &
 done
 wait
+# Six frames between those of the run. They need the finished run as reference.
+between() {
+  local hero=$1 output=$HEROES_OUT/$1/run-between.png
+  [ -e "$output" ] && return
+  assets-src/generate.sh "$HEROES_OUT/$hero/run.png" "$output" "It is a sprite sheet of ${LOOK[$hero]} Cell 1 is the standing idle pose, cells 2 to 7 are a looping 6-frame run. Create a new wide 3:1 sprite sheet with the six IN-BETWEEN frames that make this same run twice as smooth. Exactly 7 equal-width cells in one horizontal row, side view facing right. Cell 1: the same standing idle pose, unchanged, used to measure scale. Cell 2: the pose halfway between reference cells 2 and 3. Cell 3: halfway between 3 and 4. Cell 4: halfway between 4 and 5. Cell 5: halfway between 5 and 6. Cell 6: halfway between 6 and 7. Cell 7: halfway between 7 and 2, closing the loop. Each in-between has legs, arms, hair and cloth at the midpoint of its two neighbours, with the same leg in front as its neighbours. Keep the identical character, outfit, colors, proportions, forward lean, head size, scale and 16-bit pixel density of the reference; the weapon keeps the same size and grip. Every cell shows one single complete body, centered, with an empty margin so nothing touches a neighbour. Flat solid #FF00FF background, no magenta or pink in the character, no motion blur, no effects, no text, no grid lines, no shadows." || echo "FAILED $output"
+}
+for hero in sunrev magda sibila; do between $hero & done
+wait
 ls "$HEROES_OUT"/{sunrev,magda,sibila}

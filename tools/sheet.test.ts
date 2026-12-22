@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSheet, removeKey, type Bitmap } from "./sheet.ts";
+import { buildSheet, removeKey, repaint, strideOf, weave, type Bitmap } from "./sheet.ts";
 
 type Rgba = [number, number, number, number];
 const KEY: Rgba = [255, 0, 255, 255];
@@ -131,6 +131,23 @@ describe("buildSheet", () => {
       expect(spans("head")).toMatchObject([{ top: 0, bottom: 9 }, { top: 0, bottom: 6 }]);
       expect(spans("ground")[1]).toMatchObject({ top: 3, bottom: 9 });
     });
+  });
+
+  it("weaves two sheets of a run, with the heads together", () => {
+    const stride = (left: number) => paint(40, 20, (x, y) => (x % 20 >= (x < 20 ? 6 : left) && x % 20 < (x < 20 ? 14 : left + 8) && y >= 4 && y < 14 ? RUST : KEY));
+    const [first, second] = [6, 9].map((left) => buildSheet(stride(left), 2, 10, "head", true));
+    const { sheet, frameWidth, heads } = weave(first!, second!);
+    expect(sheet.width / frameWidth).toBe(3);
+    expect(heads[2]).toEqual(heads[1]);
+    expect(strideOf(first!)).toBe(10);
+  });
+
+  it("repaints a sheet with the colours of another, by their light", () => {
+    const built = (dark: Rgba, bright: Rgba) => buildSheet(paint(40, 20, (x, y) => (x % 20 >= 6 && x % 20 < 14 && y >= 4 && y < 14 ? (y < 9 ? dark : bright) : KEY)), 2, 10);
+    const model = built([40, 40, 40, 255], [240, 140, 60, 255]);
+    const repainted = repaint(built([50, 36, 42, 255], [230, 110, 90, 255]), model);
+    expect(pixel(repainted.sheet, 1, 1)).toEqual([40, 40, 40, 255]);
+    expect(pixel(repainted.sheet, 1, 8)).toEqual([240, 140, 60, 255]);
   });
 
   it("can keep the drawn height of flying frames instead of a ground line", () => {

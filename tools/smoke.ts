@@ -101,7 +101,7 @@ try {
     await place(300, 320);
     await page.keyboard.press(`Digit${i + 1}`, { delay: 60 });
     const moves: [string, string[], string][] = [
-      ["runs", ["ArrowRight"], "run:[1-6]"],
+      ["runs", ["ArrowRight"], "run:([1-9]|1[0-2])"],
       ["walks", ["Shift", "ArrowLeft"], "walk:[1-6]"],
       ["crouches", ["ArrowDown"], "moves:[24]"],
       ["spins in the air", ["Space"], "jump:5"],

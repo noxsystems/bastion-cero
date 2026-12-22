@@ -5,9 +5,9 @@ export type Sheet = "walk" | "run" | "jump" | "moves" | "attack" | "death";
 
 /** Frames in each hero sheet. Frame 0 is always the standing pose. */
 export const SHEETS: Record<Hero, Record<Sheet, number>> = {
-  sunrev: { walk: 7, run: 7, jump: 8, moves: 5, attack: 7, death: 5 },
-  magda: { walk: 7, run: 7, jump: 8, moves: 5, attack: 6, death: 5 },
-  sibila: { walk: 7, run: 7, jump: 8, moves: 5, attack: 6, death: 5 },
+  sunrev: { walk: 7, run: 13, jump: 8, moves: 5, attack: 7, death: 5 },
+  magda: { walk: 7, run: 13, jump: 8, moves: 5, attack: 6, death: 5 },
+  sibila: { walk: 7, run: 13, jump: 8, moves: 5, attack: 6, death: 5 },
 };
 
 export interface Motion {
@@ -65,7 +65,7 @@ export function pickPose(motion: Motion): Pose {
   if (motion.sinceShotMs < SHOT_MS && !shootsOnTheRun(motion)) return pose("attack", attackFrame(motion, frames));
   if (!motion.grounded) return airborne(motion);
   if (motion.moving) {
-    return motion.walking ? pose("walk", cycle(motion.now, 110)) : pose("run", cycle(motion.now, 80));
+    return motion.walking ? pose("walk", cycle(motion.now, 110, 6)) : pose("run", cycle(motion.now, 40, 12));
   }
   if (motion.sinceLandMs < LAND_MS) return pose("jump", 1);
   return pose("moves", Math.floor(motion.now / 600) % 2);
@@ -75,8 +75,8 @@ function pose(sheet: Sheet, frame: number, lift = 0): Pose {
   return { sheet, frame, lift };
 }
 
-function cycle(now: number, frameMs: number): number {
-  return 1 + (Math.floor(now / frameMs) % 6);
+function cycle(now: number, frameMs: number, frames: number): number {
+  return 1 + (Math.floor(now / frameMs) % frames);
 }
 
 /** The running frames already hold the gun forward. The sword has to swing. */

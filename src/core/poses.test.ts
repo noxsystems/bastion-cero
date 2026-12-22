@@ -19,9 +19,9 @@ function frames(motion: Partial<Motion>, clock: keyof Motion, ms: number): strin
 }
 
 describe("pickPose", () => {
-  it("loops six frames when walking and running", () => {
-    const loop = (sheet: string) => [1, 2, 3, 4, 5, 6, 1].map((f) => sheet + f);
-    expect(frames({ moving: true }, "now", 2000).slice(0, 7)).toEqual(loop("run"));
+  it("loops six frames when walking and twelve when running", () => {
+    const loop = (sheet: string, count = 6) => [...Array.from({ length: count }, (_, i) => i + 1), 1].map((f) => sheet + f);
+    expect(frames({ moving: true }, "now", 2000).slice(0, 13)).toEqual(loop("run", 12));
     expect(frames({ moving: true, walking: true }, "now", 2000).slice(0, 7)).toEqual(loop("walk"));
   });
 

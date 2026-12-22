@@ -12,6 +12,8 @@ export interface Sheet {
   frameHeight: number;
   /** Centre of the source cell, in pixels from the left of the frame. */
   anchorX: number;
+  /** Top of the head in each frame. */
+  heads: { x: number; y: number }[];
 }
 
 /** Magenta excess below this is treated as sprite colour, not background spill. */
@@ -107,19 +109,22 @@ const HEAD = 0.1;
 
 /** How far each moving frame was drawn from where most of them hold the head. The standing pose stays. */
 function headShifts(owners: Int16Array, width: number, boxes: readonly Box[], cell: number): number[] {
-  const heads = boxes.map(({ top, bottom }, frame) => {
-    let sum = 0;
-    let count = 0;
-    for (let index = top * width; index < Math.ceil(top + (bottom - top) * HEAD) * width; index++) {
-      if (owners[index] !== frame) continue;
-      sum += (index % width) - frame * cell;
-      count++;
-    }
-    return sum / count;
-  });
+  const heads = boxes.map((box, frame) => headOf(owners, width, box, frame, cell));
   const moving = heads.slice(1).sort((a, b) => a - b);
   const middle = moving[Math.floor(moving.length / 2)] ?? 0;
   return heads.map((head, frame) => (frame === 0 ? 0 : Math.round(head - middle)));
+}
+
+/** Horizontal middle of the head, from the left of the cell. */
+function headOf(owners: Int16Array, width: number, { top, bottom }: Box, frame: number, cell: number): number {
+  let sum = 0;
+  let count = 0;
+  for (let index = top * width; index < Math.ceil(top + (bottom - top) * HEAD) * width; index++) {
+    if (owners[index] !== frame) continue;
+    sum += (index % width) - frame * cell;
+    count++;
+  }
+  return sum / count;
 }
 
 /** Averages the source area under one output pixel, weighted by alpha. */
@@ -192,5 +197,88 @@ export function buildSheet(source: Bitmap, frames: number, height: number, verti
     frameWidth,
     frameHeight,
     anchorX: Math.round((cell / 2 - left) / scale),
+    heads: headsOf({ data, width, height: frameHeight }, frames),
   };
+}
+
+/** Middle of the head of each frame of a finished sheet, and where it begins. */
+function headsOf(sheet: Bitmap, frames: number): { x: number; y: number }[] {
+  const cell = sheet.width / frames;
+  const owners = Int16Array.from({ length: sheet.width * sheet.height }, (_, i) => (sheet.data[i * 4 + 3] ? Math.floor((i % sheet.width) / cell) : -1));
+  return Array.from({ length: frames }, (_, frame) => {
+    const box = boundsOf(sheet, owners, frame, frame * cell);
+    return { x: Math.round(headOf(owners, sheet.width, box!, frame, cell)), y: box!.top };
+  });
+}
+
+/** Joins two sheets of the same run into one twice as smooth: after each frame of `first`, the one drawn between it and the next. */
+export function weave(first: Sheet, second: Sheet): Sheet {
+  const count = first.heads.length;
+  const middle = ({ heads }: Sheet) => heads.slice(1).map(({ x }) => x).sort((a, b) => a - b)[Math.floor((count - 1) / 2)]!;
+  // Heads meet, so the second set does not sway from the first one.
+  const shift = middle(first) - middle(second);
+  const left = Math.min(0, shift);
+  const frameWidth = Math.max(first.frameWidth, second.frameWidth + shift) - left;
+  const frameHeight = Math.max(first.frameHeight, second.frameHeight);
+  const order = [{ from: first, frame: 0, at: -left }];
+  for (let frame = 1; frame < count; frame++) order.push({ from: first, frame, at: -left }, { from: second, frame, at: shift - left });
+  const width = frameWidth * order.length;
+  const data = new Uint8ClampedArray(width * frameHeight * 4);
+  order.forEach(({ from, frame, at }, i) => {
+    for (let y = 0; y < from.frameHeight; y++) {
+      const start = (y * from.sheet.width + frame * from.frameWidth) * 4;
+      data.set(from.sheet.data.subarray(start, start + from.frameWidth * 4), ((y + frameHeight - from.frameHeight) * width + i * frameWidth + at) * 4);
+    }
+  });
+  return {
+    sheet: { data, width, height: frameHeight }, frameWidth, frameHeight, anchorX: first.anchorX - left,
+    heads: order.map(({ from, frame, at }) => ({ x: from.heads[frame]!.x + at, y: from.heads[frame]!.y + frameHeight - from.frameHeight })),
+  };
+}
+
+/** Colours seen fewer times than this are noise of the drawing. */
+const RARE = 4;
+/** How much a change of light counts against one of hue: hue is what differs between two generated sheets. */
+const LIGHT = 3;
+
+/** The same picture with only the colours of `model`, so the frames of two sheets do not flicker when they alternate. */
+export function repaint(sheet: Sheet, model: Sheet): Sheet {
+  const seen = new Map<number, { count: number; sum: number[] }>();
+  eachColour(model.sheet, (r, g, b) => {
+    const found = seen.get(bucket(r, g, b)) ?? { count: 0, sum: [0, 0, 0] };
+    found.count++;
+    [r, g, b].forEach((value, i) => (found.sum[i]! += value));
+    seen.set(bucket(r, g, b), found);
+  });
+  const palette = [...seen.values()].filter(({ count }) => count >= RARE).map(({ count, sum }) => sum.map((value) => Math.round(value / count)));
+  const nearest = new Map<number, number[]>();
+  const data = new Uint8ClampedArray(sheet.sheet.data);
+  eachColour(sheet.sheet, (r, g, b, at) => {
+    const place = bucket(r, g, b);
+    let colour = nearest.get(place);
+    if (!colour) {
+      const distance = (to: number[]) => {
+        const [dr, dg, db] = [r - to[0]!, g - to[1]!, b - to[2]!];
+        const light = 0.3 * dr + 0.59 * dg + 0.11 * db;
+        return LIGHT * light ** 2 + (dr - light) ** 2 + (dg - light) ** 2 + (db - light) ** 2;
+      };
+      colour = palette.reduce((best, next) => (distance(next) < distance(best) ? next : best));
+      nearest.set(place, colour);
+    }
+    data.set(colour, at);
+  });
+  return { ...sheet, sheet: { ...sheet.sheet, data } };
+}
+
+function bucket(r: number, g: number, b: number): number {
+  return ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+}
+
+function eachColour({ data }: Bitmap, visit: (r: number, g: number, b: number, at: number) => void): void {
+  for (let at = 0; at < data.length; at += 4) if (data[at + 3]) visit(data[at]!, data[at + 1]!, data[at + 2]!, at);
+}
+
+/** Tallest moving frame, to bring two sheets to the same scale. */
+export function strideOf({ heads, frameHeight }: Sheet): number {
+  return frameHeight - Math.min(...heads.slice(1).map(({ y }) => y));
 }
