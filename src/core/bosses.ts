@@ -1,93 +1,87 @@
 import type { Facing } from "./aim.ts";
 import { ARENA_WIDTH, type Arena } from "./boss.ts";
+import { ATTACKS, within, type AttackName, type Lunge } from "./bosses/attacks.ts";
+import { BOSSES, type BossKind, type Phase } from "./bosses/specs.ts";
 import type { Attack } from "./enemies.ts";
 import type { Point } from "./vitals.ts";
 
-export type BossKind = "bellringer";
-type AttackName = "clapper" | "toll" | "doubleToll";
+export { BOSSES, type BossKind } from "./bosses/specs.ts";
 
-interface Phase {
-  /** Begins under this share of the health. The first one is there from the start. */
-  readonly below: number;
-  readonly pace: number;
-  readonly pattern: readonly AttackName[];
-}
-
-interface BossSpec {
-  readonly name: string;
-  readonly health: number;
-  readonly size: { readonly width: number; readonly height: number };
-  readonly speed: number;
-  /** Distance to the player it looks for between attacks. */
-  readonly distance: number;
-  readonly phases: readonly [Phase, ...Phase[]];
-}
-
-/** The bosses after the Gatekeeper. */
-export const BOSSES: Record<BossKind, BossSpec> = {
-  bellringer: {
-    name: "LA CAMPANERA", health: 200, size: { width: 44, height: 104 }, speed: 80, distance: 200,
-    phases: [
-      { below: 1, pace: 1, pattern: ["clapper", "clapper", "toll"] },
-      { below: 0.5, pace: 1.3, pattern: ["clapper", "clapper", "doubleToll"] },
-    ],
-  },
-};
-
-export interface StageBossState {
-  readonly kind: BossKind;
+/** One body in the room. Only the Chimera has a second one. */
+export interface BossBody {
+  readonly beast?: "lion" | "goat";
   readonly x: number;
-  readonly health: number;
+  /** Height above the floor during a leap. */
+  readonly lift: number;
   readonly facing: Facing;
-  readonly mode: "idle" | "windup" | "strike" | "open" | "defeated";
-  readonly attack: AttackName;
-  /** Throws done in the current strike. */
-  readonly beat: number;
-  readonly timer: number;
-  /** Attacks done so far, to walk through the pattern. */
-  readonly turn: number;
   /** Horizontal pixels moved in the last step. */
   readonly moved: number;
 }
 
-interface AttackSpec {
-  /** Specials have their own pose and leave the boss exhausted. */
-  readonly special: boolean;
-  /** How many times it throws, and the time after each one. */
-  readonly beats: number;
-  readonly beatMs: number;
-  readonly launch: (state: StageBossState, arena: Arena) => Attack[];
+/** The body here is the one whose turn it is to attack. */
+export interface StageBossState extends BossBody {
+  readonly kind: BossKind;
+  readonly health: number;
+  readonly mode: "idle" | "windup" | "strike" | "open" | "defeated";
+  readonly attack: AttackName;
+  /** Throws or lunges done in the current attack. */
+  readonly beat: number;
+  readonly timer: number;
+  /** Attacks done so far, to walk through the pattern. */
+  readonly turn: number;
+  /** The way of the body during a strike, if it moves. */
+  readonly lunge?: Lunge & { readonly from: number };
+  /** The body that waits for its turn. */
+  readonly twin?: BossBody;
 }
-
-const ATTACKS: Record<AttackName, AttackSpec> = {
-  clapper: { special: false, beats: 1, beatMs: 380, launch: wave },
-  toll: { special: true, beats: 1, beatMs: 700, launch: rings },
-  doubleToll: { special: true, beats: 2, beatMs: 1200, launch: rings },
-};
 
 const TIMES = { first: 1200, idle: 800, windup: 650, open: 1900 };
 const POST = 110;
-const MARGIN = 40;
-const WAVE = { reach: 60, speed: 230 };
-/** Two rings leave the bell at once and part on the way. No ring of a second toll may reach them, or there is no way through. */
-const RINGS = { bell: 104, notes: 12, speeds: [170, 130], range: 400 };
+/** Between a body and the wall. The hero does not fit there. */
+const WALL_GAP = 18;
+/** The waiting beast stays this much farther from the player. */
+const TWIN_AWAY = 90;
+const DROP_SPEED = 420;
 
 export function spawnStageBoss(kind: BossKind, arena: Arena): StageBossState {
+  // A wide body stands farther from the wall, so nobody is crushed behind it.
+  const post = Math.max(POST, BOSSES[kind].size.width + 56);
   return {
-    kind, x: arena.left + ARENA_WIDTH - POST, health: BOSSES[kind].health, facing: -1,
-    mode: "idle", attack: "clapper", beat: 0, timer: TIMES.first, turn: 0, moved: 0,
+    kind, x: arena.left + ARENA_WIDTH - post, lift: 0, health: BOSSES[kind].health, facing: -1,
+    mode: "idle", attack: BOSSES[kind].phases[0].pattern[0] ?? "clapper", beat: 0, timer: TIMES.first, turn: 0, moved: 0,
   };
 }
 
 /** `share` is the part of the health left, from 0 to 1. */
-export function phaseAt(phases: BossSpec["phases"], share: number): Phase {
+export function phaseAt(phases: readonly [Phase, ...Phase[]], share: number): Phase {
   return phases.findLast(({ below }) => share < below) ?? phases[0];
+}
+
+function phaseOf({ kind, health }: StageBossState): Phase {
+  return phaseAt(BOSSES[kind].phases, health / BOSSES[kind].health);
+}
+
+/** Hit boxes, with their centres. The first one belongs to whoever attacks. */
+export function bodiesOf(state: StageBossState, arena: Arena): (Point & { width: number; height: number })[] {
+  const { size, low = size, splitScale = 1 } = BOSSES[state.kind];
+  const { twin } = state;
+  const scale = twin ? splitScale : 1;
+  const box = ({ x, lift }: BossBody, { width, height }: typeof size) =>
+    ({ x, y: arena.floor - lift - (height * scale) / 2, width: width * scale, height: height * scale });
+  const body = box(state, state.lunge ? low : size);
+  return twin ? [body, box(twin, size)] : [body];
 }
 
 export function damageStageBoss(state: StageBossState, amount: number): StageBossState {
   if (state.mode === "defeated") return state;
-  const health = Math.max(0, state.health - amount * (state.mode === "open" ? 2 : 1));
-  return health === 0 ? { ...state, health, mode: "defeated", timer: 0, moved: 0 } : { ...state, health };
+  const health = Math.max(0, state.health - amount * weakness(state));
+  return health === 0 ? { ...state, health, mode: "defeated", timer: 0, moved: 0, lunge: undefined } : { ...state, health };
+}
+
+/** Exhausted it takes double. The King guards himself at the end, except while his furnace is open. */
+function weakness(state: StageBossState): number {
+  if (state.mode === "open") return 2;
+  return phaseOf(state).guarded && stageBossPose(state, 0).frame !== FURNACE ? 0.5 : 1;
 }
 
 /** `player` is the centre of the body. */
@@ -97,72 +91,124 @@ export function stepStageBoss(
   arena: Arena,
   deltaMs: number,
 ): { state: StageBossState; attacks: Attack[] } {
-  if (state.mode === "defeated") return { state, attacks: [] };
+  if (state.mode === "defeated") return only(state.lift > 0 ? { ...state, lift: Math.max(0, state.lift - (DROP_SPEED * deltaMs) / 1000) } : state);
   const spec = BOSSES[state.kind];
-  const { pace, pattern } = phaseAt(spec.phases, state.health / spec.health);
+  const { pace, pattern, split } = phaseOf(state);
   const timer = state.timer - deltaMs * pace;
-  const { special, beats, beatMs, launch } = ATTACKS[state.attack];
+  const { tires, beats, beatMs, launch, lunge } = ATTACKS[state.attack];
+  const reach = (spec.speed * pace * deltaMs) / 1000;
+  const margin = marginOf(state);
+  const twin = state.twin && state.mode !== "open" ? roam(state.twin, player, arena, spec.distance + TWIN_AWAY, reach, margin) : state.twin;
 
   switch (state.mode) {
     case "idle": {
-      const facing: Facing = player.x < state.x ? -1 : 1;
+      if (split && !state.twin) return only(divide(state));
       if (timer <= 0) {
         const attack = pattern[state.turn % pattern.length] ?? state.attack;
-        return only({ ...state, facing, attack, mode: "windup", timer: TIMES.windup, moved: 0 });
+        return only({ ...state, twin, facing: towards(player, state), attack, mode: "windup", beat: 0, timer: TIMES.windup, moved: 0 });
       }
-      const gap = Math.abs(player.x - state.x) - spec.distance;
-      const step = Math.abs(gap) < 12 ? 0 : (Math.sign(gap) * facing * spec.speed * pace * deltaMs) / 1000;
-      const x = Math.min(arena.left + ARENA_WIDTH - MARGIN, Math.max(arena.left + MARGIN, state.x + step));
-      return only({ ...state, x, moved: x - state.x, facing, timer });
+      return only({ ...state, ...roam(state, player, arena, spec.distance, reach, margin), twin, timer });
     }
-    case "windup":
-      if (timer > 0) return only({ ...state, timer });
-      return { state: { ...state, mode: "strike", beat: 1, timer: beatMs, turn: state.turn + 1 }, attacks: launch(state, arena) };
-    case "strike":
-      if (timer > 0) return only({ ...state, timer });
-      if (state.beat < beats) return { state: { ...state, beat: state.beat + 1, timer: beatMs }, attacks: launch(state, arena) };
-      return only({ ...state, mode: special ? "open" : "idle", timer: special ? TIMES.open : TIMES.idle });
+    case "windup": {
+      if (timer > 0) return only({ ...state, twin, timer });
+      const beat = state.beat + 1;
+      const striking: StageBossState = { ...state, twin, mode: "strike", beat, timer: beatMs, turn: beat === 1 ? state.turn + 1 : state.turn };
+      if (!lunge) return { state: striking, attacks: launch?.(striking, arena, player) ?? [] };
+      const way = lunge(striking, arena, player);
+      const to = within(way.to, arena, margin);
+      // Cut short by a wall, it runs just as fast. A leap always takes the same time.
+      const ms = way.height > 0 ? way.ms : (way.ms * Math.abs(to - state.x)) / Math.abs(way.to - state.x);
+      return only({ ...striking, facing: to < state.x ? -1 : 1, timer: ms, lunge: { ...way, to, ms, from: state.x } });
+    }
+    case "strike": {
+      if (timer > 0) return only({ ...state, ...(state.lunge && along(state, state.lunge, timer)), twin, timer });
+      if (state.lunge) {
+        const landed: StageBossState = { ...state, twin, x: state.lunge.to, lift: 0, moved: 0, lunge: undefined };
+        if (state.beat < beats) return only({ ...landed, facing: towards(player, landed), mode: "windup", timer: beatMs });
+        return only(tires ? { ...landed, mode: "open", timer: TIMES.open } : rest(landed));
+      }
+      if (state.beat < beats) {
+        const again: StageBossState = { ...state, twin, beat: state.beat + 1, timer: beatMs };
+        return { state: again, attacks: launch?.(again, arena, player) ?? [] };
+      }
+      return only(tires ? { ...state, twin, mode: "open", timer: TIMES.open } : rest({ ...state, twin }));
+    }
     case "open":
-      return only(timer > 0 ? { ...state, timer } : { ...state, mode: "idle", timer: TIMES.idle });
+      return only(timer > 0 ? { ...state, timer } : rest(state));
   }
 }
 
+const EXHAUSTED = 4;
+const FURNACE = 3;
+
 /** `fight`: standing, wind-up, strike, special, exhausted. `move`: standing, three steps, defeated. */
 export function stageBossPose(state: StageBossState, clock: number): { sheet: "fight" | "move"; frame: number } {
+  const { poses: [windup, strike] } = ATTACKS[state.attack];
   switch (state.mode) {
     case "idle":
-      return state.moved === 0 ? { sheet: "fight", frame: 0 } : { sheet: "move", frame: 1 + (Math.floor(clock / 140) % 3) };
+      return walkPose(state, clock);
     case "windup":
-      return { sheet: "fight", frame: 1 };
+      return { sheet: "fight", frame: windup };
     case "strike":
-      return { sheet: "fight", frame: ATTACKS[state.attack].special ? 3 : 2 };
+      return { sheet: "fight", frame: strike };
     case "open":
-      return { sheet: "fight", frame: 4 };
+      return { sheet: "fight", frame: EXHAUSTED };
     case "defeated":
       return { sheet: "move", frame: 4 };
   }
+}
+
+/** The beast that waits only walks, but both share the exhaustion and the fall. */
+export function twinPose(state: StageBossState, twin: BossBody, clock: number): ReturnType<typeof stageBossPose> {
+  return state.mode === "open" || state.mode === "defeated" ? stageBossPose(state, clock) : walkPose(twin, clock);
+}
+
+function walkPose({ moved }: BossBody, clock: number): ReturnType<typeof stageBossPose> {
+  return moved === 0 ? { sheet: "fight", frame: 0 } : { sheet: "move", frame: 1 + (Math.floor(clock / 140) % 3) };
+}
+
+/** The closest its centre gets to a wall. */
+export function marginOf({ kind, twin }: Pick<StageBossState, "kind" | "twin">): number {
+  const { size, splitScale = 1 } = BOSSES[kind];
+  return (size.width * (twin ? splitScale : 1)) / 2 + WALL_GAP;
 }
 
 function only(state: StageBossState) {
   return { state, attacks: [] };
 }
 
-/** Low enough to jump over. */
-function wave({ x, facing }: StageBossState, arena: Arena): Attack[] {
-  return [{
-    look: "wave", x: x + facing * WAVE.reach, y: arena.floor - 12, vx: facing * WAVE.speed, vy: 0,
-    gravity: 0, damage: 0, range: ARENA_WIDTH, blastRadius: 0, pierces: false,
-  }];
+function towards(player: Point, { x }: BossBody): Facing {
+  return player.x < x ? -1 : 1;
 }
 
-function rings({ x }: StageBossState, arena: Arena): Attack[] {
-  return RINGS.speeds.flatMap((speed, ring) =>
-    Array.from({ length: RINGS.notes }, (_, i) => {
-      const angle = ((i + ring / 2) * 2 * Math.PI) / RINGS.notes;
-      return {
-        look: "sound" as const, x, y: arena.floor - RINGS.bell, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        gravity: 0, damage: 0, range: RINGS.range, blastRadius: 0, pierces: false,
-      };
-    }),
-  );
+/** Walks to its distance from the player, always looking at them. */
+function roam(body: BossBody, player: Point, arena: Arena, distance: number, reach: number, margin: number): BossBody {
+  const facing = towards(player, body);
+  const gap = Math.abs(player.x - body.x) - distance;
+  const step = Math.abs(gap) < 12 ? 0 : Math.sign(gap) * facing * reach;
+  const x = within(body.x + step, arena, margin);
+  return { beast: body.beast, lift: 0, x, moved: x - body.x, facing };
+}
+
+/** Where the body is in a lunge. */
+function along({ x }: BossBody, { from, to, ms, height }: NonNullable<StageBossState["lunge"]>, timer: number) {
+  const done = 1 - timer / ms;
+  const next = from + (to - from) * done;
+  return { x: next, moved: next - x, lift: 4 * height * done * (1 - done) };
+}
+
+/** After an attack the turn goes to the other body, if there is one. */
+function rest(state: StageBossState): StageBossState {
+  const waiting: StageBossState = { ...state, mode: "idle", timer: TIMES.idle };
+  if (!state.twin) return waiting;
+  const { beast, x, lift, facing, moved } = state;
+  return { ...waiting, ...state.twin, twin: { beast, x, lift, facing, moved } };
+}
+
+/** Both come out of the space of the whole one, so they never appear on top of the player. */
+function divide(state: StageBossState): StageBossState {
+  const { size, splitScale = 1 } = BOSSES[state.kind];
+  const aside = (state.facing * size.width * (1 - splitScale)) / 2;
+  const twin: BossBody = { beast: "goat", x: state.x - aside, lift: 0, facing: state.facing, moved: 0 };
+  return { ...state, beast: "lion", x: state.x + aside, twin };
 }

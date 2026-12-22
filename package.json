@@ -13,6 +13,7 @@
     "smoke:growth": "node tools/smoke-growth.ts",
     "smoke:nemesis": "node tools/smoke-nemesis.ts",
     "smoke:campaign": "node tools/smoke-campaign.ts",
+    "smoke:bosses": "node tools/smoke-bosses.ts",
     "smoke:settings": "node tools/smoke-settings.ts",
     "smoke:castle": "node tools/smoke-castle.ts",
     "sprites:build": "node tools/build-sprites.ts",

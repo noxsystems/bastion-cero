@@ -1,20 +1,23 @@
 import type Phaser from "phaser";
 import { ART_SCALE } from "../core/art.ts";
-import type { Attack } from "../core/enemies.ts";
+import { ATTACK_RADIUS, fly, isHanging, isSpent, lookOf, takeOff, type Attack, type Flight } from "../core/enemies.ts";
 import type { Point } from "../core/vitals.ts";
 import { explosion } from "./effects.ts";
 import { touches, type Target } from "./Projectiles.ts";
 
-interface Flying {
+interface Flying extends Flight {
   readonly attack: Attack;
   readonly view: Phaser.GameObjects.Image;
+  /** Where it will fall. */
+  readonly mark: Phaser.GameObjects.Ellipse | undefined;
   readonly struck: Set<Target>;
-  velocity: Point;
-  travelled: number;
 }
 
-/** Hit radius of each attack, whatever its picture measures. */
-const RADIUS: Record<Attack["look"], number> = { bolt: 2, feather: 3, bomb: 6, charge: 14, wave: 12, rock: 11, ray: 8, flask: 7, arrow: 3, sound: 8 };
+const SPINNING: readonly Attack["look"][] = ["bomb", "rock", "flask"];
+/** Drawn pointing to the right. */
+const POINTING: readonly Attack["look"][] = ["bolt", "feather", "ray", "arrow", "sound", "ember"];
+/** The mark grows until the attack falls. */
+const MARK = { height: 9, line: 2, from: 0.35, blinkMs: 90, dark: 0x120d18, bright: 0xffc864 };
 /** The shadow charge is a squire in mid-lunge. */
 const CHARGE_FRAME = 6;
 const SHADOW_TINT = 0x6a5666;
@@ -53,7 +56,10 @@ export class Attacks {
       // The squire is drawn facing left, everything else facing right.
       if (attack.look === "charge") view.setFlipX(attack.vx > 0);
       else if (attack.look === "wave") view.setFlipX(attack.vx < 0);
-      this.flying.push({ attack, view, velocity: { x: attack.vx, y: attack.vy }, travelled: 0, struck: new Set() });
+      const mark = attack.mark && this.scene.add
+        .ellipse(attack.x, attack.mark.floor, 2 * ATTACK_RADIUS[attack.look] + 16, MARK.height, MARK.dark, 0.75)
+        .setStrokeStyle(MARK.line, MARK.bright);
+      this.flying.push({ ...takeOff(attack), attack, view, mark, struck: new Set() });
     }
   }
 
@@ -62,20 +68,21 @@ export class Attacks {
   }
 
   clearInside(area: { contains(x: number, y: number): boolean }): void {
-    this.removeWhere(({ view }) => area.contains(view.x, view.y));
+    // What still hangs over the screen is wherever its mark is.
+    this.removeWhere(({ attack, mark, ...flight }) =>
+      area.contains(flight.x, flight.y) || (attack.mark !== undefined && isHanging(attack, flight) && area.contains(flight.x, attack.mark.floor)));
   }
 
   /** Draws where everything in flight is going. */
   trace(graphics: Phaser.GameObjects.Graphics): void {
-    for (const { attack, view, velocity } of this.flying) {
-      let { x, y } = view;
-      let vy = velocity.y;
-      graphics.beginPath().moveTo(x, y);
-      for (let i = 0; i < 40 && !this.isWall(x, y); i++) {
-        vy += attack.gravity * 0.03;
-        x += velocity.x * 0.03;
-        y += vy * 0.03;
-        graphics.lineTo(x, y);
+    for (const { attack, ...from } of this.flying) {
+      let flight: Flight = from;
+      graphics.beginPath().moveTo(flight.x, flight.y);
+      for (let i = 0; i < 40 && !this.isWall(flight.x, flight.y) && !isSpent(attack, flight); i++) {
+        flight = fly(attack, flight, 0.03);
+        // Its path begins when it falls.
+        if (isHanging(attack, flight)) i--;
+        else graphics.lineTo(flight.x, flight.y);
       }
       graphics.strokePath();
     }
@@ -86,22 +93,34 @@ export class Attacks {
       const flying = this.flying[i];
       if (!flying || !spent(flying)) continue;
       flying.view.destroy();
+      flying.mark?.destroy();
       this.flying.splice(i, 1);
     }
   }
 
   private advance(flying: Flying, seconds: number): boolean {
-    const { attack, view, struck } = flying;
-    const velocity = { x: flying.velocity.x, y: flying.velocity.y + attack.gravity * seconds };
-    flying.velocity = velocity;
-    view.setPosition(view.x + velocity.x * seconds, view.y + velocity.y * seconds);
-    if (["bomb", "rock", "flask"].includes(attack.look)) view.rotation += 4 * seconds;
-    else if (["bolt", "feather", "ray", "arrow", "sound"].includes(attack.look)) view.setRotation(Math.atan2(velocity.y, velocity.x));
-    flying.travelled += Math.hypot(velocity.x, velocity.y) * seconds;
+    const { attack, view, mark, struck } = flying;
+    Object.assign(flying, fly(attack, flying, seconds));
+    const look = lookOf(attack, flying);
+    view.setPosition(flying.x, flying.y);
+    if (attack.mark && mark) {
+      const share = Math.min(1, flying.ms / attack.mark.ms);
+      mark.setScale(MARK.from + (1 - MARK.from) * share).setVisible(flying.landedAt === undefined);
+      mark.setStrokeStyle(MARK.line, MARK.bright, Math.floor(flying.ms / MARK.blinkMs) % 2 === 0 ? 1 : 0.6);
+    }
+    if (look !== attack.look) view.setTexture(`attack-${look}`).setRotation(0);
+    else if (SPINNING.includes(look)) view.rotation += 4 * seconds;
+    else if (POINTING.includes(look)) view.setRotation(Math.atan2(flying.vy, flying.vx));
+    if (attack.landing && flying.landedAt !== undefined) {
+      // Goes out little by little, so its end can be seen coming.
+      view.setAlpha(Math.min(1, 0.4 + (attack.landing.ms - (flying.ms - flying.landedAt)) / 500) * this.alpha);
+    }
+    if (attack.mark && isHanging(attack, flying)) return false;
 
-    const reach = RADIUS[attack.look];
+    const reach = ATTACK_RADIUS[look];
     for (const target of this.targets()) {
-      if (!target.alive || struck.has(target) || !touches(view, reach, target)) continue;
+      // What burns on the floor hurts for as long as someone stays there.
+      if (!target.alive || (struck.has(target) && flying.landedAt === undefined) || !touches(view, reach, target)) continue;
       struck.add(target);
       if (attack.blastRadius > 0) this.explode(view, attack);
       else target.damage(attack.damage);
@@ -111,7 +130,7 @@ export class Attacks {
       if (attack.blastRadius > 0) this.explode(view, attack);
       return true;
     }
-    return flying.travelled >= attack.range;
+    return isSpent(attack, flying);
   }
 
   private explode(centre: Point, attack: Attack): void {

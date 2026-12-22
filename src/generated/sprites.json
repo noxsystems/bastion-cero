@@ -178,5 +178,85 @@
     "frameWidth": 257,
     "frameHeight": 261,
     "anchorX": 134
+  },
+  "boss-ossuary-fight": {
+    "frameWidth": 368,
+    "frameHeight": 413,
+    "anchorX": 186
+  },
+  "boss-ossuary-move": {
+    "frameWidth": 308,
+    "frameHeight": 300,
+    "anchorX": 154
+  },
+  "boss-armorer-fight": {
+    "frameWidth": 316,
+    "frameHeight": 324,
+    "anchorX": 164
+  },
+  "boss-armorer-move": {
+    "frameWidth": 277,
+    "frameHeight": 267,
+    "anchorX": 139
+  },
+  "boss-jouster-fight": {
+    "frameWidth": 385,
+    "frameHeight": 332,
+    "anchorX": 192
+  },
+  "boss-jouster-move": {
+    "frameWidth": 271,
+    "frameHeight": 280,
+    "anchorX": 135
+  },
+  "boss-frost-fight": {
+    "frameWidth": 321,
+    "frameHeight": 294,
+    "anchorX": 161
+  },
+  "boss-frost-move": {
+    "frameWidth": 245,
+    "frameHeight": 250,
+    "anchorX": 122
+  },
+  "boss-smith-fight": {
+    "frameWidth": 338,
+    "frameHeight": 408,
+    "anchorX": 169
+  },
+  "boss-smith-move": {
+    "frameWidth": 311,
+    "frameHeight": 289,
+    "anchorX": 155
+  },
+  "boss-chimera-fight": {
+    "frameWidth": 294,
+    "frameHeight": 229,
+    "anchorX": 147
+  },
+  "boss-chimera-move": {
+    "frameWidth": 261,
+    "frameHeight": 220,
+    "anchorX": 130
+  },
+  "boss-astronomer-fight": {
+    "frameWidth": 259,
+    "frameHeight": 264,
+    "anchorX": 130
+  },
+  "boss-astronomer-move": {
+    "frameWidth": 248,
+    "frameHeight": 260,
+    "anchorX": 123
+  },
+  "boss-king-fight": {
+    "frameWidth": 407,
+    "frameHeight": 551,
+    "anchorX": 204
+  },
+  "boss-king-move": {
+    "frameWidth": 462,
+    "frameHeight": 385,
+    "anchorX": 246
   }
 }

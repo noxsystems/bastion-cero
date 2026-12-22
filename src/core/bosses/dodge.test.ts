@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { BOSSES, spawnStageBoss, stepStageBoss, type BossKind, type StageBossState } from "../bosses.ts";
+import { arena, danger, flyAll, HERO, JUMP, KINDS, LEFT, moves, phaseHealths, STEP_MS, type Flying } from "./testing.ts";
+
+/** One way the fight can go: where the hero is, and the boss answering to that hero. */
+interface Course {
+  readonly column: number;
+  readonly air: number;
+  readonly state: StageBossState;
+  readonly flying: readonly Flying[];
+}
+
+/** Courses followed at once. Fewer only makes the proof harder to pass. */
+const COURSES = 150;
+
+/**
+ * The boss aims at a hero who moves, not at one who stands still. Each course is a whole
+ * fight that really happens, so a single one that ends unhurt proves there is a way.
+ */
+function canWin(kind: BossKind, startX: number, health: number, pace: number, ms: number): boolean {
+  let courses: Course[] = [
+    { column: Math.round((startX - LEFT) / HERO.stride), air: 0, state: { ...spawnStageBoss(kind, arena), health }, flying: [] },
+  ];
+  for (let t = 0; t < ms; t += STEP_MS) {
+    const next = new Map<number, Course>();
+    for (const { column, air, state, flying } of courses) {
+      const player = { x: LEFT + column * HERO.stride, y: arena.floor - JUMP[air]! - HERO.height / 2 };
+      const { state: after, attacks } = stepStageBoss(state, player, arena, STEP_MS * pace);
+      const around = flyAll(flying, attacks, STEP_MS * pace);
+      const hurt = danger(after, around);
+      for (const [to, step] of moves(column, air)) {
+        const place = to * JUMP.length + step;
+        if (next.has(place) || hurt(LEFT + to * HERO.stride, arena.floor - JUMP[step]!)) continue;
+        next.set(place, { column: to, air: step, state: after, flying: around });
+      }
+    }
+    if (next.size === 0) return false;
+    const all = [...next.values()].sort((a, b) => a.column - b.column || a.air - b.air);
+    const every = Math.max(1, all.length / COURSES);
+    courses = Array.from({ length: Math.min(COURSES, all.length) }, (_, i) => all[Math.floor(i * every)]!);
+  }
+  return true;
+}
+
+describe.each(KINDS)("a hero on the move against %s", (kind) => {
+  // The first and the hardest difficulty.
+  it.each(phaseHealths(kind).flatMap((phase) => [1, 1.25].map((pace) => ({ ...phase, pace }))))(
+    "gets away unhurt under $below of the health at pace $pace",
+    ({ health, pace }) => {
+      expect(BOSSES[kind].health).toBeGreaterThan(health);
+      expect([1030, 1200, 1400].filter((x) => !canWin(kind, x, health, pace, 16_000))).toEqual([]);
+    },
+    60_000,
+  );
+});

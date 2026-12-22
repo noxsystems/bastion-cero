@@ -16,7 +16,9 @@ const DRONE_HEIGHT = 18;
 /** Three heroes tall. */
 const BOSS_HEIGHT = 190;
 /** The bosses after the Gatekeeper. */
-const STAGE_BOSS_HEIGHTS: Record<BossKind, number> = { bellringer: 130 };
+const STAGE_BOSS_HEIGHTS: Record<BossKind, number> = {
+  bellringer: 130, ossuary: 150, armorer: 130, jouster: 140, frost: 125, smith: 140, chimera: 110, astronomer: 130, king: 190,
+};
 /** A little over the heroes. */
 const NEMESIS_HEIGHT = 74;
 /** Argos walks with the bow drawn, higher than the hood. */
