@@ -204,6 +204,11 @@ const DIRECTOR = `
 `;
 
 const wanted = process.argv.slice(2).map(Number);
+const unknown = process.argv.slice(2).filter((text) => !CLIPS[Number(text) - 1]);
+if (unknown.length > 0) {
+  console.error(`There is no clip ${unknown.join(", ")}. They go from 1 to ${CLIPS.length}.`);
+  process.exit(1);
+}
 const draft = wanted.length > 0;
 const chosen = CLIPS.map((clip, i) => ({ clip, number: i + 1 })).filter(({ number }) => !draft || wanted.includes(number));
 const work = await mkdtemp(join(tmpdir(), "trailer-"));
