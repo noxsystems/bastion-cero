@@ -101,6 +101,12 @@ export class PlayScene extends GameScene {
     super("play");
   }
 
+  /** Only the image of a later stage is left to load. */
+  preload(): void {
+    const stage = STAGES[this.upcoming?.stage ?? 0];
+    if (stage) Backdrop.preloadStage(this, stage.backdrop);
+  }
+
   create({ hero, difficulty }: { hero?: Hero; difficulty?: Difficulty }): void {
     if (hero) this.hero = hero;
     if (difficulty) this.difficulty = difficulty;
@@ -123,14 +129,14 @@ export class PlayScene extends GameScene {
     this.shotAt = this.hurtAt = this.landedAt = -Infinity;
     this.leftGroundAt = this.diedAt = undefined;
 
-    this.backdrop = new Backdrop(this);
-    this.level = new Level(this, this.registry.get("testLevel") ? TEST_LEVEL : stage.map);
+    this.backdrop = new Backdrop(this, stage.backdrop);
+    this.level = new Level(this, this.registry.get("testLevel") ? TEST_LEVEL : stage.map, stage.floorTint);
     const start = this.level.find("P")[0] ?? { x: TILE, y: TILE };
     this.vitals = vitalsFor(this.run, HERO_STATS[this.hero].health, start);
 
     this.createPlayer(start);
     this.target = this.createTarget();
-    this.battle = new Battle(this, this.level, this.target, this.hero, this.difficulty, (kind, at) => {
+    this.battle = new Battle(this, this.level, this.target, this.hero, this.difficulty, stage.boss, (kind, at) => {
       const points = ENEMY_POINTS[kind] * this.difficulty.score;
       this.score += points;
       floatText(this, at, String(points));

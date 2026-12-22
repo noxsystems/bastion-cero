@@ -13,7 +13,7 @@ export interface World {
 
 /** Something thrown by an enemy, or by one of Sunrev's shadows. */
 export interface Attack {
-  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow";
+  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound";
   readonly x: number;
   readonly y: number;
   readonly vx: number;

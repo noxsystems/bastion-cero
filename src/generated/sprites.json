@@ -168,5 +168,15 @@
     "frameWidth": 415,
     "frameHeight": 440,
     "anchorX": 222
+  },
+  "boss-bellringer-fight": {
+    "frameWidth": 297,
+    "frameHeight": 273,
+    "anchorX": 148
+  },
+  "boss-bellringer-move": {
+    "frameWidth": 257,
+    "frameHeight": 261,
+    "anchorX": 134
   }
 }

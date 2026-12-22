@@ -18,7 +18,8 @@ export class Level implements World {
     scene.load.image("brazier", "level/brazier.png");
   }
 
-  constructor(scene: Phaser.Scene, rows: readonly string[]) {
+  /** `tint` multiplies the colour of the tiles. */
+  constructor(scene: Phaser.Scene, rows: readonly string[], tint = 0xffffff) {
     this.rows = rows;
     this.width = (rows[0]?.length ?? 0) * TILE;
     this.height = rows.length * TILE;
@@ -31,7 +32,7 @@ export class Level implements World {
       if (!layer) throw new Error("Could not build the level");
       return layer as Phaser.Tilemaps.TilemapLayer;
     };
-    build(TILE * ART_DETAIL).setScale(ART_SCALE);
+    build(TILE * ART_DETAIL).setScale(ART_SCALE).setTint(tint);
     // The detailed layer is only seen. This one, never drawn, is what bodies touch.
     const layer = build(TILE).setVisible(false);
     layer.setCollision([...SOLID_TILES]);

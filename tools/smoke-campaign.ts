@@ -58,16 +58,27 @@ try {
   await page.goto(server.resolvedUrls?.local[0] ?? "");
   await at("the game opens on the title", "title");
   // The page imports the same module as the game.
-  await page.evaluate(`import("/src/core/stages.ts").then(({ STAGES }) => { STAGES.splice(1, STAGES.length, { ...STAGES[0], name: "Segundo", victory: "FIN" }); })`);
+  // Without a nemesis, since the hero jumps straight to the boss and would wake both.
+  await page.evaluate(`import("/src/core/stages.ts").then(({ STAGES }) => { STAGES.splice(1, STAGES.length, { ...STAGES[0], map: STAGES[0].map.map((row) => row.replace("N", ".")), name: "Segundo", victory: "FIN", backdrop: "suburb", floorTint: 0xd8b8c8, boss: "bellringer" }); })`);
   await tap("Enter");
   await at("the title leads to the heroes", "select");
   await tap("Enter");
   await at("the hero starts playing", "play");
   await wait(300);
-  const win = async () => {
+  const enterRoom = async () => {
     await play("(s.vitals = { ...s.vitals, invulnerableUntil: Infinity }, s.body.reset(s.battle.boss.arena.left + 100, 320))");
     await page.waitForFunction(`window.bastion.scene.getScene("play").battle.boss.awake`);
+  };
+  const win = async () => {
+    await enterRoom();
     await play("s.battle.boss.damage(9999)");
+  };
+  /** Waits for something to be true of the play scene, `s`. */
+  const until = async (name: string, code: string, ms = 20_000) => {
+    const seen = await page
+      .waitForFunction(`(() => { const s = window.bastion.scene.getScene("play"); return ${code} })()`, undefined, { timeout: ms, polling: 16 })
+      .then(() => true, () => false);
+    check(name, seen, seen || (await play("s.battle.boss.state")));
   };
   const reached = async (stage: number) => {
     for (const end = Date.now() + 8000; Date.now() < end; await wait(50))
@@ -113,8 +124,26 @@ try {
 
   await win();
   check("the second run reaches the second stage", await reached(1), await state());
-  await wait(300);
-  await win();
+  const theme = await play<{ backdrop: string[]; tint: number; boss: string }>(
+    "({ backdrop: s.backdrop.layers.map(({ view }) => view.texture.key), tint: s.children.list.find((c) => c.type === 'TilemapLayer' && c.visible).findByIndex(0).tint, boss: s.battle.boss.kind })",
+  );
+  check("the second stage has its own backdrop, floor and boss", theme.backdrop.join() === "suburb" && theme.tint === 0xd8b8c8 && theme.boss === "bellringer", theme);
+
+  // The Bell Ringer, from her first strike to her fall.
+  const thrown = (look: string) => `s.battle.hostile.flying.some(({ attack }) => attack.look === "${look}")`;
+  await enterRoom();
+  await until("the camera frames her room", "Math.abs(s.cameras.main.scrollX - s.battle.boss.arena.left) < 2");
+  await until("the bell ringer walks towards the hero", "s.battle.boss.state.moved !== 0");
+  await shot("bellringer");
+  await until("she sends a wave", thrown("wave"));
+  await shot("bellringer-wave");
+  await until("she tolls rings", `${thrown("sound")} && s.battle.hostile.flying.some(({ travelled }) => travelled > 110)`);
+  await shot("bellringer-rings");
+  await until("the toll leaves her exhausted", "s.battle.boss.state.mode === 'open'");
+  await shot("bellringer-open");
+  await play("s.battle.boss.damage(9999)");
+  await until("she falls", "s.battle.boss.defeated && s.battle.boss.view.texture.key === 'boss-bellringer-move'");
+  await shot("bellringer-fallen");
   await at("the last boss shows the victory", "play result");
   const won = await result<{ won: boolean; score: number; stage: number }>("({ won: s.result.won, score: s.result.score, stage: s.result.stage })");
   check("both bosses and the lives left are paid once", won.won && won.stage === 1 && won.score === 5500, won);

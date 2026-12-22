@@ -25,7 +25,7 @@ export class TitleScene extends GameScene {
     audio.duck(false);
     this.backdrop = new Backdrop(this);
     // The gear sun is the last letter of the title.
-    this.backdrop.sun.setPosition(372, 122).setDepth(10);
+    this.backdrop.sun?.setPosition(372, 122).setDepth(10);
     new Level(this, FLOOR);
     this.cameras.main.setScroll(0, 24);
     heading(this, 320, 52, "Bastión", 72);

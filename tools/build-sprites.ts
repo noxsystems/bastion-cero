@@ -2,6 +2,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { ART_DETAIL } from "../src/core/art.ts";
+import type { BossKind } from "../src/core/bosses.ts";
 import { ENEMY_KINDS } from "../src/core/enemies.ts";
 import { ENEMY_FRAMES } from "../src/core/enemyPoses.ts";
 import { NEMESES } from "../src/core/nemesis.ts";
@@ -14,6 +15,8 @@ const DRONE_HEIGHT = 18;
 
 /** Three heroes tall. */
 const BOSS_HEIGHT = 190;
+/** The bosses after the Gatekeeper. */
+const STAGE_BOSS_HEIGHTS: Record<BossKind, number> = { bellringer: 130 };
 /** A little over the heroes. */
 const NEMESIS_HEIGHT = 74;
 /** Argos walks with the bow drawn, higher than the hood. */
@@ -38,6 +41,9 @@ const sheets: { folder: string; sheet: string; frames: number; height: number; i
     })),
   ),
   ...["slam", "leap", "fall"].map((sheet) => ({ folder: "boss", sheet, frames: 4, height: BOSS_HEIGHT })),
+  ...Object.entries(STAGE_BOSS_HEIGHTS).flatMap(([kind, height]) =>
+    ["fight", "move"].map((sheet) => ({ folder: "bosses", sheet: `${kind}-${sheet}`, id: `boss-${kind}-${sheet}`, frames: 5, height })),
+  ),
 ];
 
 await mkdir("public/sprites", { recursive: true });

@@ -4,6 +4,7 @@ import { burn } from "../core/abilities.ts";
 import type { Difficulty } from "../core/difficulty.ts";
 import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
 import type { Leader } from "../core/shadow.ts";
+import type { Stage } from "../core/stages.ts";
 import type { Point } from "../core/vitals.ts";
 import type { Hero } from "../core/weapons.ts";
 import { AMBUSH_WARNING_MS, ambushEntry, AMBUSHES } from "../core/ambush.ts";
@@ -17,6 +18,7 @@ import { Enemy } from "./Enemy.ts";
 import type { Level } from "./Level.ts";
 import { Nemesis } from "./Nemesis.ts";
 import { touches, type Target } from "./Projectiles.ts";
+import { StageBoss } from "./StageBoss.ts";
 import { label } from "./ui.ts";
 
 const SYMBOLS: Record<EnemyKind, string> = { squire: "E", crossbow: "B", raven: "A", bomber: "M" };
@@ -43,7 +45,7 @@ interface Shadow {
 export class Battle {
   readonly enemies: Enemy[];
   readonly dummies: Dummy[];
-  readonly boss: Boss | undefined;
+  readonly boss: Boss | StageBoss | undefined;
   readonly nemesis: Nemesis | undefined;
   readonly hostile: Attacks;
   readonly friendly: Attacks;
@@ -65,6 +67,7 @@ export class Battle {
     player: Target,
     hero: Hero,
     difficulty: Difficulty,
+    bossKind: Stage["boss"],
     onDefeat: (kind: EnemyKind, at: Point) => void,
   ) {
     this.difficulty = difficulty;
@@ -75,7 +78,8 @@ export class Battle {
     this.enemies = ENEMY_KINDS.flatMap((kind) => level.find(SYMBOLS[kind]).map((feet) => new Enemy(scene, kind, feet, false, difficulty.health)));
     this.dummies = level.find("T").map((feet) => new Dummy(scene, feet));
     const room = level.find("G")[0];
-    this.boss = room && new Boss(scene, { left: room.x - TILE / 2, floor: room.y }, difficulty.health);
+    const arena = room && { left: room.x - TILE / 2, floor: room.y };
+    if (arena) this.boss = bossKind === "gatekeeper" ? new Boss(scene, arena, difficulty.health) : new StageBoss(scene, bossKind, arena, difficulty.health);
     const ring = level.find("N")[0];
     this.nemesis = ring && new Nemesis(scene, hero, { left: ring.x - TILE / 2, floor: ring.y }, difficulty.health);
     this.targets = [...this.enemies, ...this.dummies, ...this.duels];

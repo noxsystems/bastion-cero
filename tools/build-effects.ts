@@ -56,4 +56,9 @@ await image(blasts)
   .resize(BLAST_FRAME * 5, BLAST_FRAME)
   .png()
   .toFile(`${OUTPUT}/blast.png`);
+// One note of a sound ring: an arc that opens to the right, bright inside a dark edge.
+const arc = (colour: string, width: number) =>
+  `<path d="M4 3 Q13 12 4 21" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round"/>`;
+const note = `<svg width="${14 * ART_DETAIL}" height="${24 * ART_DETAIL}" viewBox="0 0 14 24">${arc("#2a1420", 6)}${arc("#ffb03c", 4)}${arc("#fff3c4", 1.8)}</svg>`;
+await sharp(Buffer.from(note)).png().toFile(`${OUTPUT}/attack-sound.png`);
 console.log("Effects built");

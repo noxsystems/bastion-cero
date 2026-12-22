@@ -14,7 +14,7 @@ interface Flying {
 }
 
 /** Hit radius of each attack, whatever its picture measures. */
-const RADIUS: Record<Attack["look"], number> = { bolt: 2, feather: 3, bomb: 6, charge: 14, wave: 12, rock: 11, ray: 8, flask: 7, arrow: 3 };
+const RADIUS: Record<Attack["look"], number> = { bolt: 2, feather: 3, bomb: 6, charge: 14, wave: 12, rock: 11, ray: 8, flask: 7, arrow: 3, sound: 8 };
 /** The shadow charge is a squire in mid-lunge. */
 const CHARGE_FRAME = 6;
 const SHADOW_TINT = 0x6a5666;
@@ -96,7 +96,7 @@ export class Attacks {
     flying.velocity = velocity;
     view.setPosition(view.x + velocity.x * seconds, view.y + velocity.y * seconds);
     if (["bomb", "rock", "flask"].includes(attack.look)) view.rotation += 4 * seconds;
-    else if (["bolt", "feather", "ray", "arrow"].includes(attack.look)) view.setRotation(Math.atan2(velocity.y, velocity.x));
+    else if (["bolt", "feather", "ray", "arrow", "sound"].includes(attack.look)) view.setRotation(Math.atan2(velocity.y, velocity.x));
     flying.travelled += Math.hypot(velocity.x, velocity.y) * seconds;
 
     const reach = RADIUS[attack.look];

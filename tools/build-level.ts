@@ -1,10 +1,13 @@
 /** Turns the generated level art into game images. Usage: pnpm level:build */
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import sharp, { type Sharp } from "sharp";
 import { ART_DETAIL } from "../src/core/art.ts";
+import { BACKDROPS } from "../src/core/stages.ts";
 import { buildSheet, crop, removeKey, type Bitmap } from "./sheet.ts";
 
 const SOURCE = "assets-src/level";
+const BACKGROUNDS = "assets-src/backgrounds";
 const OUTPUT = "public/level";
 const VIEW_HEIGHT = 360 * ART_DETAIL;
 const TILE = 32 * ART_DETAIL;
@@ -30,6 +33,12 @@ await sharp(`${SOURCE}/sky.png`).resize({ height: VIEW_HEIGHT }).webp({ quality:
 for (const [name, haze] of [["castle", 0], ["ruins", 0.5]] as const) {
   const layer = image(fade(removeKey(await load(`${SOURCE}/${name}.png`)), haze));
   await layer.resize({ height: VIEW_HEIGHT }).webp({ quality: 90 }).toFile(`${OUTPUT}/${name}.webp`);
+}
+
+for (const name of BACKDROPS) {
+  const source = `${BACKGROUNDS}/${name}.png`;
+  if (existsSync(source)) await sharp(source).resize({ height: VIEW_HEIGHT }).webp({ quality: 85 }).toFile(`${OUTPUT}/${name}.webp`);
+  else console.warn(`Missing background: ${name}`);
 }
 
 // The gear sun is cut from the approved scene, with a soft edge that melts into the sky.
