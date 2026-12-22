@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { ART_DETAIL, ART_SCALE } from "../core/art.ts";
 import type { Point } from "../core/vitals.ts";
 import { audio } from "./Audio.ts";
 import { label } from "./ui.ts";
@@ -13,7 +14,7 @@ const BLAST = { size: 96, frames: 5, drawnRadius: 42 };
 export function preloadEffects(scene: Phaser.Scene): void {
   if (scene.textures.exists("blast")) return;
   for (const name of IMAGES) scene.load.image(name, `effects/${name}.png`);
-  scene.load.spritesheet("blast", "effects/blast.png", { frameWidth: BLAST.size, frameHeight: BLAST.size });
+  scene.load.spritesheet("blast", "effects/blast.png", { frameWidth: BLAST.size * ART_DETAIL, frameHeight: BLAST.size * ART_DETAIL });
 }
 
 /** Plays the explosion at the size of the area it damages. */
@@ -51,7 +52,7 @@ export function flyTo(scene: Phaser.Scene, view: Phaser.GameObjects.Image | Phas
 }
 
 function play(scene: Phaser.Scene, x: number, y: number, scale: number, frames: number): void {
-  const view = scene.add.image(x, y, "blast", 0).setScale(scale);
+  const view = scene.add.image(x, y, "blast", 0).setScale(scale * ART_SCALE);
   let frame = 0;
   scene.time.addEvent({
     delay: 55,

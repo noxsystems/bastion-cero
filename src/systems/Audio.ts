@@ -1,6 +1,7 @@
 import { frequency, notesOf, SONGS, type Note, type SongName } from "../core/songs.ts";
 import { SOUNDS, type SoundName, type Voice } from "../core/sounds.ts";
-import { loadMuted, saveMuted } from "./Records.ts";
+import { VOLUME_STEPS, type Settings } from "../core/settings.ts";
+import { loadMuted, loadSettings, saveMuted, saveSettings } from "./Records.ts";
 
 const LEVELS = { master: 0.7, music: 0.34, effects: 0.9 };
 /** Notes are booked ahead, so a slow frame never breaks the rhythm. */
@@ -38,6 +39,7 @@ class GameAudio {
   /** Notes of the current song only, so they can be cut together. */
   private notes: GainNode | undefined;
   private noise!: AudioBuffer;
+  private quiet = false;
   private song: Playing | undefined;
   private wanted: SongName | undefined;
   private readonly lastAt = new Map<SoundName, number>();
@@ -73,7 +75,26 @@ class GameAudio {
 
   /** Softer while the game is paused. */
   duck(quiet: boolean): void {
-    if (this.context) this.music.gain.setTargetAtTime(LEVELS.music * (quiet ? 0.35 : 1), this.context.currentTime, 0.05);
+    this.quiet = quiet;
+    this.level();
+  }
+
+  /** Saves the settings and lets the new volumes be heard at once. */
+  apply(settings: Settings): void {
+    saveSettings(settings);
+    this.level();
+  }
+
+  private level(): void {
+    if (!this.context) return;
+    const { music, effects } = this.volumes();
+    this.music.gain.setTargetAtTime(music, this.context.currentTime, 0.05);
+    this.effects.gain.setTargetAtTime(effects, this.context.currentTime, 0.05);
+  }
+
+  private volumes(): { music: number; effects: number } {
+    const { music, effects } = loadSettings();
+    return { music: (LEVELS.music * music * (this.quiet ? 0.35 : 1)) / VOLUME_STEPS, effects: (LEVELS.effects * effects) / VOLUME_STEPS };
   }
 
   toggle(): void {
@@ -99,8 +120,9 @@ class GameAudio {
     const limiter = context.createDynamicsCompressor();
     limiter.connect(context.destination);
     this.master = bus(this.muted ? 0 : LEVELS.master, limiter);
-    this.music = bus(LEVELS.music, this.master);
-    this.effects = bus(LEVELS.effects, this.master);
+    const { music, effects } = this.volumes();
+    this.music = bus(music, this.master);
+    this.effects = bus(effects, this.master);
     this.noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
     const samples = this.noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;

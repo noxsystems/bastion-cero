@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
+import { GameScene } from "../systems/GameScene.ts";
 import { aim, type Facing } from "../core/aim.ts";
 import { ARENA_WIDTH } from "../core/boss.ts";
 import { EMPTY_ARSENAL, inHand, pickUp, swap, type Arsenal } from "../core/arsenal.ts";
@@ -49,7 +51,7 @@ const NEXT_STAGE = { delayMs: 1500, fadeMs: 500 };
 
 type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk" | "swap" | "pause" | "mute";
 
-export class PlayScene extends Phaser.Scene {
+export class PlayScene extends GameScene {
   vitals!: Vitals;
   facing: Facing = 1;
   crouching = false;
@@ -136,13 +138,13 @@ export class PlayScene extends Phaser.Scene {
       if (this.hero === "sunrev") this.abilities.stored = kind;
     });
     this.projectiles = new Projectiles(this, () => this.battle.everyTarget, (x, y) => this.level.solid(x, y));
-    this.abilities = new Abilities(this, this.battle, this.level, () => powerOf(this.hero, this.cards));
+    this.abilities = new Abilities(this, this.battle, this.level, () => powerOf(this.hero, this.cards), () => this.run.stage > 0);
     this.pickups = new Pickups(this, this.level);
     this.view = new HeroView(this);
     this.createKeys();
 
     this.body.setCollideWorldBounds(true);
-    this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
+    this.limitCamera(this.level.width, this.level.height);
     audio.playSong(this.stage.song);
     this.openLevel();
     const number = this.run.stage + 1;
@@ -184,7 +186,7 @@ export class PlayScene extends Phaser.Scene {
   private openLevel(): void {
     // Open below, so gaps are deadly.
     this.physics.world.setBounds(0, -200, this.level.width, this.level.height + 600);
-    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, 60);
+    this.followWithCamera(this.player, 0.12, 60);
   }
 
   /** A duel keeps the player inside its room and the camera still. */
@@ -201,7 +203,7 @@ export class PlayScene extends Phaser.Scene {
         if (duel === this.battle.nemesis) this.battle.dismissEnemies();
         this.physics.world.setBounds(duel.arena.left, -200, ARENA_WIDTH, this.level.height + 600);
         this.cameras.main.stopFollow();
-        this.cameras.main.pan(duel.arena.left + ARENA_WIDTH / 2, this.level.height, 500, "Sine.easeOut");
+        this.panCamera({ x: duel.arena.left + ARENA_WIDTH / 2, y: this.level.height }, 500);
       }
     }
   }
@@ -308,7 +310,7 @@ export class PlayScene extends Phaser.Scene {
     this.gained += count;
     const level = levelOf(this.cards);
     audio.play(level > before ? "level" : "card");
-    flyTo(this, this.add.image(from.x, from.y, "relic-card").setDepth(5), this.target, () => {
+    flyTo(this, this.add.image(from.x, from.y, "relic-card").setScale(ART_SCALE).setDepth(5), this.target, () => {
       floatText(this, { x: this.target.x, y: this.target.y - 60 }, level > before ? `NIVEL ${level}` : `TARJETA +${count}`);
     });
   }

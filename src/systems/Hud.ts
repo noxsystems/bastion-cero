@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import { inHand, spare, type Arsenal } from "../core/arsenal.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { formatScore } from "../core/score.ts";
@@ -39,7 +40,7 @@ export class Hud {
   private readonly bars: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene, level: string) {
-    const icon = (x: number, y: number, name: string) => scene.add.image(x, y, name).setScrollFactor(0).setDepth(10);
+    const icon = (x: number, y: number, name: string) => scene.add.image(x, y, name).setScale(ART_SCALE).setScrollFactor(0).setDepth(10);
     icon(22, 22, "relic-life");
     this.lives = label(scene, 38, 12, "");
     this.name = label(scene, PIP.x - 2, 2, "");

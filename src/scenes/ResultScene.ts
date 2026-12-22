@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import { GameScene } from "../systems/GameScene.ts";
 import { erase, moveCursor, newInitials, turnLetter, typeLetter, type Initials } from "../core/initials.ts";
 import { rankFor } from "../core/ranking.ts";
 import { BOSS_POINTS, formatScore, LIFE_BONUS } from "../core/score.ts";
@@ -26,7 +26,7 @@ export interface RunResult {
 const GUARD_MS = 400;
 
 /** Game over and victory. A score that enters the ranking asks for a name first. */
-export class ResultScene extends Phaser.Scene {
+export class ResultScene extends GameScene {
   menu: Menu | undefined;
   entry: Initials | undefined;
   private result!: RunResult;

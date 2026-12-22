@@ -1,172 +1,172 @@
 {
   "sunrev-walk": {
-    "frameWidth": 53,
-    "frameHeight": 64,
-    "anchorX": 23
-  },
-  "sunrev-run": {
-    "frameWidth": 73,
-    "frameHeight": 64,
-    "anchorX": 41
-  },
-  "sunrev-jump": {
-    "frameWidth": 69,
-    "frameHeight": 67,
-    "anchorX": 35
-  },
-  "sunrev-moves": {
-    "frameWidth": 65,
-    "frameHeight": 65,
-    "anchorX": 32
-  },
-  "sunrev-attack": {
-    "frameWidth": 85,
-    "frameHeight": 96,
-    "anchorX": 42
-  },
-  "sunrev-death": {
-    "frameWidth": 73,
-    "frameHeight": 64,
-    "anchorX": 36
-  },
-  "magda-walk": {
-    "frameWidth": 57,
-    "frameHeight": 66,
-    "anchorX": 29
-  },
-  "magda-run": {
-    "frameWidth": 70,
-    "frameHeight": 64,
-    "anchorX": 35
-  },
-  "magda-jump": {
-    "frameWidth": 58,
-    "frameHeight": 75,
-    "anchorX": 28
-  },
-  "magda-moves": {
-    "frameWidth": 66,
-    "frameHeight": 66,
-    "anchorX": 33
-  },
-  "magda-attack": {
-    "frameWidth": 66,
-    "frameHeight": 97,
-    "anchorX": 33
-  },
-  "magda-death": {
-    "frameWidth": 84,
-    "frameHeight": 64,
-    "anchorX": 42
-  },
-  "sibila-walk": {
-    "frameWidth": 46,
-    "frameHeight": 65,
-    "anchorX": 22
-  },
-  "sibila-run": {
-    "frameWidth": 56,
-    "frameHeight": 64,
-    "anchorX": 28
-  },
-  "sibila-jump": {
-    "frameWidth": 45,
-    "frameHeight": 75,
-    "anchorX": 22
-  },
-  "sibila-moves": {
-    "frameWidth": 43,
-    "frameHeight": 64,
-    "anchorX": 26
-  },
-  "sibila-attack": {
-    "frameWidth": 52,
-    "frameHeight": 76,
-    "anchorX": 26
-  },
-  "sibila-death": {
-    "frameWidth": 76,
-    "frameHeight": 64,
-    "anchorX": 48
-  },
-  "sibila-drone": {
-    "frameWidth": 14,
-    "frameHeight": 19,
-    "anchorX": 7
-  },
-  "enemy-squire": {
-    "frameWidth": 70,
-    "frameHeight": 60,
-    "anchorX": 39
-  },
-  "enemy-crossbow": {
-    "frameWidth": 69,
-    "frameHeight": 66,
-    "anchorX": 40
-  },
-  "enemy-raven": {
-    "frameWidth": 71,
-    "frameHeight": 64,
-    "anchorX": 36
-  },
-  "enemy-bomber": {
-    "frameWidth": 77,
-    "frameHeight": 82,
-    "anchorX": 44
-  },
-  "enemy-crossbow-walk": {
-    "frameWidth": 59,
-    "frameHeight": 64,
-    "anchorX": 32
-  },
-  "enemy-bomber-walk": {
-    "frameWidth": 61,
-    "frameHeight": 73,
-    "anchorX": 31
-  },
-  "nemesis-cenit-fight": {
-    "frameWidth": 83,
-    "frameHeight": 94,
+    "frameWidth": 106,
+    "frameHeight": 128,
     "anchorX": 47
   },
+  "sunrev-run": {
+    "frameWidth": 145,
+    "frameHeight": 128,
+    "anchorX": 82
+  },
+  "sunrev-jump": {
+    "frameWidth": 138,
+    "frameHeight": 134,
+    "anchorX": 69
+  },
+  "sunrev-moves": {
+    "frameWidth": 129,
+    "frameHeight": 130,
+    "anchorX": 64
+  },
+  "sunrev-attack": {
+    "frameWidth": 169,
+    "frameHeight": 191,
+    "anchorX": 85
+  },
+  "sunrev-death": {
+    "frameWidth": 145,
+    "frameHeight": 128,
+    "anchorX": 72
+  },
+  "magda-walk": {
+    "frameWidth": 114,
+    "frameHeight": 131,
+    "anchorX": 57
+  },
+  "magda-run": {
+    "frameWidth": 140,
+    "frameHeight": 128,
+    "anchorX": 70
+  },
+  "magda-jump": {
+    "frameWidth": 115,
+    "frameHeight": 150,
+    "anchorX": 57
+  },
+  "magda-moves": {
+    "frameWidth": 132,
+    "frameHeight": 131,
+    "anchorX": 65
+  },
+  "magda-attack": {
+    "frameWidth": 132,
+    "frameHeight": 193,
+    "anchorX": 66
+  },
+  "magda-death": {
+    "frameWidth": 168,
+    "frameHeight": 128,
+    "anchorX": 84
+  },
+  "sibila-walk": {
+    "frameWidth": 91,
+    "frameHeight": 129,
+    "anchorX": 43
+  },
+  "sibila-run": {
+    "frameWidth": 111,
+    "frameHeight": 128,
+    "anchorX": 55
+  },
+  "sibila-jump": {
+    "frameWidth": 90,
+    "frameHeight": 149,
+    "anchorX": 45
+  },
+  "sibila-moves": {
+    "frameWidth": 86,
+    "frameHeight": 128,
+    "anchorX": 52
+  },
+  "sibila-attack": {
+    "frameWidth": 103,
+    "frameHeight": 152,
+    "anchorX": 51
+  },
+  "sibila-death": {
+    "frameWidth": 151,
+    "frameHeight": 128,
+    "anchorX": 95
+  },
+  "sibila-drone": {
+    "frameWidth": 27,
+    "frameHeight": 38,
+    "anchorX": 13
+  },
+  "enemy-squire": {
+    "frameWidth": 139,
+    "frameHeight": 120,
+    "anchorX": 78
+  },
+  "enemy-crossbow": {
+    "frameWidth": 137,
+    "frameHeight": 131,
+    "anchorX": 80
+  },
+  "enemy-raven": {
+    "frameWidth": 142,
+    "frameHeight": 128,
+    "anchorX": 73
+  },
+  "enemy-bomber": {
+    "frameWidth": 154,
+    "frameHeight": 163,
+    "anchorX": 88
+  },
+  "enemy-crossbow-walk": {
+    "frameWidth": 118,
+    "frameHeight": 128,
+    "anchorX": 63
+  },
+  "enemy-bomber-walk": {
+    "frameWidth": 122,
+    "frameHeight": 146,
+    "anchorX": 62
+  },
+  "nemesis-cenit-fight": {
+    "frameWidth": 166,
+    "frameHeight": 187,
+    "anchorX": 93
+  },
   "nemesis-cenit-move": {
-    "frameWidth": 59,
-    "frameHeight": 74,
-    "anchorX": 31
+    "frameWidth": 117,
+    "frameHeight": 148,
+    "anchorX": 62
   },
   "nemesis-ferula-fight": {
-    "frameWidth": 70,
-    "frameHeight": 84,
-    "anchorX": 40
+    "frameWidth": 139,
+    "frameHeight": 167,
+    "anchorX": 79
   },
   "nemesis-ferula-move": {
-    "frameWidth": 72,
-    "frameHeight": 74,
-    "anchorX": 40
+    "frameWidth": 143,
+    "frameHeight": 148,
+    "anchorX": 79
   },
   "nemesis-argos-fight": {
-    "frameWidth": 63,
-    "frameHeight": 82,
-    "anchorX": 32
+    "frameWidth": 125,
+    "frameHeight": 164,
+    "anchorX": 64
   },
   "nemesis-argos-move": {
-    "frameWidth": 78,
-    "frameHeight": 82,
-    "anchorX": 44
+    "frameWidth": 156,
+    "frameHeight": 164,
+    "anchorX": 88
   },
   "boss-slam": {
-    "frameWidth": 198,
-    "frameHeight": 218,
-    "anchorX": 104
+    "frameWidth": 395,
+    "frameHeight": 435,
+    "anchorX": 208
   },
   "boss-leap": {
-    "frameWidth": 207,
-    "frameHeight": 190,
-    "anchorX": 108
+    "frameWidth": 413,
+    "frameHeight": 380,
+    "anchorX": 216
   },
   "boss-fall": {
-    "frameWidth": 208,
-    "frameHeight": 220,
-    "anchorX": 111
+    "frameWidth": 415,
+    "frameHeight": 440,
+    "anchorX": 222
   }
 }

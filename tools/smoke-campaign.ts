@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 
 const shots = process.argv[2];
+// Without a graphics card the full size canvas is too slow for the timings below.
+process.env.VITE_ZOOM ??= "1";
 const server = await createServer({ server: { port: 0 }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });

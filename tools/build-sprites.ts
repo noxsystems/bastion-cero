@@ -1,6 +1,7 @@
 /** Turns every generated sheet into game sprites. Usage: pnpm sprites:build */
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
+import { ART_DETAIL } from "../src/core/art.ts";
 import { ENEMY_KINDS } from "../src/core/enemies.ts";
 import { ENEMY_FRAMES } from "../src/core/enemyPoses.ts";
 import { NEMESES } from "../src/core/nemesis.ts";
@@ -46,7 +47,7 @@ for (const { folder, sheet: name, frames, height, flying, id = `${folder}-${name
   const source = `assets-src/${folder}/${name}.png`;
   const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bitmap = { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
-  const { sheet, frameWidth, frameHeight, anchorX } = buildSheet(bitmap, frames, height, flying ? "drawn" : "ground");
+  const { sheet, frameWidth, frameHeight, anchorX } = buildSheet(bitmap, frames, height * ART_DETAIL, flying ? "drawn" : "ground");
   await sharp(Buffer.from(sheet.data), { raw: { width: sheet.width, height: sheet.height, channels: 4 } })
     .png({ compressionLevel: 9 })
     .toFile(`public/sprites/${id}.png`);

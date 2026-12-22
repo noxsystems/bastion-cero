@@ -1,13 +1,15 @@
+import { ART_SCALE } from "../core/art.ts";
 import Phaser from "phaser";
+import { GameScene } from "../systems/GameScene.ts";
 import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { Level } from "../systems/Level.ts";
-import { heading, INK, label, Menu, onMenuKey, openOver, SOUND_OPTION } from "../systems/ui.ts";
+import { heading, INK, label, Menu, onMenuKey, openOver } from "../systems/ui.ts";
 
 const FLOOR = [...Array<string>(11).fill(".".repeat(20)), "#".repeat(20)];
 const FEET = 352;
 
-export class TitleScene extends Phaser.Scene {
+export class TitleScene extends GameScene {
   menu!: Menu;
   private backdrop!: Backdrop;
   private drone!: Phaser.GameObjects.Sprite;
@@ -29,7 +31,7 @@ export class TitleScene extends Phaser.Scene {
     heading(this, 320, 52, "Bastión", 72);
     heading(this, 288, 118, "Cer", 72);
 
-    const stand = (x: number, id: string) => this.add.sprite(x, FEET, id, 0).setOrigin(0.5, 1).setFlipX(true);
+    const stand = (x: number, id: string) => this.add.sprite(x, FEET, id, 0).setScale(ART_SCALE).setOrigin(0.5, 1).setFlipX(true);
     stand(478, "magda-moves");
     stand(530, "sunrev-moves");
     stand(584, "sibila-moves");
@@ -39,7 +41,7 @@ export class TitleScene extends Phaser.Scene {
       { text: "JUGAR", run: () => this.scene.start("select") },
       { text: "CONTROLES", run: () => openOver(this, "title", "controls") },
       { text: "RANKING", run: () => openOver(this, "title", "ranking") },
-      SOUND_OPTION,
+      { text: "AJUSTES", run: () => openOver(this, "title", "settings") },
     ]);
     label(this, 320, 332, "Flechas para elegir, Enter para confirmar", { origin: 0.5, color: INK.ash });
     onMenuKey(this, (action) => this.menu.handle(action));

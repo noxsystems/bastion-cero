@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import { bossPose } from "../core/bossPoses.ts";
 import { spawnBossShadow, stepBossShadow, type BossShadowState } from "../core/bossShadow.ts";
 import type { Attack } from "../core/enemies.ts";
@@ -18,7 +19,7 @@ export class BossShadow {
   constructor(scene: Phaser.Scene, leader: Leader, ms: number) {
     this.leftMs = ms;
     this.state = spawnBossShadow(leader);
-    this.view = scene.add.sprite(0, 0, "boss-slam").setTint(SHADOW_TINT);
+    this.view = scene.add.sprite(0, 0, "boss-slam").setScale(ART_SCALE).setTint(SHADOW_TINT);
     this.draw();
   }
 

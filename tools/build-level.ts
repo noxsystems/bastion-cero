@@ -1,12 +1,13 @@
 /** Turns the generated level art into game images. Usage: pnpm level:build */
 import { mkdir } from "node:fs/promises";
 import sharp, { type Sharp } from "sharp";
+import { ART_DETAIL } from "../src/core/art.ts";
 import { buildSheet, crop, removeKey, type Bitmap } from "./sheet.ts";
 
 const SOURCE = "assets-src/level";
 const OUTPUT = "public/level";
-const VIEW_HEIGHT = 360;
-const TILE = 32;
+const VIEW_HEIGHT = 360 * ART_DETAIL;
+const TILE = 32 * ART_DETAIL;
 
 async function load(path: string): Promise<Bitmap> {
   const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -45,7 +46,7 @@ const disc = await sharp("assets-src/concepts/scene-v2.png")
   .composite([{ input: mask, blend: "dest-in" }])
   .png()
   .toBuffer();
-await sharp(disc).resize(72, 72).webp({ quality: 95 }).toFile(`${OUTPUT}/sun.webp`);
+await sharp(disc).resize(72 * ART_DETAIL, 72 * ART_DETAIL).webp({ quality: 95 }).toFile(`${OUTPUT}/sun.webp`);
 
 // Each drawn block covers two tiles, so the stones keep their detail.
 const art = await load(`${SOURCE}/tiles.png`);
@@ -57,8 +58,8 @@ const strip = await Promise.all(
     { index: 0, height: block, top: 0 },
     { index: 1, height: block, top: 0 },
     { index: 2, height: block, top: 0 },
-    { index: 3, height: 24, top: 0 },
-    { index: 4, height: 30, top: TILE - 30 },
+    { index: 3, height: 24 * ART_DETAIL, top: 0 },
+    { index: 4, height: 30 * ART_DETAIL, top: TILE - 30 * ART_DETAIL },
   ].map(async ({ index, height, top }, column) => ({
     input: await image(scaled(index, height)).resize(block, height, { fit: "fill", kernel: "nearest" }).png().toBuffer(),
     left: column * block,
@@ -69,5 +70,5 @@ await sharp({ create: { width: block * 5, height: block, channels: 4, background
   .composite(strip)
   .png()
   .toFile(`${OUTPUT}/tiles.png`);
-await image(scaled(5, 48)).png().toFile(`${OUTPUT}/brazier.png`);
+await image(scaled(5, 48 * ART_DETAIL)).png().toFile(`${OUTPUT}/brazier.png`);
 console.log("Level art built");

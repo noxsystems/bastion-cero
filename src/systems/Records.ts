@@ -1,11 +1,13 @@
 import { addCards, parseGrowth, type GrowthCards } from "../core/growth.ts";
 import { addRecord, parseRanking, type RankingRecord } from "../core/ranking.ts";
+import { parseSettings, type Settings } from "../core/settings.ts";
 import type { Hero } from "../core/weapons.ts";
 
 const RANKING = "bastion-cero.ranking";
 const GROWTH = "bastion-cero.growth";
 const MUTED = "bastion-cero.muted";
 const NAME = "bastion-cero.name";
+const SETTINGS = "bastion-cero.settings";
 
 /** What the browser refused to store. It lasts until the page closes. */
 const unsaved = new Map<string, string>();
@@ -37,6 +39,14 @@ export function loadMuted(): boolean {
 
 export function saveMuted(muted: boolean): void {
   write(MUTED, muted ? "yes" : "no");
+}
+
+export function loadSettings(): Settings {
+  return parseSettings(read(SETTINGS));
+}
+
+export function saveSettings(settings: Settings): void {
+  write(SETTINGS, JSON.stringify(settings));
 }
 
 function read(item: string): string | null {

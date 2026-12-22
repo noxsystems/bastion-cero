@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import type { Point } from "../core/vitals.ts";
 import type { Shot, Weapon } from "../core/weapons.ts";
 import { explosion, spark } from "./effects.ts";
@@ -59,6 +60,7 @@ export class Projectiles {
       const slash = weapon === "normal" && shot.pierces;
       const view = this.scene.add
         .image(origin.x, origin.y, slash ? "shot-slash" : `shot-${weapon}`)
+        .setScale(ART_SCALE)
         .setRotation(Math.atan2(shot.velocity.y, shot.velocity.x));
       const radius = slash ? SLASH_RADIUS : RADIUS[weapon];
       this.active.push({ view, shot, radius, velocity: shot.velocity, travelled: 0, struck: new Set() });

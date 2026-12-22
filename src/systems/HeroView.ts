@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import type { Facing } from "../core/aim.ts";
 import { pickPose, type Motion } from "../core/poses.ts";
 import { HEROES } from "../core/weapons.ts";
@@ -18,8 +19,8 @@ export class HeroView {
   }
 
   constructor(scene: Phaser.Scene) {
-    this.body = scene.add.sprite(0, 0, `${HEROES[0]}-moves`);
-    this.drone = scene.add.sprite(0, 0, "sibila-drone");
+    this.body = scene.add.sprite(0, 0, `${HEROES[0]}-moves`).setScale(ART_SCALE);
+    this.drone = scene.add.sprite(0, 0, "sibila-drone").setScale(ART_SCALE);
     this.shield = scene.add.ellipse(0, 0, 56, 76).setStrokeStyle(2, 0x6fb0ff, 0.8);
   }
 

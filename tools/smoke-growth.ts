@@ -8,6 +8,8 @@ import { createServer } from "vite";
 import { cardsFor, MAX_LEVEL, type GrowthCards } from "../src/core/growth.ts";
 
 const shots = process.argv[2];
+// Without a graphics card the full size canvas is too slow for the timings below.
+process.env.VITE_ZOOM ??= "1";
 const server = await createServer({ server: { port: 0 }, logLevel: "error" });
 await server.listen();
 const url = server.resolvedUrls?.local[0] ?? "";
@@ -92,12 +94,20 @@ try {
   await testLevel(1);
   await play(`(${immortal}, s.body.reset(740, 320))`);
   await page.keyboard.down("KeyL");
+  await wait(600);
+  await page.keyboard.up("KeyL");
+  check("before beating the gatekeeper even a mastered Sunrev cannot call him", await play("!s.battle.bossShadow && s.abilities.report('sunrev', s.now).status === 'SIN COPIA'"), null);
+  await play("(s.run = { ...s.run, stage: 1 }, 0)");
+  await page.keyboard.down("KeyL");
   check("a mastered Sunrev summons the gatekeeper without a copy", await until("Boolean(s.battle.bossShadow)"), null);
   await page.keyboard.up("KeyL");
   const life = await play<number>("s.battle.bossShadow.leftMs");
   check("and it lasts 11 seconds", life > 10_000 && life <= 11_000, life);
   check("the boss shadow hurts the target", await until("s.battle.dummies[0].health < 20", 4000), await play("s.battle.dummies[0].health"));
   await shot("boss-shadow");
+  const rest = parseInt(await play<string>("s.abilities.report('sunrev', s.now).status"), 10);
+  const left = await play<number>("s.battle.bossShadow.leftMs / 1000");
+  check("and rests 20 seconds after he leaves", Math.abs(rest - left - 20) <= 1, { rest, left });
   check("and leaves", await until("!s.battle.bossShadow", 12_000), await play("s.battle.bossShadow?.leftMs"));
 
   // Magda: life drain, only when mastered.

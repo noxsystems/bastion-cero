@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 
 const shots = process.argv[2];
+// Without a graphics card the full size canvas is too slow for the timings below.
+process.env.VITE_ZOOM ??= "1";
 const server = await createServer({ server: { port: 0 }, logLevel: "error" });
 await server.listen();
 // Without a real sound device: the one in WSL stalls after a while and freezes the audio clock.
@@ -186,6 +188,8 @@ try {
   await page.waitForFunction(`window.bastion?.scene.isActive("title")`);
   check("the silence is remembered", await sound<boolean>("a.muted"), null);
   await tap("ArrowUp", "Enter");
+  await page.waitForFunction(`window.bastion.scene.isActive("settings")`);
+  await tap("Enter");
   check("the menu turns the sound on again", !(await sound<boolean>("a.muted")), null);
   await shot("title");
 } finally {

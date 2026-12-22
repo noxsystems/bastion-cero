@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import {
   centre, ENEMY_SPECS, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World,
 } from "../core/enemies.ts";
@@ -40,7 +41,7 @@ export class Enemy implements Target {
     this.scene = scene;
     this.shadow = shadow;
     this.toughness = toughness;
-    this.view = scene.add.sprite(0, 0, `enemy-${kind}`);
+    this.view = scene.add.sprite(0, 0, `enemy-${kind}`).setScale(ART_SCALE);
     this.draw();
   }
 

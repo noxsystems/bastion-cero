@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import { GameScene } from "../systems/GameScene.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { preloadEffects } from "../systems/effects.ts";
 import { HeroView } from "../systems/HeroView.ts";
@@ -6,7 +6,7 @@ import { Level } from "../systems/Level.ts";
 import { loadFonts } from "../systems/ui.ts";
 
 /** Loads everything once, so no later screen waits. */
-export class BootScene extends Phaser.Scene {
+export class BootScene extends GameScene {
   constructor() {
     super("boot");
   }

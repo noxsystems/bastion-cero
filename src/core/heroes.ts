@@ -16,7 +16,7 @@ export const HERO_STATS: Record<Hero, HeroInfo> = {
   sunrev: {
     name: "SUNREV", fullName: "SUNREV", health: 3, speed: 220, weapon: "ESPADA", ability: "SOMBRA",
     about: "Copia al último enemigo vencido. Mantén la tecla para invocar su sombra.",
-    mastery: "Invoca al Guardián",
+    mastery: "Invoca al Guardián, si ya lo venciste",
   },
   magda: {
     name: "MAGDA", fullName: "MAGDA TRUENO", health: 5, speed: 188, weapon: "AMETRALLADORA", ability: "GRANADA",

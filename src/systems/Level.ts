@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { ART_DETAIL, ART_SCALE } from "../core/art.ts";
 import type { World } from "../core/enemies.ts";
 import { TILE } from "../core/level.ts";
 import { isLedge, SOLID_TILES, tileIndex } from "../core/tiles.ts";
@@ -21,17 +22,23 @@ export class Level implements World {
     this.rows = rows;
     this.width = (rows[0]?.length ?? 0) * TILE;
     this.height = rows.length * TILE;
-    for (const { x, y } of this.find("C")) scene.add.image(x, y, "brazier").setOrigin(0.5, 1);
+    for (const { x, y } of this.find("C")) scene.add.image(x, y, "brazier").setScale(ART_SCALE).setOrigin(0.5, 1);
     const data = rows.map((row, y) => [...row].map((_, x) => tileIndex(rows, x, y)));
-    const map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
-    const tiles = map.addTilesetImage("tiles");
-    const layer = tiles && map.createLayer(0, tiles, 0, 0);
-    if (!layer) throw new Error("Could not build the level");
+    const build = (size: number) => {
+      const map = scene.make.tilemap({ data, tileWidth: size, tileHeight: size });
+      const tiles = map.addTilesetImage("tiles");
+      const layer = tiles && map.createLayer(0, tiles, 0, 0);
+      if (!layer) throw new Error("Could not build the level");
+      return layer as Phaser.Tilemaps.TilemapLayer;
+    };
+    build(TILE * ART_DETAIL).setScale(ART_SCALE);
+    // The detailed layer is only seen. This one, never drawn, is what bodies touch.
+    const layer = build(TILE).setVisible(false);
     layer.setCollision([...SOLID_TILES]);
     layer.forEachTile((tile) => {
       if (isLedge(tile.index)) tile.setCollision(false, false, true, false);
     });
-    this.layer = layer as Phaser.Tilemaps.TilemapLayer;
+    this.layer = layer;
   }
 
   /** Feet position of every `symbol` in the map. */

@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import type { Attack } from "../core/enemies.ts";
 import type { Point } from "../core/vitals.ts";
 import { explosion } from "./effects.ts";
@@ -46,8 +47,8 @@ export class Attacks {
     for (const attack of attacks) {
       const view =
         attack.look === "charge"
-          ? this.scene.add.image(attack.x, attack.y, "enemy-squire", CHARGE_FRAME)
-          : this.scene.add.image(attack.x, attack.y, `attack-${attack.look}`);
+          ? this.scene.add.image(attack.x, attack.y, "enemy-squire", CHARGE_FRAME).setScale(ART_SCALE)
+          : this.scene.add.image(attack.x, attack.y, `attack-${attack.look}`).setScale(ART_SCALE);
       if (this.alpha < 1) view.setAlpha(this.alpha).setTint(SHADOW_TINT);
       // The squire is drawn facing left, everything else facing right.
       if (attack.look === "charge") view.setFlipX(attack.vx > 0);

@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import {
-  blink, COOLDOWN_MS, GRENADE_DAMAGE, HOLD_MS, secondsLeft, SLOW_FACTOR, technique,
+  blink, BOSS_REST_MS, COOLDOWN_MS, GRENADE_DAMAGE, HOLD_MS, secondsLeft, SLOW_FACTOR, technique,
 } from "../core/abilities.ts";
 import type { Facing } from "../core/aim.ts";
 import type { EnemyKind } from "../core/enemies.ts";
@@ -11,6 +11,7 @@ import type { Hero } from "../core/weapons.ts";
 import { audio } from "./Audio.ts";
 import type { Battle } from "./Battle.ts";
 import { flyTo } from "./effects.ts";
+import { shake } from "./GameScene.ts";
 import type { Level } from "./Level.ts";
 import type { Target } from "./Projectiles.ts";
 
@@ -44,9 +45,12 @@ export class Abilities {
   private readonly battle: Battle;
   private readonly level: Level;
   private readonly power: () => Power;
+  /** The gatekeeper has already fallen in this campaign. */
+  private readonly bossBeaten: () => boolean;
   private readonly paths: Phaser.GameObjects.Graphics;
 
-  constructor(scene: Phaser.Scene, battle: Battle, level: Level, power: () => Power) {
+  constructor(scene: Phaser.Scene, battle: Battle, level: Level, power: () => Power, bossBeaten: () => boolean) {
+    this.bossBeaten = bossBeaten;
     this.power = power;
     this.scene = scene;
     this.battle = battle;
@@ -63,6 +67,10 @@ export class Abilities {
     return now < this.slowUntil && this.power().mastered ? this.battle.closest(from, MARKS) : [];
   }
 
+  private get callsBoss(): boolean {
+    return this.power().mastered && this.bossBeaten();
+  }
+
   reset(): void {
     this.stored = undefined;
     this.pressedAt = undefined;
@@ -73,7 +81,7 @@ export class Abilities {
   report(hero: Hero, now: number): { name: string; status: string; charge: number } {
     const wait = secondsLeft(this.readyAt, now);
     const name = hero === "sunrev" && this.stored ? TECHNIQUES[this.stored] : HERO_STATS[hero].ability;
-    const idle = hero === "sunrev" && !this.stored && !this.power().mastered ? "SIN COPIA" : "LISTA";
+    const idle = hero === "sunrev" && !this.stored && !this.callsBoss ? "SIN COPIA" : "LISTA";
     return { name, status: wait > 0 ? `${wait}s` : idle, charge: 1 - Math.max(0, this.readyAt - now) / this.waitMs };
   }
 
@@ -83,18 +91,19 @@ export class Abilities {
     for (const { x, y, height } of this.marked(caster.body, now)) this.paths.lineStyle(2, 0x7fd0ff).strokeCircle(x, y, height / 2 + 6);
 
     if (pressed && now >= this.readyAt) {
-      if (caster.hero === "sunrev") this.pressedAt = this.stored || this.power().mastered ? now : undefined;
+      if (caster.hero === "sunrev") this.pressedAt = this.stored || this.callsBoss ? now : undefined;
       else this.cast(caster, now);
     }
     if (this.pressedAt !== undefined) {
       const holding = now - this.pressedAt >= HOLD_MS;
       if (!holding && held) return;
       this.pressedAt = undefined;
-      const { ms, mastered } = this.power();
+      const { ms } = this.power();
       if (holding) {
-        if (mastered) this.battle.summonBoss({ ...caster.feet, facing: caster.facing }, ms);
+        const boss = this.callsBoss;
+        if (boss) this.battle.summonBoss({ ...caster.feet, facing: caster.facing }, ms);
         else if (this.stored) this.battle.summon(this.stored, caster.feet, ms);
-        this.rest("sunrev", now, ms);
+        this.rest("sunrev", now, ms, boss ? BOSS_REST_MS : 0);
       } else if (this.stored) {
         this.battle.friendly.launch(technique(this.stored, caster.feet, caster.facing));
         this.rest("sunrev", now);
@@ -103,8 +112,8 @@ export class Abilities {
   }
 
   /** The effect always ends before it can be used again. */
-  private rest(hero: Hero, now: number, effectMs = 0): void {
-    this.waitMs = Math.max(COOLDOWN_MS[hero], effectMs);
+  private rest(hero: Hero, now: number, effectMs = 0, extraMs = 0): void {
+    this.waitMs = Math.max(COOLDOWN_MS[hero], effectMs) + extraMs;
     this.readyAt = now + this.waitMs;
     audio.play("ability");
   }
@@ -118,7 +127,8 @@ export class Abilities {
       caster.heal();
       if (mastered)
         for (const { x, y } of struck) flyTo(this.scene, this.scene.add.circle(x, y, 5, 0x7dff9a), caster.body, () => caster.heal());
-      this.scene.cameras.main.flash(250, 190, 255, 170).shake(180, 0.008);
+      this.scene.cameras.main.flash(250, 190, 255, 170);
+      shake(this.scene, 180, 0.008);
       return;
     }
     this.slowUntil = now + ms;

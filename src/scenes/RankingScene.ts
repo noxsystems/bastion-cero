@@ -1,10 +1,10 @@
-import Phaser from "phaser";
+import { GameScene } from "../systems/GameScene.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { formatScore } from "../core/score.ts";
 import { loadRanking } from "../systems/Records.ts";
 import { closeOver, heading, INK, label, onMenuKey, veil } from "../systems/ui.ts";
 
-export class RankingScene extends Phaser.Scene {
+export class RankingScene extends GameScene {
   constructor() {
     super("ranking");
   }

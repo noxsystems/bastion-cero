@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 
 const shots = process.argv[2];
+// Without a graphics card the full size canvas is too slow for the timings below.
+process.env.VITE_ZOOM ??= "1";
 const server = await createServer({ server: { port: 0 }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -166,7 +168,7 @@ try {
   await tap("Enter");
   await reach("play");
   await wait(200);
-  await play("s.vitals = { ...s.vitals, invulnerableUntil: Infinity }, s.body.reset(6500, 320)");
+  await play("s.vitals = { ...s.vitals, invulnerableUntil: Infinity }, s.body.reset(s.battle.boss.arena.left + 100, 320)");
   await page.waitForFunction(`window.bastion.scene.getScene("play").battle.boss.awake`);
   await play("s.battle.boss.damage(9999)");
   await reach("play result", 8000);

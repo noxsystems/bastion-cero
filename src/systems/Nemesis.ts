@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import type { Arena } from "../core/boss.ts";
 import type { Attack } from "../core/enemies.ts";
 import {
@@ -31,7 +32,7 @@ export class Nemesis implements Duel {
     this.arena = arena;
     this.toughness = toughness;
     this.state = spawnNemesis(hero, arena);
-    this.view = scene.add.sprite(0, 0, `nemesis-${NEMESES[hero].kind}-fight`);
+    this.view = scene.add.sprite(0, 0, `nemesis-${NEMESES[hero].kind}-fight`).setScale(ART_SCALE);
     this.bar = new LifeBar(scene, NEMESES[hero].name);
     this.draw();
   }

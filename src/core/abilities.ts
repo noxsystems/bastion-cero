@@ -7,6 +7,8 @@ export const COOLDOWN_MS: Record<Hero, number> = { sunrev: 6000, magda: 12000, s
 /** Holding the key this long summons instead of using the technique once. */
 export const HOLD_MS = 350;
 export const SHADOW_MS = 6000;
+/** Wait after the gatekeeper leaves before he can be called again. */
+export const BOSS_REST_MS = 20_000;
 export const SLOW_MS = 2500;
 export const SLOW_FACTOR = 0.25;
 export const GRENADE_DAMAGE = 12;

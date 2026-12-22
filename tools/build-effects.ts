@@ -1,12 +1,13 @@
 /** Turns generated relics, shots and blasts into game images. Usage: pnpm effects:build */
 import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
+import { ART_DETAIL } from "../src/core/art.ts";
 import { buildSheet, crop, removeKey, type Bitmap } from "./sheet.ts";
 
 const SOURCE = "assets-src/effects";
 const OUTPUT = "public/effects";
 
-/** File, its number of cells, and the name and height in pixels of each cell used. */
+/** File, its number of cells, and the name and height in game pixels of each cell used. */
 const OBJECTS: { file: string; cells: number; items: Record<number, [name: string, height: number]> }[] = [
   {
     file: "relics", cells: 7,
@@ -26,7 +27,7 @@ const OBJECTS: { file: string; cells: number; items: Record<number, [name: strin
   { file: "nemesis", cells: 3, items: { 0: ["attack-ray", 11], 1: ["attack-flask", 20], 2: ["attack-arrow", 9] } },
   { file: "blasts", cells: 8, items: { 5: ["attack-bomb", 20], 6: ["attack-rock", 28], 7: ["attack-wave", 26] } },
 ];
-const BLAST_FRAME = 96;
+const BLAST_FRAME = 96 * ART_DETAIL;
 
 async function load(file: string): Promise<Bitmap> {
   const { data, info } = await sharp(`${SOURCE}/${file}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -42,7 +43,7 @@ for (const { file, cells, items } of OBJECTS) {
   const art = await load(file);
   const cell = Math.floor(art.width / cells);
   for (const [index, [name, height]] of Object.entries(items)) {
-    const { sheet } = buildSheet(crop(art, Number(index) * cell, cell), 1, height);
+    const { sheet } = buildSheet(crop(art, Number(index) * cell, cell), 1, height * ART_DETAIL);
     await image(sheet).png().toFile(`${OUTPUT}/${name}.png`);
   }
 }

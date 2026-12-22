@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import type { Point } from "../core/vitals.ts";
 import type { SpecialWeapon } from "../core/arsenal.ts";
 import { floatText } from "./effects.ts";
@@ -34,7 +35,7 @@ export class Pickups {
       level.find(symbol).map(({ x, y: feet }) => {
         const y = feet - 16;
         const halo = scene.add.circle(0, 0, 19, glow, 0.28);
-        const view = scene.add.container(x, y - 4, [halo, scene.add.image(0, 0, `relic-${kind}`)]);
+        const view = scene.add.container(x, y - 4, [halo, scene.add.image(0, 0, `relic-${kind}`).setScale(ART_SCALE)]);
         scene.tweens.add({ targets: view, y: y - 10, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
         scene.tweens.add({ targets: halo, scale: 1.25, alpha: 0.12, duration: 700, yoyo: true, repeat: -1 });
         return { x, y, kind, name, view };

@@ -18,6 +18,8 @@ interface State {
 }
 
 const shots = process.argv[2];
+// Without a graphics card the full size canvas is too slow for the timings below.
+process.env.VITE_ZOOM ??= "1";
 const server = await createServer({ server: { port: 0 }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -272,6 +274,8 @@ try {
   check("the shadow fights the target and not the player", (await combat()).health < 20 && (await fight()).health === 3, await combat());
   // Away from any target, it has to go where the player goes.
   const shadowX = () => page.evaluate<number>(`window.bastion.scene.getScene("play").battle.shadows[0]?.body.x ?? NaN`);
+  // It lives six seconds, which a slow machine spends before the measures end.
+  await page.evaluate(`window.bastion.scene.getScene("play").battle.shadows[0].leftMs = 6000`);
   await place(200, 320);
   await wait(2200);
   for (const [arrow, side] of [["ArrowRight", 1], ["ArrowLeft", -1]] as const) {
@@ -300,7 +304,8 @@ try {
   check("the grenade needs its cooldown", !(await fight()).status.includes("LISTA"), await fight());
 
   await freshRun(3);
-  await place(76.5 * 32 - 260, 320);
+  // Far enough to be chased all along: a squire about to attack stands still.
+  await place(76.5 * 32 - 340, 320);
   await wait(150);
   const paceOf = async () => {
     const from = await page.evaluate<number>(`window.bastion.scene.getScene("play").now`);

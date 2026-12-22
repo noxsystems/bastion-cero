@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import "@fontsource/jacquard-24/latin.css";
 import "@fontsource/jersey-10/latin.css";
 import { audio } from "./Audio.ts";
+import { VIEW, ZOOM } from "./GameScene.ts";
 
 const BODY_FONT = '"Jersey 10"';
 const TITLE_FONT = '"Jacquard 24"';
@@ -33,7 +34,8 @@ export function label(scene: Phaser.Scene, x: number, y: number, text: string, s
     })
     .setOrigin(origin, 0)
     .setScrollFactor(0)
-    .setDepth(10);
+    .setDepth(10)
+    .setResolution(ZOOM);
 }
 
 export function heading(scene: Phaser.Scene, x: number, y: number, text: string, size: 24 | 48 | 72 = 48): Phaser.GameObjects.Text {
@@ -41,12 +43,13 @@ export function heading(scene: Phaser.Scene, x: number, y: number, text: string,
     .text(x, y, text, { fontFamily: TITLE_FONT, fontSize: `${size}px`, color: INK.bone, stroke: INK.dark, strokeThickness: 6 })
     .setOrigin(0.5)
     .setScrollFactor(0)
-    .setDepth(10);
+    .setDepth(10)
+    .setResolution(ZOOM);
 }
 
 /** Dims whatever is behind an overlay. */
 export function veil(scene: Phaser.Scene, alpha: number): void {
-  scene.add.rectangle(0, 0, 640, 360, 0x120d18, alpha).setOrigin(0);
+  scene.add.rectangle(0, 0, VIEW.width, VIEW.height, 0x120d18, alpha).setOrigin(0);
 }
 
 export type MenuAction = "up" | "down" | "left" | "right" | "confirm" | "back";
@@ -74,6 +77,8 @@ export function onKey(scene: Phaser.Scene, handle: (event: KeyboardEvent) => voi
 export interface MenuOption {
   readonly text: string | (() => string);
   run(): void;
+  /** Left and right, for options with a value. */
+  turn?(step: 1 | -1): void;
 }
 
 /** Turns the sound on and off. Its text follows the M key too. */
@@ -101,6 +106,7 @@ export class Menu {
     this.choose(0);
     const refresh = () => {
       for (const [i, { text }] of options.entries()) this.labels[i]?.setText(read(text));
+      this.placeRing();
     };
     scene.events.on("update", refresh);
     scene.events.once("shutdown", () => scene.events.off("update", refresh));
@@ -117,12 +123,21 @@ export class Menu {
     } else if (action === "confirm") {
       audio.play("confirm");
       this.options[this.index]?.run();
+    } else if (action === "left" || action === "right") {
+      const option = this.options[this.index];
+      if (!option?.turn) return;
+      option.turn(action === "left" ? -1 : 1);
+      audio.play("move");
     }
   }
 
   private choose(index: number): void {
     this.index = Phaser.Math.Wrap(index, 0, this.options.length);
     for (const [i, text] of this.labels.entries()) text.setColor(i === this.index ? INK.ember : INK.bone);
+    this.placeRing();
+  }
+
+  private placeRing(): void {
     const text = this.labels[this.index];
     if (text) this.ring.setPosition(Math.round(text.getTopLeft().x) - 12, text.y + Math.round(text.height / 2));
   }

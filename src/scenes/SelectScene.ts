@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
+import { GameScene, shake } from "../systems/GameScene.ts";
 import { DIFFICULTIES, isOpen } from "../core/difficulty.ts";
 import { growthOf, MAX_LEVEL } from "../core/growth.ts";
 import { HERO_STATS } from "../core/heroes.ts";
@@ -15,7 +17,7 @@ const TOP = {
   speed: Math.max(...Object.values(HERO_STATS).map((hero) => hero.speed)),
 };
 
-export class SelectScene extends Phaser.Scene {
+export class SelectScene extends GameScene {
   /** Remembered between runs. */
   hero: Hero = HEROES[0];
   /** Position in DIFFICULTIES. */
@@ -46,7 +48,7 @@ export class SelectScene extends Phaser.Scene {
       this.add
         .sprite(COLUMNS[i] ?? 0, FEET, `${hero}-moves`, 0)
         .setOrigin(0.5, 1)
-        .setScale(2)
+        .setScale(2 * ART_SCALE)
         .setInteractive({ useHandCursor: true })
         .on("pointerover", () => this.choose(hero))
         .on("pointerup", () => this.play()),
@@ -124,7 +126,7 @@ export class SelectScene extends Phaser.Scene {
 
   private play(): void {
     audio.play(this.open ? "confirm" : "hurt");
-    if (!this.open) return void this.cameras.main.shake(120, 0.004);
+    if (!this.open) return void shake(this, 120, 0.004);
     this.scene.start("play", { hero: this.hero, difficulty: DIFFICULTIES[this.chosen] });
   }
 }

@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import { GameScene } from "../systems/GameScene.ts";
 import { closeOver, heading, INK, label, onMenuKey, veil } from "../systems/ui.ts";
 
 const CONTROLS: readonly (readonly [string, string])[] = [
@@ -14,7 +14,7 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["M", "Silenciar"],
 ];
 
-export class ControlsScene extends Phaser.Scene {
+export class ControlsScene extends GameScene {
   constructor() {
     super("controls");
   }

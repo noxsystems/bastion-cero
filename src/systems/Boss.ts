@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { ART_SCALE } from "../core/art.ts";
 import {
   BOSS_HEALTH, BOSS_SIZE, damageBoss, isAngry, spawnBoss, stepBoss, type Arena, type BossState,
 } from "../core/boss.ts";
@@ -37,7 +38,7 @@ export class Boss implements Duel {
     this.arena = arena;
     this.toughness = toughness;
     this.state = spawnBoss(arena);
-    this.body = scene.add.sprite(0, 0, "boss-slam");
+    this.body = scene.add.sprite(0, 0, "boss-slam").setScale(ART_SCALE);
     this.bar = new LifeBar(scene, "GUARDIÁN DEL PORTÓN");
     this.draw();
   }
