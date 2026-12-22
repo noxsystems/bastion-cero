@@ -211,7 +211,8 @@ export function step(
       if (timer === 0 && target && sees(state, target)) {
         const facing = target.x < state.x ? -1 : 1;
         // The game passes the player itself, who keeps moving: only a copy remembers the place.
-        const aim = state.kind === "gargoyle" ? { x: target.x, y: target.y } : target;
+        // A copy: the game passes the player itself, who goes on moving.
+        const aim = { x: target.x, y: target.y };
         return only({ ...state, facing, mode: "windup", timer: spec.windupMs, aim });
       }
       return only(roam({ ...state, timer, moved: 0 }, target, seconds, world));

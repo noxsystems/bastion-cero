@@ -246,3 +246,14 @@ it("warns for 400 ms or more even at the fastest pace, with every campaign enemy
   for (const kind of ["lookout", "gargoyle", "rider", "spawn"] as const)
     expect(ENEMY_SPECS[kind].windupMs / fastest, kind).toBeGreaterThanOrEqual(400);
 });
+
+it("aims where the player was at the warning, even when the same player object moves on", () => {
+  for (const kind of ["crossbow", "raven", "bomber", "gargoyle"] as const) {
+    const player = { x: 300, y: 290 };
+    const enemy = spawnEnemy(kind, { x: 400, y: kind === "raven" ? 200 : 320 });
+    const { state } = step(enemy, player, { solid: () => false, supports: (_x, y) => y >= 320 }, 16);
+    expect(state.mode, kind).toBe("windup");
+    player.x = 900;
+    expect(state.aim, kind).toEqual({ x: 300, y: 290 });
+  }
+});
