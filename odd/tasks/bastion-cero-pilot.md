@@ -2,7 +2,7 @@
 
 Run & gun 2D original, pixel art 16 bits, jugable en navegador, para la Gentleman Game Jam.
 Piloto: 1 nivel completo con jefe. Consignas completas: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
-Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
+Estado: piloto completo; falta que lo juegue una persona y publicarlo. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 
 ## Specs
 
@@ -73,11 +73,11 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - [x] T5b Animaciones de los personajes en el juego (S3-S5, S10) | inline + Codex | commit: 87a0ec1, 5675b2b
 - [x] T6 Nivel del castillo, arte de enemigos y jefe (S1, S2) | inline + Codex | commit: 31e9074, 18ee29a, 5f2d815, 6937818, 714fe3d, f1daf6e
 - [x] T7 Pantallas, HUD y ranking local (S8) | inline | commit: 80ca979, 5ea7cbc
-- [ ] T8 Música y efectos (S9) | inline | commit: -
+- [x] T8 Música y efectos (S9) | inline | commit: a228378, 4525b8b
 - [x] T10 Tarjetas de crecimiento y habilidades al máximo (S19) | inline | commit: cc5795a
 - [x] T11 Dificultad elegible (S20) | inline | commit: cc5795a
-- [ ] T12 Némesis de los tres personajes (S18) | inline + Codex | commit: -
-- [ ] T9 Partida completa en navegador, de inicio a victoria y a Game Over (S1-S10) | inline | commit: -
+- [x] T12 Némesis de los tres personajes (S18) | inline + Codex | commit: 4525b8b
+- [x] T9 Partida completa en navegador, de inicio a victoria y a Game Over (S1-S10) | inline | commit: 4525b8b
 
 ## Log
 
@@ -112,3 +112,4 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L29 (2026-12-21)** T7: 108 pruebas unitarias, `pnpm smoke:screens` (27), `pnpm smoke` (83) y `pnpm smoke:castle` (11) pasan. Lámina `nemesis-v1.png` (Cenit, Doctor Férula y Argos) espera el visto bueno del usuario.
 - **L30 (2026-12-21, usuario)** Sobre `nemesis-v1.png`: "Sí, las tres así". Aprobadas.
 - **L31 (2026-12-21)** T10 y T11: 127 pruebas unitarias, `smoke:growth` (12), `smoke:screens` (27), `smoke:castle` (11) y `smoke` (83) pasan.
+- **L32 (2026-12-21)** T8, T12 y T9: build, 148 pruebas unitarias, `smoke:nemesis` (36), `smoke:growth` (12), `smoke:screens` (27), `smoke:castle` (12) y `smoke` (83) pasan. En el recorrido automático los golpes se ignoran y la némesis cae de un golpe: prueba el camino, no la dificultad.
