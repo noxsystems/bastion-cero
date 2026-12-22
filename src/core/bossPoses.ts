@@ -7,7 +7,7 @@ export interface BossPose {
 
 const BREAKING_MS = 700;
 
-export function bossPose({ mode, attack }: BossState, now: number, sinceDefeatMs: number): BossPose {
+export function bossPose({ mode, attack }: Pick<BossState, "mode" | "attack">, now: number, sinceDefeatMs: number): BossPose {
   switch (mode) {
     case "idle":
       return { sheet: "slam", frame: Math.floor(now / 500) % 2 };

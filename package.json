@@ -10,6 +10,7 @@
     "test": "vitest run",
     "smoke": "node tools/smoke.ts",
     "smoke:screens": "node tools/smoke-screens.ts",
+    "smoke:growth": "node tools/smoke-growth.ts",
     "smoke:castle": "node tools/smoke-castle.ts",
     "sprites:build": "node tools/build-sprites.ts",
     "effects:build": "node tools/build-effects.ts",

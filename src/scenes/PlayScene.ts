@@ -3,6 +3,8 @@ import { aim, type Facing } from "../core/aim.ts";
 import { ARENA_WIDTH } from "../core/boss.ts";
 import { EMPTY_ARSENAL, inHand, pickUp, swap, type Arsenal } from "../core/arsenal.ts";
 import { HERO_STATS } from "../core/heroes.ts";
+import { DIFFICULTIES, type Difficulty } from "../core/difficulty.ts";
+import { BOSS_CARDS, cardDrop, growthOf, levelOf, powerOf } from "../core/growth.ts";
 import { CASTLE_LEVEL, TEST_LEVEL, TILE } from "../core/level.ts";
 import type { Leader } from "../core/shadow.ts";
 import {
@@ -14,12 +16,13 @@ import { fire, HEROES, type Hero } from "../core/weapons.ts";
 import { Abilities } from "../systems/Abilities.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { Battle } from "../systems/Battle.ts";
-import { floatText } from "../systems/effects.ts";
+import { floatText, flyTo } from "../systems/effects.ts";
 import { HeroView } from "../systems/HeroView.ts";
 import { Hud } from "../systems/Hud.ts";
 import { Level } from "../systems/Level.ts";
 import { Pickups, type PowerUp } from "../systems/Pickups.ts";
 import { Projectiles, type Target } from "../systems/Projectiles.ts";
+import { loadGrowth, saveCards } from "../systems/Records.ts";
 import { openOver } from "../systems/ui.ts";
 import type { RunResult } from "./ResultScene.ts";
 
@@ -56,6 +59,7 @@ export class PlayScene extends Phaser.Scene {
   private pickups!: Pickups;
   private player!: Phaser.GameObjects.Rectangle;
   private body!: Phaser.Physics.Arcade.Body;
+  private target!: Target;
   private aimAt: Point = { x: 1, y: 0 };
   private hud!: Hud;
   private keys!: Record<Key, Phaser.Input.Keyboard.Key[]>;
@@ -68,6 +72,11 @@ export class PlayScene extends Phaser.Scene {
   private over = false;
   won = false;
   score = 0;
+  difficulty: Difficulty = DIFFICULTIES[0];
+  /** Growth cards of this hero, over every run. */
+  cards = 0;
+  private defeats = 0;
+  private gained = 0;
   /** Milliseconds played. It stops with the pause, so cooldowns do too. */
   now = 0;
   private moving = false;
@@ -81,8 +90,11 @@ export class PlayScene extends Phaser.Scene {
     super("play");
   }
 
-  create({ hero }: { hero?: Hero }): void {
+  create({ hero, difficulty }: { hero?: Hero; difficulty?: Difficulty }): void {
     if (hero) this.hero = hero;
+    if (difficulty) this.difficulty = difficulty;
+    this.cards = loadGrowth()[this.hero];
+    this.defeats = this.gained = 0;
     this.over = this.won = false;
     this.score = this.now = 0;
     this.facing = 1;
@@ -99,13 +111,16 @@ export class PlayScene extends Phaser.Scene {
     this.vitals = newVitals(HERO_STATS[this.hero].health, start);
 
     this.createPlayer(start);
-    this.battle = new Battle(this, this.level, this.asTarget(), (kind, at) => {
-      this.score += ENEMY_POINTS[kind];
-      floatText(this, at, String(ENEMY_POINTS[kind]));
+    this.target = this.createTarget();
+    this.battle = new Battle(this, this.level, this.target, this.difficulty, (kind, at) => {
+      const points = ENEMY_POINTS[kind] * this.difficulty.score;
+      this.score += points;
+      floatText(this, at, String(points));
+      this.gainCards(cardDrop(++this.defeats), at);
       if (this.hero === "sunrev") this.abilities.stored = kind;
     });
     this.projectiles = new Projectiles(this, () => this.battle.everyTarget, (x, y) => this.level.solid(x, y));
-    this.abilities = new Abilities(this, this.battle, this.level);
+    this.abilities = new Abilities(this, this.battle, this.level, () => powerOf(this.hero, this.cards));
     this.pickups = new Pickups(this, this.level);
     this.view = new HeroView(this);
     this.createKeys();
@@ -113,7 +128,7 @@ export class PlayScene extends Phaser.Scene {
     this.body.setCollideWorldBounds(true);
     this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
     this.openLevel();
-    this.hud = new Hud(this, LEVEL_NAME);
+    this.hud = new Hud(this, this.difficulty.level === 0 ? LEVEL_NAME : `NIVEL 1  ${this.difficulty.name}`);
     this.events.off("resume", this.releaseKeys).on("resume", this.releaseKeys);
   }
 
@@ -209,8 +224,11 @@ export class PlayScene extends Phaser.Scene {
     if (this.pressed("swap")) this.arsenal = swap(this.arsenal);
     if (!this.held("shoot") || now < this.nextShotAt) return;
     const weapon = inHand(this.arsenal);
-    const { cooldownMs, shots } = fire(this.hero, weapon, this.aimAt);
-    this.projectiles.launch(this.muzzle(), weapon, shots);
+    const from = this.muzzle();
+    const marked = this.hero === "sibila" ? this.abilities.marked(from, now) : [];
+    const aims = marked.length > 0 ? marked.map((target) => towards(from, target)) : [this.aimAt];
+    const { cooldownMs } = fire(this.hero, weapon, this.aimAt);
+    for (const direction of aims) this.projectiles.launch(from, weapon, fire(this.hero, weapon, direction).shots);
     this.nextShotAt = now + cooldownMs;
     this.shotAt = now;
   }
@@ -221,12 +239,27 @@ export class PlayScene extends Phaser.Scene {
       feet: { x: this.player.x, y: this.player.y },
       aim: this.aimAt,
       facing: this.facing,
+      body: this.target,
       heal: () => {
         this.vitals = heal(this.vitals);
       },
       moveTo: ({ x, y }: Point) => this.body.reset(x, y),
     };
     this.abilities.update(caster, this.pressed("ability"), this.held("ability"), now);
+  }
+
+  /** Cards are saved at once, so losing or leaving keeps them. */
+  private gainCards(base: number, from: Point): void {
+    const count = base * this.difficulty.cards;
+    if (count === 0) return;
+    const before = levelOf(this.cards);
+    saveCards(this.hero, count);
+    this.cards = loadGrowth()[this.hero];
+    this.gained += count;
+    const level = levelOf(this.cards);
+    flyTo(this, this.add.image(from.x, from.y, "relic-card").setDepth(5), this.target, () => {
+      floatText(this, { x: this.target.x, y: this.target.y - 60 }, level > before ? `NIVEL ${level}` : `TARJETA +${count}`);
+    });
   }
 
   private take(kind: PowerUp, now: number): void {
@@ -243,6 +276,7 @@ export class PlayScene extends Phaser.Scene {
       const key = this.heroKeys[i];
       if (!key || !Phaser.Input.Keyboard.JustDown(key)) return;
       this.hero = hero;
+      this.cards = loadGrowth()[hero];
       this.vitals = withMaxHealth(this.vitals, HERO_STATS[hero].health);
       this.abilities.reset();
     });
@@ -306,16 +340,22 @@ export class PlayScene extends Phaser.Scene {
     this.won = won;
     if (!won) this.diedAt = this.now;
     this.physics.pause();
-    if (won) this.score = victoryScore(this.score, this.vitals.lives);
+    if (won) {
+      this.score = victoryScore(this.score, this.vitals.lives, this.difficulty.score);
+      this.gainCards(BOSS_CARDS, this.target);
+    }
     this.draw(this.now);
-    const result: RunResult = { won, score: this.score, lives: this.vitals.lives, hero: this.hero };
+    const result: RunResult = {
+      won, score: this.score, lives: this.vitals.lives, hero: this.hero, bonus: this.difficulty.score,
+      cards: this.gained, level: levelOf(this.cards),
+    };
     this.time.delayedCall(won ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost, () => this.scene.launch("result", result));
   }
 
   private draw(now: number): void {
     this.drawHero(now);
     const { hero, vitals, arsenal, score } = this;
-    this.hud.draw({ hero, vitals, arsenal, score, fast: now < this.boostUntil, ability: this.abilities.report(hero, now) });
+    this.hud.draw({ hero, vitals, arsenal, score, fast: now < this.boostUntil, growth: growthOf(this.cards), ability: this.abilities.report(hero, now) });
   }
 
   private drawHero(now: number): void {
@@ -359,7 +399,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   /** How enemies see the player. */
-  private asTarget(): Target {
+  private createTarget(): Target {
     const scene = this;
     return {
       width: BODY.width,
@@ -413,4 +453,9 @@ export class PlayScene extends Phaser.Scene {
   private pressed(key: Key): boolean {
     return this.keys[key].filter((k) => Phaser.Input.Keyboard.JustDown(k)).length > 0;
   }
+}
+
+function towards(from: Point, to: Point): Point {
+  const distance = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  return { x: (to.x - from.x) / distance, y: (to.y - from.y) / distance };
 }

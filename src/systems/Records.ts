@@ -1,6 +1,9 @@
+import { addCards, parseGrowth, type GrowthCards } from "../core/growth.ts";
 import { addRecord, parseRanking, type RankingRecord } from "../core/ranking.ts";
+import type { Hero } from "../core/weapons.ts";
 
 const RANKING = "bastion-cero.ranking";
+const GROWTH = "bastion-cero.growth";
 const NAME = "bastion-cero.name";
 
 export function loadRanking(): readonly RankingRecord[] {
@@ -16,6 +19,14 @@ export function saveRecord(record: RankingRecord): void {
   write(NAME, record.name);
 }
 
+export function loadGrowth(): GrowthCards {
+  return parseGrowth(read(GROWTH));
+}
+
+export function saveCards(hero: Hero, cards: number): void {
+  write(GROWTH, JSON.stringify(addCards(loadGrowth(), hero, cards)));
+}
+
 function read(item: string): string | null {
   try {
     return localStorage.getItem(item);
@@ -29,6 +40,6 @@ function write(item: string, value: string): void {
     localStorage.setItem(item, value);
   } catch (error) {
     // The browser may forbid or fill the storage; the game goes on without it.
-    console.warn(`Could not save ${item}`, error);
+    console.warn("Could not save", item, error);
   }
 }

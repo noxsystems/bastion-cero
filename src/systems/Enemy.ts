@@ -24,12 +24,13 @@ export class Enemy implements Target {
   state: EnemyState;
   private readonly scene: Phaser.Scene;
   private readonly shadow: boolean;
+  private readonly toughness: number;
   private readonly view: Phaser.GameObjects.Sprite;
   /** Own clock, so the animation slows down with the enemy. */
   private clock = 0;
   private flashMs = 0;
 
-  constructor(scene: Phaser.Scene, kind: EnemyKind, feet: Point, shadow = false) {
+  constructor(scene: Phaser.Scene, kind: EnemyKind, feet: Point, shadow = false, toughness = 1) {
     const spec = ENEMY_SPECS[kind];
     this.kind = kind;
     this.width = spec.width;
@@ -38,6 +39,7 @@ export class Enemy implements Target {
     this.state = spawnEnemy(kind, feet);
     this.scene = scene;
     this.shadow = shadow;
+    this.toughness = toughness;
     this.view = scene.add.sprite(0, 0, `enemy-${kind}`);
     this.draw();
   }
@@ -82,7 +84,7 @@ export class Enemy implements Target {
   }
 
   damage(amount: number): void {
-    this.health = Math.max(0, this.health - amount);
+    this.health = Math.max(0, this.health - amount / this.toughness);
     this.flashMs = 50;
     if (!this.alive) this.fall();
   }

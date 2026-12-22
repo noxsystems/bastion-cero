@@ -17,14 +17,16 @@ export class Boss implements Target {
   readonly arena: Arena;
   state: BossState;
   awake = false;
+  private readonly toughness: number;
   private readonly body: Phaser.GameObjects.Sprite;
   private clock = 0;
   private fallenMs = 0;
   private flashMs = 0;
   private readonly bar: Phaser.GameObjects.Graphics;
 
-  constructor(scene: Phaser.Scene, arena: Arena) {
+  constructor(scene: Phaser.Scene, arena: Arena, toughness = 1) {
     this.arena = arena;
+    this.toughness = toughness;
     this.state = spawnBoss(arena);
     this.body = scene.add.sprite(0, 0, "boss-slam");
     this.bar = scene.add.graphics().setScrollFactor(0).setDepth(10);
@@ -70,7 +72,7 @@ export class Boss implements Target {
   }
 
   damage(amount: number): void {
-    this.state = damageBoss(this.state, amount);
+    this.state = damageBoss(this.state, amount / this.toughness);
     this.flashMs = 45;
     this.draw();
   }

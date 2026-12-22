@@ -22,6 +22,7 @@ const OBJECTS: { file: string; cells: number; items: Record<number, [name: strin
       4: ["shot-rocket", 13], 5: ["shot-slash", 44], 6: ["attack-bolt", 7], 7: ["attack-feather", 9],
     },
   },
+  { file: "card", cells: 1, items: { 0: ["relic-card", 30] } },
   { file: "blasts", cells: 8, items: { 5: ["attack-bomb", 20], 6: ["attack-rock", 28], 7: ["attack-wave", 26] } },
 ];
 const BLAST_FRAME = 96;

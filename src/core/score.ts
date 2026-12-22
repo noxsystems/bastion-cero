@@ -4,9 +4,9 @@ export const ENEMY_POINTS: Record<EnemyKind, number> = { squire: 100, crossbow: 
 export const BOSS_POINTS = 2000;
 export const LIFE_BONUS = 500;
 
-/** Final score after beating the boss. */
-export function victoryScore(score: number, lives: number): number {
-  return score + BOSS_POINTS + lives * LIFE_BONUS;
+/** Final score after beating the boss. `factor` comes from the difficulty. */
+export function victoryScore(score: number, lives: number, factor = 1): number {
+  return score + factor * (BOSS_POINTS + lives * LIFE_BONUS);
 }
 
 export function formatScore(score: number): string {

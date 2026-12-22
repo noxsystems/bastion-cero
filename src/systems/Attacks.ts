@@ -60,7 +60,7 @@ export class Attacks {
     this.removeWhere((flying) => this.advance(flying, deltaMs / 1000));
   }
 
-  clearInside(area: Phaser.Geom.Rectangle): void {
+  clearInside(area: { contains(x: number, y: number): boolean }): void {
     this.removeWhere(({ view }) => area.contains(view.x, view.y));
   }
 

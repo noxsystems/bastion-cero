@@ -14,6 +14,10 @@ describe("score", () => {
     expect(victoryScore(1200, 2)).toBe(1200 + BOSS_POINTS + 2 * LIFE_BONUS);
   });
 
+  it("multiplies the final bonus by the difficulty", () => {
+    expect(victoryScore(100, 1, 2)).toBe(100 + 2 * (BOSS_POINTS + LIFE_BONUS));
+  });
+
   it("shows six digits", () => {
     expect(formatScore(0)).toBe("000000");
     expect(formatScore(4350)).toBe("004350");

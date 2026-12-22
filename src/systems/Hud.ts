@@ -21,6 +21,7 @@ export interface HudState {
   readonly arsenal: Arsenal;
   readonly score: number;
   readonly fast: boolean;
+  readonly growth: { readonly level: number; readonly have: number; readonly need: number };
   readonly ability: { readonly name: string; readonly status: string; readonly charge: number };
 }
 
@@ -53,13 +54,13 @@ export class Hud {
     this.bars = scene.add.graphics().setScrollFactor(0).setDepth(10);
   }
 
-  draw({ hero, vitals, arsenal, score, fast, ability }: HudState): void {
+  draw({ hero, vitals, arsenal, score, fast, growth, ability }: HudState): void {
     const own = HERO_STATS[hero].weapon;
     const nameOf = (weapon: Weapon) => (weapon === "normal" ? own : WEAPONS[weapon]);
     const weapon = inHand(arsenal);
     const other = spare(arsenal);
     this.lives.setText(`x${vitals.lives}`);
-    this.name.setText(HERO_STATS[hero].name);
+    this.name.setText(`${HERO_STATS[hero].name}  NV ${growth.level}`);
     this.score.setText(formatScore(score));
     this.relic.setVisible(weapon !== "normal");
     if (weapon !== "normal") this.relic.setTexture(`relic-${weapon}`);
@@ -69,6 +70,11 @@ export class Hud {
     this.ability.setText(ability.name);
     this.status.setText(ability.status);
     this.drawBars(vitals, fast, ability.charge);
+    this.bars
+      .fillStyle(0x1c1a20)
+      .fillRect(PIP.x - 2, 40, 76, 5)
+      .fillStyle(0xffd27a)
+      .fillRect(PIP.x, 41, Math.round((72 * growth.have) / growth.need), 3);
   }
 
   private drawBars({ health, maxHealth, shield }: Vitals, fast: boolean, charge: number): void {

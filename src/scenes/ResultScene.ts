@@ -11,6 +11,10 @@ export interface RunResult {
   readonly score: number;
   readonly lives: number;
   readonly hero: Hero;
+  /** Score multiplier of the difficulty. */
+  readonly bonus: number;
+  readonly cards: number;
+  readonly level: number;
 }
 
 /** Buttons mashed in the heat of the fight must not skip this screen. */
@@ -29,22 +33,23 @@ export class ResultScene extends Phaser.Scene {
   create(result: RunResult): void {
     this.result = result;
     this.menu = this.entry = undefined;
-    const { won, score, lives } = result;
+    const { won, score, lives, bonus, cards, level } = result;
     veil(this, 0.72);
     heading(this, 320, 62, won ? "Victoria" : "Game Over", 72);
     label(this, 320, 102, won ? "El Guardián ha caído. El portón está abierto." : "El castillo sigue en pie.", { origin: 0.5 });
     label(this, 320, 128, formatScore(score), { size: 40, origin: 0.5, color: INK.ember });
-    if (won)
-      label(this, 320, 170, `Guardián +${BOSS_POINTS}   Vidas ${lives} x ${LIFE_BONUS}`, { origin: 0.5, color: INK.ash });
+    const growth = `Tarjetas +${cards}   Nivel ${level}`;
+    const bonuses = `Guardián +${BOSS_POINTS * bonus}   Vidas ${lives} x ${LIFE_BONUS * bonus}   `;
+    label(this, 320, 168, won ? bonuses + growth : growth, { origin: 0.5, color: INK.ash });
 
     const rank = rankFor(loadRanking(), score);
     this.time.delayedCall(GUARD_MS, () => (rank === undefined ? this.showMenu() : this.askName(rank)));
   }
 
   private askName(rank: number): void {
-    const letters = [0, 1, 2].map((i) => label(this, 284 + i * 36, 216, "", { size: 40, origin: 0.5 }));
+    const letters = [0, 1, 2].map((i) => label(this, 284 + i * 36, 218, "", { size: 40, origin: 0.5 }));
     const views = [
-      label(this, 320, 190, `Puesto ${rank} del ranking. Escribe tus iniciales.`, { origin: 0.5 }),
+      label(this, 320, 194, `Puesto ${rank} del ranking. Escribe tus iniciales.`, { origin: 0.5 }),
       label(this, 320, 268, "Letras o flechas, Enter para guardar", { origin: 0.5, color: INK.ash }),
       ...letters,
     ];

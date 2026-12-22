@@ -1,4 +1,5 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
+import type { Difficulty } from "../core/difficulty.ts";
 import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
 import type { Leader } from "../core/shadow.ts";
 import type { Point } from "../core/vitals.ts";
@@ -6,6 +7,7 @@ import { AMBUSH_WARNING_MS, ambushEntry, AMBUSHES } from "../core/ambush.ts";
 import { TILE } from "../core/level.ts";
 import { Attacks } from "./Attacks.ts";
 import { Boss } from "./Boss.ts";
+import { BossShadow } from "./BossShadow.ts";
 import { Dummy } from "./Dummy.ts";
 import { Enemy } from "./Enemy.ts";
 import type { Level } from "./Level.ts";
@@ -15,6 +17,16 @@ import { label } from "./ui.ts";
 const SYMBOLS: Record<EnemyKind, string> = { squire: "E", crossbow: "B", raven: "A", bomber: "M" };
 const WAKE_MARGIN = 64;
 const SHADOW_CONTACT = { damage: 4, everyMs: 500 };
+
+const FIRE = { damage: 2, everyMs: 450, color: 0x7dff9a };
+
+/** What Magda's grenade leaves burning. */
+interface Fire {
+  readonly area: Phaser.Geom.Circle;
+  readonly view: Phaser.GameObjects.Arc;
+  leftMs: number;
+  tickMs: number;
+}
 
 interface Shadow {
   readonly body: Enemy;
@@ -30,6 +42,9 @@ export class Battle {
   readonly hostile: Attacks;
   readonly friendly: Attacks;
   readonly shadows: Shadow[] = [];
+  bossShadow: BossShadow | undefined;
+  private readonly fires: Fire[] = [];
+  private readonly difficulty: Difficulty;
   private readonly targets: Target[];
   private readonly ambushes: { symbol: string; x: number }[];
   private readonly defeated = new Set<Enemy>();
@@ -38,15 +53,22 @@ export class Battle {
   private readonly player: Target;
   private readonly onDefeat: (kind: EnemyKind, at: Point) => void;
 
-  constructor(scene: Phaser.Scene, level: Level, player: Target, onDefeat: (kind: EnemyKind, at: Point) => void) {
+  constructor(
+    scene: Phaser.Scene,
+    level: Level,
+    player: Target,
+    difficulty: Difficulty,
+    onDefeat: (kind: EnemyKind, at: Point) => void,
+  ) {
+    this.difficulty = difficulty;
     this.scene = scene;
     this.level = level;
     this.player = player;
     this.onDefeat = onDefeat;
-    this.enemies = ENEMY_KINDS.flatMap((kind) => level.find(SYMBOLS[kind]).map((feet) => new Enemy(scene, kind, feet)));
+    this.enemies = ENEMY_KINDS.flatMap((kind) => level.find(SYMBOLS[kind]).map((feet) => new Enemy(scene, kind, feet, false, difficulty.health)));
     this.dummies = level.find("T").map((feet) => new Dummy(scene, feet));
     const room = level.find("G")[0];
-    this.boss = room && new Boss(scene, { left: room.x - TILE / 2, floor: room.y });
+    this.boss = room && new Boss(scene, { left: room.x - TILE / 2, floor: room.y }, difficulty.health);
     this.targets = [...this.enemies, ...this.dummies, ...(this.boss ? [this.boss] : [])];
     this.ambushes = Object.keys(AMBUSHES).flatMap((symbol) => level.find(symbol).map(({ x }) => ({ symbol, x })));
     const isWall = (x: number, y: number) => level.solid(x, y);
@@ -63,8 +85,15 @@ export class Battle {
     this.shadows.push({ body: new Enemy(this.scene, kind, { x: feet.x, y }, true), leftMs: ms, contactMs: 0 });
   }
 
-  /** `enemyPace` below 1 slows the enemies and their attacks only. */
-  update(deltaMs: number, enemyPace: number, leader: Leader): void {
+  /** Only one at a time. */
+  summonBoss(leader: Leader, ms: number): void {
+    this.bossShadow?.destroy();
+    this.bossShadow = new BossShadow(this.scene, leader, ms);
+  }
+
+  /** `slowdown` below 1 slows the enemies and their attacks only. */
+  update(deltaMs: number, slowdown: number, leader: Leader): void {
+    const enemyPace = slowdown * this.difficulty.pace;
     this.checkAmbushes();
     const view = this.scene.cameras.main.worldView;
     for (const enemy of this.enemies) {
@@ -77,6 +106,7 @@ export class Battle {
       if (this.boss.alive && this.boss.overlaps(this.player)) this.player.damage(1);
     }
     this.updateShadows(deltaMs, leader);
+    this.updateFires(deltaMs);
     this.hostile.update(deltaMs * enemyPace);
     this.friendly.update(deltaMs);
     for (const enemy of this.enemies) {
@@ -99,7 +129,7 @@ export class Battle {
   private spring(symbol: string): void {
     const floor = this.level.height - 2 * TILE;
     const { kind, feet } = ambushEntry(symbol, this.player.x, this.scene.cameras.main.worldView, this.level, floor);
-    const enemy = new Enemy(this.scene, kind, feet);
+    const enemy = new Enemy(this.scene, kind, feet, false, this.difficulty.health);
     this.enemies.push(enemy);
     this.targets.push(enemy);
   }
@@ -113,11 +143,49 @@ export class Battle {
     });
   }
 
-  /** Hits every enemy on screen and clears what they threw. */
-  sweep(damage: number): void {
+  /** Hits everyone around, clears what they threw and keeps burning. Returns where it hit. */
+  blast({ x, y }: Point, radius: number, damage: number, ms: number): Point[] {
+    const area = new Phaser.Geom.Circle(x, y, radius);
+    const view = this.scene.add.circle(x, y, radius, FIRE.color, 0.1).setStrokeStyle(2, FIRE.color, 0.6).setScale(0.2);
+    this.scene.tweens.add({ targets: view, scale: 1, duration: 180, ease: "Cubic.easeOut" });
+    this.fires.push({ area, view, leftMs: ms, tickMs: FIRE.everyMs });
+    return this.burn(area, damage);
+  }
+
+  private burn(area: Phaser.Geom.Circle, damage: number): Point[] {
+    const struck = this.targets.filter((target) => target.alive && area.contains(target.x, target.y));
+    const places = struck.map((target) => ({ x: target.x, y: target.y }));
+    for (const target of struck) target.damage(damage);
+    this.hostile.clearInside(area);
+    return places;
+  }
+
+  private updateFires(deltaMs: number): void {
+    for (let i = this.fires.length - 1; i >= 0; i--) {
+      const fire = this.fires[i];
+      if (!fire) continue;
+      fire.leftMs -= deltaMs;
+      fire.tickMs -= deltaMs;
+      this.hostile.clearInside(fire.area);
+      if (fire.tickMs <= 0) {
+        fire.tickMs += FIRE.everyMs;
+        this.burn(fire.area, FIRE.damage);
+      }
+      fire.view.setAlpha(Math.min(1, fire.leftMs / 400));
+      if (fire.leftMs > 0) continue;
+      fire.view.destroy();
+      this.fires.splice(i, 1);
+    }
+  }
+
+  /** The closest enemies on screen, nearest first. */
+  closest(from: Point, limit: number): Target[] {
     const view = this.scene.cameras.main.worldView;
-    for (const target of this.targets) if (target.alive && view.contains(target.x, target.y)) target.damage(damage);
-    this.hostile.clearInside(view);
+    const distance = (t: Point) => Math.hypot(t.x - from.x, t.y - from.y);
+    return this.targets
+      .filter((t) => t.alive && view.contains(t.x, t.y))
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, limit);
   }
 
   /** Draws the path of every attack, announced or in flight. */
@@ -127,6 +195,13 @@ export class Battle {
   }
 
   private updateShadows(deltaMs: number, leader: Leader): void {
+    if (this.bossShadow) {
+      this.friendly.launch(this.bossShadow.update(leader, this.nearest(this.bossShadow), deltaMs));
+      if (this.bossShadow.leftMs <= 0) {
+        this.bossShadow.destroy();
+        this.bossShadow = undefined;
+      }
+    }
     for (let i = this.shadows.length - 1; i >= 0; i--) {
       const shadow = this.shadows[i];
       if (!shadow) continue;
