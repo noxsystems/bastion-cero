@@ -21,7 +21,10 @@ describe("story", () => {
   });
 
   it("leaves the fate of the entity open in every ending", () => {
-    for (const hero of HEROES) expect(ENDINGS[hero].at(-1)).toMatch(/ente/);
+    for (const hero of HEROES) {
+      expect(ENDINGS[hero].at(-1)).toMatch(/ente/);
+      expect(ENDINGS[hero].join(" "), hero).not.toMatch(/ente (no )?(murió|vive|ha muerto)|destruyó al ente/);
+    }
   });
 
   it("fits every line on the screen", () => {

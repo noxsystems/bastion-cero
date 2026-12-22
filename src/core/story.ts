@@ -58,7 +58,7 @@ export const ENDINGS: Record<Hero, readonly string[]> = {
   magda: [
     "Libre por un momento, el Rey pregunta: «¿Murió alguien?».",
     "Magda no responde. Se arremanga: los primeros ya están despertando.",
-    "Uno de ellos le cuenta que el ente no murió. Que solo se calló.",
+    "Les pregunta por el ente. Todos miran hacia un lugar distinto.",
   ],
   sibila: [
     "Libre por un momento, el Rey pregunta: «¿Murió alguien?».",
