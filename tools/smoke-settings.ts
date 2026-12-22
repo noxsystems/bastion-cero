@@ -53,6 +53,11 @@ try {
     const seen = await reach(expected);
     check(name, seen === expected, seen);
   };
+  /** Leaves the story once it listens to the keys. */
+  const passStory = async () => {
+    await page.waitForFunction(`(() => { const s = window.bastion.scene.getScene("story"); return s.sys.isActive() && s.ready && !s.left; })()`);
+    await tap("Escape");
+  };
 
   await page.goto(server.resolvedUrls?.local[0] ?? "");
   await at("the game opens on the title", "title");
@@ -88,6 +93,7 @@ try {
   const filled = () => page.waitForFunction("Boolean(document.fullscreenElement)", undefined, { timeout: 3000 }).then(() => true, () => false);
   check("the first key fills the screen again", await filled(), await saved());
   await tap("Enter");
+  await passStory();
   await reach("play");
   await wait(300);
   const reloaded = await gains();

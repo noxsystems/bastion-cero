@@ -54,6 +54,8 @@ try {
   await tap("Enter");
   await page.waitForFunction(`window.bastion.scene.isActive("select")`);
   await tap("Enter");
+  await page.waitForFunction(`window.bastion.scene.isActive("story") && window.bastion.scene.getScene("story").ready`);
+  await tap("Escape");
   await page.waitForFunction(`window.bastion.scene.isActive("play")`);
 
   const looks = { sunrev: "ray", magda: "flask", sibila: "arrow" };

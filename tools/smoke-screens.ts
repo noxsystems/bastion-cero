@@ -54,6 +54,11 @@ try {
     const seen = await reach(expected);
     check(name, seen === expected, seen);
   };
+  /** Leaves the story once it listens to the keys. */
+  const passStory = async () => {
+    await page.waitForFunction(`(() => { const s = window.bastion.scene.getScene("story"); return s.sys.isActive() && s.ready && !s.left; })()`);
+    await tap("Escape");
+  };
 
   await page.goto(server.resolvedUrls?.local[0] ?? "");
   await at("the game opens on the title", "title");
@@ -83,7 +88,9 @@ try {
   await tap("Enter");
   await reach("select");
   await tap("ArrowLeft", "Enter");
-  await at("choosing starts the level", "play");
+  await at("choosing leads to the story", "story");
+  await passStory();
+  await at("the story starts the level", "play");
   await wait(400);
   check("with the chosen hero", (await play("s.hero")) === "magda", await play("s.hero"));
   await tap("Digit1");
@@ -133,6 +140,7 @@ try {
     await tap("Enter");
     await reach("select");
     await tap("Enter");
+    await passStory();
     await reach("play");
     await wait(200);
   };
@@ -171,6 +179,7 @@ try {
   await play("s.vitals = { ...s.vitals, invulnerableUntil: Infinity }, s.body.reset(s.battle.boss.arena.left + 100, 320)");
   await page.waitForFunction(`window.bastion.scene.getScene("play").battle.boss.awake`);
   await play("s.battle.boss.damage(9999)");
+  await passStory();
   await reach("play result", 8000);
   await page.waitForFunction(`window.bastion.scene.getScene("result").entry`);
   const won = await result<{ won: boolean; score: number }>("({ won: s.result.won, score: s.result.score })");

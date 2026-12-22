@@ -10,6 +10,7 @@ import { RankingScene } from "./scenes/RankingScene.ts";
 import { ResultScene } from "./scenes/ResultScene.ts";
 import { SelectScene } from "./scenes/SelectScene.ts";
 import { SettingsScene } from "./scenes/SettingsScene.ts";
+import { StoryScene } from "./scenes/StoryScene.ts";
 import { TitleScene } from "./scenes/TitleScene.ts";
 
 const game = new Phaser.Game({
@@ -22,7 +23,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1100 } } },
   // Later scenes are drawn on top.
-  scene: [BootScene, TitleScene, SelectScene, PlayScene, ResultScene, PauseScene, ControlsScene, SettingsScene, RankingScene],
+  scene: [BootScene, TitleScene, SelectScene, PlayScene, StoryScene, ResultScene, PauseScene, ControlsScene, SettingsScene, RankingScene],
 });
 
 /** Browsers fill the screen only after a key or a click, and Escape does not count as one. */

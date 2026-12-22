@@ -54,6 +54,11 @@ try {
     const seen = await reach(expected);
     check(name, seen === expected, seen);
   };
+  /** Leaves the story once it listens to the keys. */
+  const passStory = async () => {
+    await page.waitForFunction(`(() => { const s = window.bastion.scene.getScene("story"); return s.sys.isActive() && s.ready && !s.left; })()`);
+    await tap("Escape");
+  };
 
   await page.goto(server.resolvedUrls?.local[0] ?? "");
   await at("the game opens on the title", "title");
@@ -63,6 +68,8 @@ try {
   await tap("Enter");
   await at("the title leads to the heroes", "select");
   await tap("Enter");
+  await at("the hero hears the story first", "story");
+  await passStory();
   await at("the hero starts playing", "play");
   await wait(300);
   const enterRoom = async () => {
@@ -91,6 +98,7 @@ try {
 
   await play(`(s.score = 700, s.take("laser", s.now), s.vitals = { ...s.vitals, lives: 2, health: 1 }, 0)`);
   await win();
+  await passStory();
   check("beating the first boss leads to the second stage", await reached(1), await state());
   await wait(300);
   check("no result is shown between stages", (await screens()) === "play", await screens());
@@ -123,6 +131,7 @@ try {
   check("restarting begins a new run", again.stage === 0 && again.score === 0 && again.lives === 3 && !again.special, again);
 
   await win();
+  await passStory();
   check("the second run reaches the second stage", await reached(1), await state());
   const theme = await play<{ backdrop: string[]; tint: number; boss: string }>(
     "({ backdrop: s.backdrop.layers.map(({ view }) => view.texture.key), tint: s.children.list.find((c) => c.type === 'TilemapLayer' && c.visible).findByIndex(0).tint, boss: s.battle.boss.kind })",
@@ -144,7 +153,9 @@ try {
   await play("s.battle.boss.damage(9999)");
   await until("she falls", "s.battle.boss.defeated && s.battle.boss.view.texture.key === 'boss-bellringer-move'");
   await shot("bellringer-fallen");
-  await at("the last boss shows the victory", "play result");
+  await at("the last boss leads to the ending", "play story");
+  await passStory();
+  await at("the ending leads to the victory", "play result");
   const won = await result<{ won: boolean; score: number; stage: number }>("({ won: s.result.won, score: s.result.score, stage: s.result.stage })");
   check("both bosses and the lives left are paid once", won.won && won.stage === 1 && won.score === 5500, won);
   await shot("victory");

@@ -31,6 +31,7 @@ import { Projectiles, type Target } from "../systems/Projectiles.ts";
 import { loadGrowth, saveCards } from "../systems/Records.ts";
 import { heading, openOver } from "../systems/ui.ts";
 import type { RunResult } from "./ResultScene.ts";
+import type { Story } from "./StoryScene.ts";
 
 const JUMP = 430;
 const COYOTE_MS = 90;
@@ -421,7 +422,10 @@ export class PlayScene extends GameScene {
       won, score: this.score, lives: this.vitals.lives, hero: this.hero, bonus: this.difficulty.score,
       cards: this.gained, level: levelOf(this.cards), stage: this.run.stage,
     };
-    this.time.delayedCall(won ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost, () => this.scene.launch("result", result));
+    if (won) {
+      const story: Story = { ending: result };
+      this.time.delayedCall(RESULT_DELAY_MS.won, () => this.scene.launch("story", story));
+    } else this.time.delayedCall(RESULT_DELAY_MS.lost, () => this.scene.launch("result", result));
   }
 
   /** After a game over: the next start is a new run from the stage where the hero fell. */
@@ -437,7 +441,8 @@ export class PlayScene extends GameScene {
       this.cameras.main.fadeOut(NEXT_STAGE.fadeMs);
       this.cameras.main.once("camerafadeoutcomplete", () => {
         this.upcoming = next;
-        this.scene.restart();
+        const story: Story = { stage: next.stage };
+        this.scene.start("story", story);
       });
     });
   }
@@ -541,8 +546,9 @@ export class PlayScene extends GameScene {
     return this.keys[key].some((k) => k.isDown);
   }
 
+  /** A key still held from the previous screen is not a new press. */
   private pressed(key: Key): boolean {
-    return this.keys[key].filter((k) => Phaser.Input.Keyboard.JustDown(k)).length > 0;
+    return this.keys[key].filter((k) => Phaser.Input.Keyboard.JustDown(k) && !k.originalEvent?.repeat).length > 0;
   }
 }
 
