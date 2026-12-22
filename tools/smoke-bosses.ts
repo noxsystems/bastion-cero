@@ -143,6 +143,9 @@ try {
     await play("(b.damage(9999), 0)");
     await capture(`${kind}: falls`, `${kind}-9-fallen`, "b.defeated && b.state.lift === 0 && b.fallenMs > 300");
   }
+  // The ending of the hero comes first.
+  await page.waitForFunction(`(() => { const s = window.bastion.scene.getScene("story"); return s.sys.isActive() && s.ready && !s.left; })()`, undefined, { timeout: 30_000 }).catch(() => undefined);
+  await page.keyboard.press("Escape", { delay: 50 });
   await page.waitForFunction(`window.bastion.scene.getScene("result").sys.isActive()`, undefined, { timeout: 30_000 }).catch(() => undefined);
   const won = await page.evaluate<boolean>(`Boolean(window.bastion.scene.getScene("result").result?.won)`);
   check("beating them all is a victory", won, won);
