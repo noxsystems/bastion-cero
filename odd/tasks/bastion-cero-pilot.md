@@ -113,3 +113,7 @@ Estado: piloto completo; falta que lo juegue una persona y publicarlo. Lo marcad
 - **L30 (2026-12-21, usuario)** Sobre `nemesis-v1.png`: "Sí, las tres así". Aprobadas.
 - **L31 (2026-12-21)** T10 y T11: 127 pruebas unitarias, `smoke:growth` (12), `smoke:screens` (27), `smoke:castle` (11) y `smoke` (83) pasan.
 - **L32 (2026-12-21)** T8, T12 y T9: build, 148 pruebas unitarias, `smoke:nemesis` (36), `smoke:growth` (12), `smoke:screens` (27), `smoke:castle` (12) y `smoke` (83) pasan. En el recorrido automático los golpes se ignoran y la némesis cae de un golpe: prueba el camino, no la dificultad.
+- **L33 (2026-12-21)** Revisión externa de crecimiento y de némesis: aprobadas. Encontró que un clic en el menú podía ejecutar otra opción (corregido en 5ae7d0f) y ocho observaciones menores, corregidas también; la más seria, que morir a la vez que el Guardián dejaba la partida sin victoria.
+- **L34 (2026-12-21, usuario)** "en base a los requerimientos iniciales que nos falta?". Respuesta en `odd/HANDOFF.md`.
+- **L35 (2026-12-21, usuario)** "reuok en la procima iteracion prepara relevo".
+- **L36 (2026-12-21)** Arreglos de la revisión en a67c138, aprobados: 150 pruebas unitarias y 177 comprobaciones en navegador pasan. Relevo listo.

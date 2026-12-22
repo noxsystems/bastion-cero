@@ -3,6 +3,8 @@
 Piloto de 1 nivel para la Gentleman Game Jam. El nivel se juega completo, con jefe y victoria.
 Tiene pantallas, crecimiento, némesis, sonido y ranking. Falta que lo pruebe una persona y publicarlo.
 
+**El usuario preguntó qué falta de las consignas completas de la jam.** Está en "Qué falta para la jam"; todavía no decidió cuánto ampliar.
+
 ## Leer primero
 
 1. `odd/tasks/bastion-cero-pilot.md`: especificación (`S#`), tareas (`T#`) y pedidos textuales del usuario (`L#`).
@@ -23,6 +25,27 @@ Rama `feat/pilot`, sin remoto. `main` todavía no tiene commits.
 | T9: partida completa de inicio a victoria y a Game Over | Hecho en navegador automático; falta que la juegue una persona |
 | Publicar: repo de GitHub y enlace jugable | Pendiente; pedir permiso al usuario |
 
+## Qué falta para la jam
+
+| Consigna | Tenemos | Falta |
+|---|---|---|
+| 10 niveles, cada uno con ambientación y mecánica nueva | 1 | 9 |
+| Un jefe distinto por nivel | El Guardián (y 3 némesis a mitad de nivel) | 9 |
+| Jefe final con al menos 3 fases | El Guardián tiene 2 | El jefe final |
+| Mínimo 8 tipos de enemigos | 4 | 4 |
+| Repositorio de GitHub y enlace jugable | Nada publicado | Los dos |
+| Tecnologías, IA usadas y tiempo de desarrollo | Sin escribir | README |
+
+Personajes, mecánicas, armas, interfaz y sonido están cumplidos. No hay ningún punto extra de la lista; los más baratos son joystick y código Konami.
+
+Propuesta hecha al usuario, sin respuesta: publicar este nivel ya, sumar niveles terminados de a uno, y joystick y Konami entre medio.
+
+## Siguiente paso
+
+1. Preguntar lo que está abierto abajo; la fecha de entrega define cuántos niveles entran.
+2. Con permiso para publicar: README con los datos de entrega, repositorio y sitio estático (`pnpm build` genera `dist/`). Si se sirve en una subcarpeta, como GitHub Pages, hay que configurar `base` en Vite y comprobar las rutas de `public/`.
+3. Para sumar niveles: hoy `PlayScene` tiene fijos el mapa (`CASTLE_LEVEL`), el nombre, la canción y el jefe, y `Backdrop` un solo fondo. Primero hay que pasar eso a datos por nivel, y llevar puntos, vidas y arma de un nivel al otro.
+
 ## Lo que sabe el que terminó
 
 - Los números de crecimiento están en `src/core/growth.ts`, los de dificultad en `src/core/difficulty.ts` y los de cada némesis en `src/core/nemesis.ts`.
@@ -32,8 +55,20 @@ Rama `feat/pilot`, sin remoto. `main` todavía no tiene commits.
 - El sonido se sintetiza en `src/systems/Audio.ts`; las canciones son texto en `src/core/songs.ts`. No hay archivos de audio.
 - La consigna de 8 enemigos y 10 niveles es del juego completo, no de este piloto (S1).
 
+## Detalles menores pendientes
+
+Los dejó la última revisión; ninguno bloquea.
+
+- `burn` en `src/core/abilities.ts`: con cuadros fraccionarios y una duración múltiplo exacto de 450 ms puede perder el último daño del fuego.
+- `assets-src/nemesis.sh`: guardar cada proceso con `$!`; uno que falla muy rápido podría no contarse.
+- `tools/smoke-nemesis.ts`: las pruebas de sala cerrada no exigen que el jugador se haya movido, y la de premio único mide los puntos después del golpe y no antes.
+- Falta una prueba de que Sibila dispare justo a los enemigos marcados cuando hay más de tres.
+
 ## Preguntas abiertas para el usuario
 
+- ¿Cuándo es la entrega? No figura en las consignas.
+- ¿Se publica ya? ¿Repositorio público?
+- ¿Cuántos niveles se hacen: los 10 o menos y más pulidos?
 - ¿La dificultad del nivel, de las némesis y del jefe es fácil, justa o difícil?
 - ¿La música y el volumen de los efectos le gustan? Ninguna prueba puede decirlo.
 - Decisiones del agente que puede querer cambiar: números de S19 y S20, enemigos (S13), recargas (S14) y jefe (S16).
@@ -42,7 +77,7 @@ Rama `feat/pilot`, sin remoto. `main` todavía no tiene commits.
 
 ```bash
 pnpm dev --port 5199   # juego en http://localhost:5199 ; ?level=test abre el nivel de pruebas
-pnpm test              # reglas, 148 pruebas
+pnpm test              # reglas, 150 pruebas
 pnpm build
 export CHROMIUM_PATH=$(ls -d ~/.cache/ms-playwright/chromium-1243/chrome-linux*/chrome)
 pnpm smoke /tmp/salida         # unos 180 s, 83 comprobaciones; la carpeta debe existir
@@ -69,6 +104,9 @@ pnpm smoke:nemesis /tmp/salida  # los tres duelos y el sonido
 
 ## Trampas conocidas
 
+- Revisión de Gentle AI: el cambio completo supera su límite de tamaño y reintentar no sirve. Se revisa commit por commit en un `git worktree` temporal. Aprobados: `cc5795a` y `4525b8b` con `5ae7d0f`, y `a67c138`.
+- Las pruebas de navegador que saltan directo a la sala del Guardián despiertan también a la némesis: derrotarla antes.
+- Una comprobación con tiempo fijo puede fallar si la máquina va lenta: esperar el estado, no los milisegundos.
 - El editor puede marcar errores viejos por `sprites.json` después de generar sprites. Vale lo que diga `tsc`.
 - Un filtro de seguridad bloquea comandos con textos que parecen archivos de claves, aunque sean propiedades del código. El usuario autorizó usar otro nombre (`shown`).
 - `/mnt/c/...` y `~/.cache/ms-playwright` quedan fuera del repo: solo existen en esta máquina.
