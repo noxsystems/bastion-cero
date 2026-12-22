@@ -1,15 +1,15 @@
 # Bastión Cero: piloto
 
 Run & gun 2D original, pixel art 16 bits, jugable en navegador, para la Gentleman Game Jam.
-Piloto: 1 nivel completo con jefe. Consignas completas: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
-Estado: piloto completo; falta que lo juegue una persona y publicarlo. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
+Nivel 1 terminado; el juego se amplía a los 10 niveles de la jam. Consignas completas: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
+Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 días o menos desde el 2026-12-21. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 
 ## Specs
 
-- **S1 Alcance.** 1 nivel completo y pulido, con jefe, 3 personajes, 5 armas, HUD y sonido. No los 10 niveles.
+- **S1 Alcance.** Usuario (L37): "Los 10 niveles", con entrega "En 3 días o menos". Reemplaza al alcance anterior, de 1 nivel. Publicar: "Todavía no".
 - **S2 Universo.** Usuario: "peleamos contra enemigos mejorados tecnologicamente en un escenario desiertico un castillo en medio de la nada con distintos ecenario medievales". Tono post-apocalíptico retro serio.
   - Ambiente. Usuario: "el fondo y la ambienta un poco darksoul el escenario". Gótico, ruinoso y melancólico, sin copiar lugares ni diseños de Dark Souls. Los fondos quedan más claros y brumosos que los personajes, para que Sunrev se lea.
-  - **(propuesto)** Una máquina que se cree rey convierte gente en caballeros mecánicos; los tres entran a apagarla.
+  - Una máquina que se cree rey convierte gente en caballeros mecánicos; los tres entran a apagarla. Ver S24.
   - Edad. Usuario: "mas joven todo los personasjes no pasan de 30 años". Los tres son adultos de unos 24 años.
 - **S3 Sunrev** (hombre). Usuario: "habilidad copiar una habilidad del enemigo por un cierto tiempo armamento y demas pero en lugar de mostrar al otro personaje sera una sombra de el"; "convocar a un enemigo derrotado por cierto tiempo"; "lo enmascarmos y lo vestimos de negro, arma unica una espada".
   - Aspecto elegido: máscara negra redonda con un aro dorado, como un eclipse; ropa negra de viajero del desierto, con capucha; espada medieval recta, negra con borde dorado encendido.
@@ -28,6 +28,8 @@ Estado: piloto completo; falta que lo juegue una persona y publicarlo. Lo marcad
   - Los potenciadores se ven como reliquias dibujadas, sin letras, y al tomarlos aparece su nombre (L24).
 - **S7 Mecánicas.** Consigna: correr, saltar y agacharse; disparar en múltiples direcciones; plataformas y obstáculos; colisiones; tres vidas; invulnerabilidad temporal al recibir daño; checkpoints.
 - **S8 Interfaz.** Consigna: inicio, selector de personajes, instrucciones y controles, HUD con vidas, arma, puntuación y nivel, pausa, Game Over, victoria, ranking local.
+  - Ajustes (L46), desde el inicio y la pausa: sonido, volumen de música y de efectos, pantalla completa y temblor. Se guardan en el navegador.
+  - Nitidez (L45): el juego se dibuja a 1920x1080 (`ZOOM`) y el arte al doble de detalle (`ART_DETAIL`). Las posiciones siguen en 640x360.
 - **S9 Sonido.** Consigna: música retro, efectos de disparos, explosiones, saltos y daño, música especial para el jefe, silenciar.
 - **S10 Animaciones.** Consigna, por personaje: movimiento, salto, disparo, daño y muerte.
 - **S11 Assets.** Codex CLI genera los gráficos; el código lo hace el agente de Pi. Sin recursos copiados de otros juegos.
@@ -44,24 +46,56 @@ Estado: piloto completo; falta que lo juegue una persona y publicarlo. Lo marcad
   - Sunrev: guarda la técnica del último enemigo que derrotó. Toque corto: la usa una vez como sombra. Mantener 350 ms: invoca una sombra de ese enemigo durante 6 s, que pelea a su favor. Sin técnica guardada no hace nada ni gasta recarga. La sombra nunca daña al jugador. Acompaña al jugador, mira hacia donde él mira y solo se aparta para atacar a un enemigo cercano (L24).
   - Magda: granada que daña a todos los enemigos visibles en cámara, borra los proyectiles enemigos visibles y le devuelve 1 de salud sin pasar el máximo.
   - Sibila: durante 2,5 s enemigos y proyectiles enemigos van al 25 % de velocidad y se dibuja la trayectoria de cada ataque; al activarla se teletransporta 120 px hacia donde apunta, sin terminar dentro de una pared ni fuera del mapa.
-- **S15 Atributos.** Salud: Sunrev 3, Magda 5, Sibila 2. Velocidad: Sunrev 195, Magda 167, Sibila 225 (subida cerca de un 15 % por L15). Con Shift caminan al 45 %.
+- **S15 Atributos.** Salud: Sunrev 3, Magda 5, Sibila 2. Velocidad: Sunrev 220, Magda 188, Sibila 252 (subida cerca de un 12 % por L38, sobre la de L15). Con Shift caminan al 45 %.
 - **S16 Jefe, el Guardián del Portón (decisión del agente, ajustable).** Al entrar en su sala la cámara se fija y se cierra la salida. 200 de salud, con barra en pantalla.
   - Martillazo: avisa y lanza una onda por el suelo que se esquiva saltando.
   - Derrumbe: avisa y caen piedras; una cae siempre donde está el jugador.
   - Salto aplastante: cruza la sala por el aire y al caer lanza ondas a los dos lados; se esquiva corriendo por debajo. Solo desde la mitad de su salud, cuando además todo es más rápido.
   - Punto débil: después de cada ataque queda agotado con el núcleo abierto y recibe el doble de daño; con el núcleo cerrado recibe la mitad.
   - Al derrotarlo se gana el nivel. Al perder una vida, el jefe conserva su salud.
-- **S17 Mapa del nivel 1.** Desierto de entrada, patio en ruinas, muralla con pozos y sala del jefe. Cada enemigo aparece primero solo y después combinado. Las cuatro cajas de arma y los tres potenciadores aparecen al menos una vez, con dos checkpoints; el segundo, antes del jefe.
+- **S17 Mapa del nivel 1.** Desierto de entrada, patio en ruinas, muralla con pozos y sala del jefe. Cada enemigo aparece primero solo y después combinado. Las cuatro cajas de arma y los tres potenciadores aparecen al menos una vez, con cuatro puntos de control contando el inicio; el último, antes del jefe. Son 15 pantallas (eran 11; L47).
 - **S18 Némesis.** Usuario: "hacer nemesis para cada uno de nuestros personajes". Eligió: aparece a mitad del nivel, en un duelo antes del segundo checkpoint; suelta varias tarjetas y el Guardián sigue siendo el jefe final. Cada personaje enfrenta a la suya. Los diseños se muestran al usuario antes de animarlos.
   - Cenit contra Sunrev: embiste a ras del suelo y llama rayos de luz. Doctor Férula contra Magda: sierra, frascos que explotan y se cura al lanzarlos. Argos contra Sibila: abanico de flechas y reaparece del otro lado. Tras el ataque especial quedan agotados y reciben el doble.
 - **S19 Tarjetas de crecimiento.** Usuario: "que su habilidad especial dure mas tiempo", "cad vez va a ser mas dificil aumentar el timpo una vez que se llegue al max es decir tenemos estadistica por encima de un max". Eligió: se guardan por personaje entre partidas, aunque pierda.
-  - Sunrev al máximo: "invocar a un jefe por cierto tiempo".
+  - Sunrev al máximo: "invocar a un jefe por cierto tiempo". Solo tras vencer al Guardián en esa campaña, y con 20 s de espera después de que se va (L44).
   - Magda al máximo: "le permite absorber vitalidad para recuperarse y el rango de esplosion aumenta".
   - Sibila al máximo: "le permite apuntar a multiples eenemigos".
   - Reglas (decisión del agente, ajustables): una tarjeta cada 4 enemigos, 5 de la némesis y 3 del Guardián. Cuestan 3, 4, 5, 6 y 7 hasta el nivel 5, que es el máximo; después 12 y un 40 % más cada vez. Por nivel, la sombra suma 1 s, el fuego de la granada 0,4 s y 30 px, y el tiempo lento 0,3 s; por encima del máximo suman la mitad de tiempo.
   - La granada alcanza 280 px alrededor de Magda y deja fuego 1 s. Reemplaza el "todos los enemigos visibles" de S14, para que el rango pueda crecer.
 - **S20 Dificultad.** Usuario: "conforme aumenta hagamos una opcion para aumentar la dificultad". Eligió: la elige el jugador junto al personaje; los niveles más duros se abren al crecer y dan más tarjetas y más puntos.
   - Peregrino (siempre), Penitente (nivel 2: salud x1,5, ritmo x1,12, puntos x1,5, tarjetas x2) y Eclipse (nivel 5: x2,2, x1,25, x2, x3).
+
+- **S21 Campaña.** Consigna: "Cada nivel debe tener una ambientación diferente y agregar alguna dificultad o mecánica nueva."; "Mínimo 8 tipos de enemigos con comportamientos diferentes."; "Un jefe al final de cada nivel."; "Cada jefe debe tener un patrón de ataque diferente."; "El jefe final debe tener al menos tres fases."; "El juego debe ser completamente funcional y poder terminarse."; "Tres vidas por partida."
+  - Al perder las tres vidas (L43): se continúa desde el nivel donde cayó, con tres vidas, sin puntos y con el arma propia. Reiniciar desde la pausa empieza en el nivel 1.
+  - Al pasar de nivel se conservan puntos, vidas, arma y tarjetas, y la salud vuelve al máximo.
+- **S22 Niveles.** Aprobados por el usuario (L38). Del desierto al trono de la máquina que se cree rey.
+
+  | N | Lugar | Mecánica nueva | Jefe y patrón |
+  |---|---|---|---|
+  | 1 | El Portón (hecho) | Combate básico | El Guardián: ondas y derrumbe |
+  | 2 | Arrabal en ruinas | Enemigos desde ventanas | La Campanera: anillos de sonido |
+  | 3 | Catacumbas | Plataformas móviles | El Osario: dos manos que aplastan |
+  | 4 | Armería | Trampas y torretas | El Maestro Armero: cambia de arma |
+  | 5 | Campo de justas | Jinetes en caballos a vapor | El Justador: cargas con lanza |
+  | 6 | Torre helada | Suelo resbaladizo | La Dama de Escarcha: estalactitas y hielo |
+  | 7 | Gran Forja | Cintas transportadoras | El Herrero: metal fundido sobre las cintas |
+  | 8 | Cripta del alquimista | Enemigos mutantes | La Quimera: se divide en dos |
+  | 9 | Observatorio | Gravedad reducida | El Astrónomo: esferas en órbita |
+  | 10 | Sala del trono | Combate definitivo | El Rey Máquina: 3 fases |
+
+- **S23 Enemigos nuevos (decisión del agente, ajustable).** Gárgola torreta (fija, gira y dispara; nivel 4), Jinete a vapor (atropella y no frena; nivel 5), Engendro (al morir se parte en dos; nivel 8) y Vigía de ventana (se asoma, tira y se esconde; nivel 2). Con los 4 actuales suman 8.
+
+- **S24 Historia: "Que nadie muera".** Base aprobada por el usuario (L49), corregida en L50: "en la historia el rey maquina fue consumido por un ente y esta sometiendo a la humanidad".
+  - Rey Máquina: el Bastión era el último refugio del desierto. Su rey, moribundo, le dio una sola orden a la máquina que cuidaba el castillo: "Que nadie muera". Un ente la consumió y ahora somete a la humanidad a través de ella: convierte a la gente en metal para que obedezca. Reemplaza al "No es malvada, es obediente" de la propuesta: el villano es el ente.
+  - El ente. Usuario (L51): "desconociodo dejamos abierto para continuar la historia". No tiene nombre, origen ni aspecto, y ningún texto los explica: se lo llama "el ente".
+  - **(propuesto)** La orden fue la puerta por la que entró. En la tercera fase del jefe final el ente mueve el cuerpo del Rey, sin mostrarse.
+  - Sunrev: fue caballero del Bastión y escapó a mitad de su conversión. La máscara tapa lo que ya es metal; sus sombras son lo que quedó de los caídos. Cenit era su compañero de armas y aceptó la conversión.
+  - Magda: curaba en el refugio y firmó los primeros traslados creyendo que salvaba gente. Doctor Férula, su maestro, diseñó la conversión.
+  - Sibila: su ojo es una pieza del Bastión. Le muestra lo que va a pasar y siempre ve el mismo trono. Argos, vigía del castillo, lleva el ojo gemelo.
+  - Jefes: eran la gente del refugio y cada uno sigue haciendo su oficio. La Campanera llama a un refugio que ya no existe; el Osario son los muertos del refugio, que el ente tampoco dejó descansar; el Herrero forja los cuerpos nuevos; la Quimera son dos pacientes en un solo cuerpo.
+  - Final abierto (L51): se vence al Rey, pero no se sabe qué fue del ente. El Rey queda libre un momento y pregunta "¿Murió alguien?". Un final por personaje: Sunrev se saca la máscara, Magda se queda a cuidar a los que despiertan, Sibila deja de ver el futuro.
+  - Se cuenta con textos breves: dos o tres líneas antes de cada nivel y al final, con el arte que ya existe.
+- **S25 Fondos.** Eligió "Una imagen por nivel" para los niveles 2 a 10: 9 imágenes, y el suelo actual recoloreado.
 
 ## Tasks
 
@@ -78,6 +112,20 @@ Estado: piloto completo; falta que lo juegue una persona y publicarlo. Lo marcad
 - [x] T11 Dificultad elegible (S20) | inline | commit: cc5795a
 - [x] T12 Némesis de los tres personajes (S18) | inline + Codex | commit: 4525b8b
 - [x] T9 Partida completa en navegador, de inicio a victoria y a Game Over (S1-S10) | inline | commit: 4525b8b
+- [x] T13 Niveles como datos: mapa, canción y estado que pasa de un nivel al otro (S1, S21) | inline | commit: 19ac5b2
+- [x] T14 Láminas de los 4 enemigos y 9 jefes, aprobadas por el usuario (S11, S22, S23) | inline + Codex | commit: d6ae0c7, ae2d609
+- [x] T21 Rehacer las hojas de los personajes con `gpt-6.3-astra`, solo si la muestra mejora a las actuales (S10, S11, L40) | inline + Codex | commit: 9467d72
+- [x] T23 Nitidez: lienzo de 1920x1080, letras y arte con más detalle (L45) | inline | commit: e1ecce5
+- [x] T24 Pantalla de ajustes: volumen de música y de efectos, pantalla completa y temblor (L46) | inline | commit: e1ecce5
+- [x] T25 Invocar al Guardián solo tras vencerlo, con 20 s más de espera (L44) | inline | commit: e1ecce5
+- [ ] T26 Fondo, suelo y jefe propios por nivel: temas y jefe genérico (S21, S22, S25) | inline + Codex
+- [ ] T27 Historia: textos antes de cada nivel y un final por personaje (S24, L47, L49) | inline
+- [ ] T15 Mecánicas y enemigos nuevos (S21-S23)
+- [ ] T16 Niveles 2 a 4 con jefe (S22)
+- [ ] T17 Niveles 5 a 7 con jefe (S22)
+- [ ] T18 Niveles 8 a 10 con jefe, y Rey Máquina de 3 fases (S22)
+- [ ] T19 Campaña completa en navegador, de inicio a victoria (S21)
+- [ ] T20 README con los datos de entrega, sin publicar (S1)
 
 ## Log
 
@@ -117,3 +165,19 @@ Estado: piloto completo; falta que lo juegue una persona y publicarlo. Lo marcad
 - **L34 (2026-12-21, usuario)** "en base a los requerimientos iniciales que nos falta?". Respuesta en `odd/HANDOFF.md`.
 - **L35 (2026-12-21, usuario)** "reuok en la procima iteracion prepara relevo".
 - **L36 (2026-12-21)** Arreglos de la revisión en a67c138, aprobados: 150 pruebas unitarias y 177 comprobaciones en navegador pasan. Relevo listo.
+- **L37 (2026-12-21, usuario)** Eligió: entrega "En 3 días o menos"; alcance "Los 10 niveles"; publicar "Todavía no". Reabre S1.
+- **L38 (2026-12-21, usuario)** Sobre la campaña de S22: "Sí, así". Láminas de enemigos y jefes: "Sí, generalas". Además: "ok continuemos para el primer nivel esta bien siento el juego en un punto algo lento vamos a aumentar un poco la velocidad del personaje, para los escenarios". La frase termina ahí.
+- **L39 (2026-12-21, usuario)** "usa astra 6.3 y regenera todo". `assets-src/generate.sh` usa `gpt-6.3-astra`; se vuelven a pedir las 4 láminas de T14.
+- **L40 (2026-12-21, usuario)** "si los personajes mejoran con ese modelo tambien regeneralos". Se pide una muestra, la corrida de los tres, para comparar antes de rehacer las hojas aprobadas.
+- **L41 (2026-12-21, usuario)** Láminas `enemies-v2.png`, `bosses-v1.png`, `bosses-v2.png` y `bosses-v3.png`: "Los cuatro así" y "Los tres así" en las tres. Los 13 diseños quedan aprobados.
+- **L42 (2026-12-21)** La muestra mejora: las piernas alternan al correr y el diseño se mantiene. Se rehacen las 19 hojas de los personajes (T21).
+- **L43 (2026-12-21, usuario)** Al perder las tres vidas: "dale continuar desde el nivel donde caiste".
+- **L44 (2026-12-21, usuario)** Sobre invocar al Guardián desde el inicio: eligió "Vencerlo primero y recarga larga (recomendado)": en cada campaña se habilita al derrotar al Guardián del nivel 1 y hay que esperar 20 s más para repetir.
+- **L45 (2026-12-21, usuario)** "que se vea borroso es parte del arte no me termina de convencer eso". Causa: lienzo de 640x360 estirado a la pantalla.
+- **L46 (2026-12-21, usuario)** "sabes que nos falta un apartado de ajustes".
+- **L47 (2026-12-21, usuario)** "dale me gusto, en la proxima iteracion preparas relevo para continuar desde una nueva session no cortes el trabajp termina lo que estas haciendo y al inico de la iteracion vemos los detalles de la historia en la proxima session una cosa si se puede hagamos el nivel un poco mas extenso".
+- **L48 (2026-12-21)** Hojas de los 9 jefes y 4 enemigos nuevos generadas y revisadas (`assets-src/campaign.sh`, commit ae2d609). Todavía no están en el juego.
+- **L49 (2026-12-21, usuario)** "retoma el relevo de la session anterior". Sobre la historia propuesta eligió: "Sí, así"; "Un final por personaje"; "Textos breves"; fondos: "Una imagen por nivel".
+- **L50 (2026-12-21, usuario)** "en la historia el rey maquina fue consumido por un ente y esta sometiendo a la humanidad". Cambia el Rey Máquina de S24.
+- **L51 (2026-12-21, usuario)** Sobre el nombre y el aspecto del ente: "desconociodo dejamos abierto para continuar la historia".
+- **L52 (2026-12-21)** Lo pendiente de la sesión anterior, guardado: nivel 1 de 15 pantallas (4042d2e) y T23 a T25 (e1ecce5). Antes de los textos de la historia pasaban 159 pruebas unitarias; build y las siete pruebas de navegador también pasan. Los textos de S24 están en `src/core/story.ts` y todavía no se ven en el juego.
