@@ -169,13 +169,14 @@ Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3
 - [x] T19 Campaña completa en navegador, de inicio a victoria (S21) | commit: 97869bf
 - [x] T20 README con los datos de entrega, sin publicar (S1) | commit: f6fb9e3
 - [x] T30 Versión para celular: controles táctiles, menús con el dedo e instalación (S31) | inline | commit: d4ab8f8
-- [ ] T31 Íconos en los botones táctiles, y movimiento parejo en pantallas de 90 y 120 Hz (S10, S31) | inline | commit: pendiente
-- [ ] T32 Corrida de 12 cuadros (S32) | inline + Codex | commit: pendiente
-- [ ] T33 Joystick (S33) | inline | commit: pendiente
-- [ ] T34 Código Konami (S34) | inline | commit: pendiente
-- [ ] T35 Logros (S35) | inline | commit: pendiente
-- [ ] T36 Paredes que se rompen y secretos (S36) | inline | commit: pendiente
-- [ ] T37 Cooperativo de dos jugadores (S37) | inline | commit: pendiente
+- [x] T31 Íconos en los botones táctiles, y movimiento parejo en pantallas de 90 y 120 Hz (S10, S31) | inline | commit: 2d68b96
+- [x] T32 Corrida de 12 cuadros (S32) | inline + Codex | commit: 4bf512e
+- [x] T33 Joystick (S33) | inline | commit: 611181e
+- [x] T34 Código Konami (S34) | inline | commit: 0faa7e4
+- [x] T35 Logros (S35) | inline | commit: 0faa7e4
+- [x] T36 Paredes que se rompen y secretos (S36) | inline | commit: 0faa7e4, 89572d2
+- [x] T37 Cooperativo de dos jugadores (S37) | inline | commit: 09fef00
+- [x] T38 Errores de los videos del bot: dibujos cortados, texto sobre la barra del jefe, pantalla verde y jefe en blanco (S6, S8) | inline | commit: 13b68a5
 
 ## Log
 
@@ -243,3 +244,5 @@ Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3
 - **L62 (2026-12-22, usuario)** "dale publicalo". Cuenta `noxsystems`, antes `JEALVH`: "son la misma yo cambie el nombre".
 - **L63 (2026-12-22, usuario)** "ok ya lo probe en celular puntos a mejorar los botones con el texto se ven raros podemos agregar iconos en lugar de texto? 2 la caminata de los personajes no se ve fluida se ve como si cortaras el frame 3 no falta algo de lo que solicito para el juegbo". Causas del punto 2: la física avanzaba a 60 pasos por segundo en una pantalla de 90, así que un cuadro de cada tres quedaba quieto; y las hojas de caminar y correr no centraban la cabeza y bajaban el cuerpo en los cuadros en el aire.
 - **L64 (2026-12-22, usuario)** "dale saca modo coperativo utiliza codex para mejorar la animacion y lo de los puntos exta sin hacer como que si estan en loa version para celular?". Sobre el cooperativo eligió "Hacerlo"; de los extras eligió Joystick, Código Konami, Logros, y Secretos y escenarios destructibles. Además: "recuerda usas astra para las animaciones".
+- **L65 (2026-12-22, usuario)** "dale de un sprint hasta terminar"; "cuida la ram"; "mide tiempo". Las 26 pruebas pasan: 21 a la primera y 5 después de adaptarlas, porque leían partes internas que cambiaron al separar `Player` de `PlayScene`.
+- **L66 (2026-12-22, usuario)** "ok en las grabaciones de recorte estan unos videos del juego pasado por genle-desktop de un bot revisalos yo vi alguno bugs". Pegó el informe de esa sesión: explosiones cortadas y "Q AMETRALLADORA" sobre la barra del jefe. De los videos salieron dos más: la granada pintaba la pantalla de verde sólido y el fuego continuo dejaba al jefe en blanco. Al probarlos apareció otro: pegado a una pared, el láser no rompía la piedra. Sin cambiar, para que lo juegue una persona: el Rey Máquina cae en menos de 97 s con láser, y el arranque del nivel 3 parece duro.
