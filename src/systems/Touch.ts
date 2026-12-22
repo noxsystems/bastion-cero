@@ -1,24 +1,15 @@
 import type Phaser from "phaser";
+import { BINDINGS } from "../core/controls.ts";
 import { barsOf, ICON_SIZE, type Icon } from "../core/icons.ts";
 import { directions } from "../core/stick.ts";
 import { TOUCH } from "./device.ts";
 import type { PlayScene } from "../scenes/PlayScene.ts";
+import { isPlaying } from "./playing.ts";
 import { openOver } from "./ui.ts";
+import { VirtualKeys } from "./VirtualKeys.ts";
 import "./touch.css";
 
-/** Keys the game already listens to. The buttons press them, so no scene knows about fingers. */
-const KEYS = {
-  left: { code: "ArrowLeft", keyCode: 37 },
-  up: { code: "ArrowUp", keyCode: 38 },
-  right: { code: "ArrowRight", keyCode: 39 },
-  down: { code: "ArrowDown", keyCode: 40 },
-  jump: { code: "Space", keyCode: 32 },
-  shoot: { code: "KeyJ", keyCode: 74 },
-  ability: { code: "KeyL", keyCode: 76 },
-  swap: { code: "KeyQ", keyCode: 81 },
-  pause: { code: "Escape", keyCode: 27 },
-};
-type Button = keyof typeof KEYS;
+type Button = "jump" | "shoot" | "ability" | "swap" | "pause";
 
 /** Names for screen readers; the buttons show icons. */
 const BUTTONS = [
@@ -27,10 +18,8 @@ const BUTTONS = [
   ["ability", "Habilidad"],
   ["swap", "Cambiar de arma"],
   ["pause", "Pausa"],
-] as const;
+] as const satisfies readonly (readonly [Button, string])[];
 const ARROWS = ["left", "right", "up", "down"] as const;
-/** Scenes that cover the stage without freezing it. */
-const COVERS = ["story", "result"];
 
 /** A stick under the left thumb and buttons under the right one, shown only while the hero can move. */
 class TouchControls {
@@ -40,7 +29,7 @@ class TouchControls {
   private readonly base = element("div", "touch-base");
   private readonly knob = element("div", "touch-knob");
   private readonly buttons = new Map<Button, HTMLElement>();
-  private readonly down = new Set<Button>();
+  private readonly keys = new VirtualKeys();
   /** The finger on the stick, and where it landed. */
   private thumb: { readonly id: number; readonly x: number; readonly y: number } | undefined;
 
@@ -54,7 +43,7 @@ class TouchControls {
     for (const type of ["touchstart", "touchend"]) this.root.addEventListener(type, (event) => event.preventDefault(), { passive: false });
     document.body.append(this.root, turnNotice());
 
-    game.events.on("poststep", () => this.show(this.playing()));
+    game.events.on("poststep", () => this.show(isPlaying(game)));
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) this.pause();
     });
@@ -63,14 +52,9 @@ class TouchControls {
     });
   }
 
-  private playing(): boolean {
-    const { scene } = this.game;
-    return scene.isActive("play") && !COVERS.some((cover) => scene.isActive(cover));
-  }
-
   /** Straight to the scene: a hidden page reads no keys. */
   private pause(): void {
-    if (!this.playing()) return;
+    if (!isPlaying(this.game)) return;
     this.show(false);
     openOver(this.game.scene.getScene("play"), "play", "pause");
   }
@@ -80,7 +64,7 @@ class TouchControls {
     this.root.hidden = !visible;
     if (visible) return this.showAbility();
     this.dropStick();
-    for (const key of [...this.down]) this.set(key, false);
+    this.keys.release();
     for (const lit of this.root.querySelectorAll(".down")) lit.classList.remove("down");
   }
 
@@ -98,7 +82,7 @@ class TouchControls {
     this.buttons.set(key, view);
     const press = (on: boolean) => {
       view.classList.toggle("down", on);
-      this.set(key, on);
+      this.keys.set(BINDINGS.solo[key][0]!, on);
     };
     view.addEventListener("pointerdown", (event) => {
       view.setPointerCapture(event.pointerId);
@@ -122,7 +106,7 @@ class TouchControls {
       const [dx, dy] = [event.clientX - this.thumb.x, event.clientY - this.thumb.y];
       const reach = this.base.clientWidth / 2;
       const pushed = directions(dx, dy, reach);
-      for (const key of ARROWS) this.set(key, pushed.includes(key));
+      for (const key of ARROWS) this.keys.set(BINDINGS.solo[key][0]!, pushed.includes(key));
       const pull = Math.min(1, reach / (Math.hypot(dx, dy) || 1));
       this.knob.style.transform = `translate(${dx * pull}px, ${dy * pull}px)`;
     });
@@ -136,18 +120,7 @@ class TouchControls {
     this.thumb = undefined;
     this.base.removeAttribute("style");
     this.knob.removeAttribute("style");
-    for (const key of ARROWS) this.set(key, false);
-  }
-
-  private set(key: Button, on: boolean): void {
-    if (this.down.has(key) === on) return;
-    if (on) this.down.add(key);
-    else this.down.delete(key);
-    const { code, keyCode } = KEYS[key];
-    const event = new KeyboardEvent(on ? "keydown" : "keyup", { code });
-    // Phaser reads the old number, which not every browser lets a made event carry.
-    Object.defineProperty(event, "keyCode", { value: keyCode });
-    window.dispatchEvent(event);
+    for (const key of ARROWS) this.keys.set(BINDINGS.solo[key][0]!, false);
   }
 }
 
