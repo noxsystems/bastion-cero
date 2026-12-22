@@ -1,0 +1,81 @@
+# Bastión Cero
+
+Run & gun 2D en pixel art, para la Gentleman Game Jam: 10 niveles, 3 vidas.
+
+El Bastión era el último refugio del desierto. Su rey, al morir, le dejó una sola orden a la máquina que cuidaba el castillo: «Que nadie muera». Entonces algo entró en ella.
+
+**Jugar:** enlace pendiente de publicación.
+
+## Cómo se juega
+
+| Tecla | Acción |
+|---|---|
+| Flechas o WASD | Moverse y apuntar |
+| Espacio o K | Saltar |
+| Abajo | Agacharse |
+| Abajo + Espacio | Bajar de una plataforma |
+| J o X | Atacar |
+| L o C | Habilidad (Sunrev: mantener para invocar) |
+| Q | Cambiar de arma |
+| Shift | Caminar |
+| Esc o P | Pausa |
+| M | Silenciar |
+
+Al perder las tres vidas se continúa desde el nivel donde caíste, con el puntaje en cero.
+
+## Personajes
+
+| | Arma | Habilidad |
+|---|---|---|
+| **Sunrev** | Espada | Copia la técnica del último enemigo vencido o invoca su sombra |
+| **Magda Trueno** | Ametralladora | Granada que barre enemigos y proyectiles, y la cura |
+| **Sibila** | Dron de soporte | Frena el tiempo, ve los ataques y se teletransporta |
+
+Cada uno enfrenta a su propia némesis en el primer nivel, crece con tarjetas que se guardan entre partidas y tiene su final.
+
+## Niveles
+
+| N | Lugar | Novedad | Jefe |
+|---|---|---|---|
+| 1 | El Portón | Combate básico y némesis | El Guardián del Portón |
+| 2 | Arrabal en ruinas | Vigías en las ventanas | La Campanera |
+| 3 | Catacumbas | Plataformas móviles | El Osario |
+| 4 | Armería | Cuchillas y gárgolas torreta | El Maestro Armero |
+| 5 | Campo de justas | Jinetes a vapor | El Justador |
+| 6 | Torre helada | Hielo | La Dama de Escarcha |
+| 7 | Gran Forja | Cintas transportadoras | El Herrero |
+| 8 | Cripta del alquimista | Engendros que se dividen | La Quimera |
+| 9 | Observatorio | Gravedad reducida | El Astrónomo |
+| 10 | Sala del trono | Combate final, en tres fases | El Rey Máquina |
+
+Cinco armas, tres potenciadores, ocho tipos de enemigos, tres dificultades y ranking local.
+
+## Tecnologías
+
+- [Phaser 4](https://phaser.io), TypeScript y Vite.
+- Vitest para las reglas del juego y Playwright para probarlo en un navegador.
+- Música y efectos sintetizados con Web Audio: no hay archivos de sonido.
+- Tipografías Jacquard 24 y Jersey 10, de Google Fonts.
+
+## Herramientas de IA
+
+- **Pi** con **Claude** (Anthropic): código, niveles, música y pruebas.
+- **Codex CLI** (OpenAI), con generación de imágenes: personajes, enemigos, jefes y fondos.
+
+Los diseños de los personajes, los enemigos y los jefes, y la historia, se decidieron con el autor. No se usaron recursos de otros juegos.
+
+## Tiempo de desarrollo
+
+TIEMPO
+
+## Desarrollo
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:5173 ; ?level=test abre el nivel de pruebas
+pnpm test
+pnpm build        # sitio estático en dist/
+pnpm smoke:story  # una de las pruebas en navegador; las demás están en package.json
+```
+
+Las pruebas de navegador usan el Chromium de Playwright, o el que indique `CHROMIUM_PATH`.
