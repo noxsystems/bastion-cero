@@ -2,7 +2,7 @@ import type { Facing } from "./aim.ts";
 import { TILE } from "./level.ts";
 import type { Point } from "./vitals.ts";
 
-export const ENEMY_KINDS = ["squire", "crossbow", "raven", "bomber"] as const;
+export const ENEMY_KINDS = ["squire", "crossbow", "raven", "bomber", "lookout"] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
 export interface World {
@@ -13,7 +13,7 @@ export interface World {
 
 /** Something thrown by an enemy, or by one of Sunrev's shadows. */
 export interface Attack {
-  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound";
+  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound" | "axe";
   readonly x: number;
   readonly y: number;
   readonly vx: number;
@@ -44,6 +44,8 @@ export interface EnemyState {
   readonly moved: number;
   /** Side of the player where a raven hovers. */
   readonly side: Facing;
+  /** It fights from a window and ducks behind it between attacks. */
+  readonly window: boolean;
 }
 
 interface EnemySpec {
@@ -55,11 +57,13 @@ interface EnemySpec {
   readonly restMs: number;
 }
 
-export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
+/** `exposedMs` is how long a lookout stays in sight after its throw. */
+export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> & { readonly lookout: { readonly exposedMs: number } } = {
   squire: { width: 28, height: 52, health: 8, sight: 200, windupMs: 300, restMs: 600 },
   crossbow: { width: 26, height: 52, health: 6, sight: 340, windupMs: 400, restMs: 1400 },
   raven: { width: 34, height: 24, health: 5, sight: 180, windupMs: 250, restMs: 1200 },
   bomber: { width: 34, height: 56, health: 10, sight: 300, windupMs: 500, restMs: 2200 },
+  lookout: { width: 28, height: 52, health: 6, sight: 300, windupMs: 600, restMs: 1300, exposedMs: 900 },
 };
 
 const SAME_HEIGHT = 48;
@@ -80,11 +84,20 @@ const DIVE = 300;
 const DIVE_MS = 900;
 const CLIMB = 120;
 const BOLT_SPEED = 320;
-const BOMB_GRAVITY = 700;
+const THROW_GRAVITY = 700;
 const BOMB_FLIGHT = 0.9;
+const AXE_FLIGHT = 0.8;
+/** A lookout does not lean out onto someone standing right in front of its window. */
+const IN_FRONT = 44;
 
-export function spawnEnemy(kind: EnemyKind, feet: Point): EnemyState {
-  return { kind, x: feet.x, y: feet.y, homeY: feet.y, facing: -1, mode: "idle", timer: 0, aim: feet, vy: 0, moved: 0, side: 1 };
+export function spawnEnemy(kind: EnemyKind, feet: Point, summoned = false): EnemyState {
+  const window = kind === "lookout" && !summoned;
+  return { window, kind, x: feet.x, y: feet.y, homeY: feet.y, facing: -1, mode: "idle", timer: 0, aim: feet, vy: 0, moved: 0, side: 1 };
+}
+
+/** Behind its window it is out of the fight: nothing hits it, aims at it or is hurt by it. */
+export function hides(state: EnemyState): boolean {
+  return state.window && state.mode === "idle";
 }
 
 export function centre(state: EnemyState): Point {
@@ -124,6 +137,7 @@ export function step(
       if (state.kind === "raven" && state.y > state.homeY) {
         return only({ ...state, y: Math.max(state.homeY, state.y - CLIMB * seconds) });
       }
+      if (state.window && timer === 0) return only({ ...state, mode: "idle", timer: spec.restMs });
       return only(timer === 0 || state.kind === "raven" ? { ...state, mode: "idle", timer: state.kind === "raven" ? spec.restMs : 0, side: state.side === 1 ? -1 : 1 } : { ...state, timer });
     }
   }
@@ -137,6 +151,7 @@ function only(state: EnemyState) {
 export function sees(state: EnemyState, target: Point): boolean {
   const { x, y } = centre(state);
   if (Math.abs(target.x - x) > ENEMY_SPECS[state.kind].sight) return false;
+  if (state.window && Math.abs(target.x - x) < IN_FRONT && Math.abs(target.y - y) < SAME_HEIGHT) return false;
   if (state.kind === "squire") return Math.abs(target.y - y) < SAME_HEIGHT;
   return state.kind !== "raven" || target.y > y;
 }
@@ -146,6 +161,9 @@ function attack(state: EnemyState): { state: EnemyState; attacks: Attack[] } {
   const from = centre(state);
   if (state.kind === "crossbow") return { state: rested, attacks: [bolt(from, state.aim)] };
   if (state.kind === "bomber") return { state: rested, attacks: [bomb({ x: from.x, y: from.y - 24 }, state.aim)] };
+  if (state.kind === "lookout") {
+    return { state: { ...state, mode: "recover", timer: ENEMY_SPECS.lookout.exposedMs }, attacks: [axe({ x: from.x, y: from.y - 20 }, state.aim)] };
+  }
   return only({ ...state, mode: "attack", timer: state.kind === "squire" ? CHARGE_MS : DIVE_MS });
 }
 
@@ -223,11 +241,15 @@ export function bolt(from: Point, to: Point): Attack {
   };
 }
 
-/** Solves the throw so the bomb lands on `to` after a fixed flight. */
+/** Solves the throw so it reaches `to` after a fixed flight. */
+function lob(from: Point, to: Point, flight: number) {
+  return { x: from.x, y: from.y, vx: (to.x - from.x) / flight, vy: (to.y - from.y) / flight - (THROW_GRAVITY * flight) / 2, gravity: THROW_GRAVITY };
+}
+
 export function bomb(from: Point, to: Point): Attack {
-  return {
-    look: "bomb", x: from.x, y: from.y, vx: (to.x - from.x) / BOMB_FLIGHT,
-    vy: (to.y - from.y) / BOMB_FLIGHT - (BOMB_GRAVITY * BOMB_FLIGHT) / 2,
-    gravity: BOMB_GRAVITY, damage: 8, range: 1200, blastRadius: 44, pierces: false,
-  };
+  return { look: "bomb", ...lob(from, to, BOMB_FLIGHT), damage: 8, range: 1200, blastRadius: 44, pierces: false };
+}
+
+export function axe(from: Point, to: Point): Attack {
+  return { look: "axe", ...lob(from, to, AXE_FLIGHT), damage: 8, range: 1200, blastRadius: 0, pierces: false };
 }

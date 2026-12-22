@@ -8,7 +8,7 @@ export const TILE = 32;
  * `G` left edge of the boss room, one screen wide. `N` the same for the nemesis.
  * Ambushes, set off by walking past: `e` squire from behind, `a` raven from
  * behind, `d` squire dropping from above.
- * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber.
+ * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber, `W` lookout in its window.
  */
 export const TEST_LEVEL = [
   "....................................................................................................................................",
@@ -25,15 +25,20 @@ export const TEST_LEVEL = [
   "##############################....##########...#####################################################################################",
 ] as const;
 
-const AIR = "....................";
+export const AIR = "....................";
 const FLOOR = "####################";
 
 /** One screen of level: the rows above the floor, bottom aligned, and the floor. */
-function screen(above: readonly string[], floor = FLOOR): string[] {
+export function screen(above: readonly string[], floor = FLOOR): string[] {
   return [...Array.from({ length: 10 - above.length }, () => AIR), ...above, floor, floor];
 }
 
-const SCREENS = [
+/** Puts the screens of a level side by side. */
+export function joinScreens(screens: readonly (readonly string[])[]): readonly string[] {
+  return Array.from({ length: 12 }, (_, y) => screens.map((rows) => rows[y]).join(""));
+}
+
+export const CASTLE_LEVEL = joinScreens([
   // Desert: each threat appears alone first.
   screen(["............S.......", "..........=====.....", "..P...............E."]),
   screen([".............B......", "...........=====....", "......F............."]),
@@ -55,6 +60,4 @@ const SCREENS = [
   screen(["...C......D......L.."], "############...#####"),
   // Boss room.
   screen(["G..................."]),
-];
-
-export const CASTLE_LEVEL: readonly string[] = Array.from({ length: 12 }, (_, y) => SCREENS.map((rows) => rows[y]).join(""));
+]);

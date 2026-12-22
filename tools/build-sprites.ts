@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { ART_DETAIL } from "../src/core/art.ts";
 import type { BossKind } from "../src/core/bosses.ts";
-import { ENEMY_KINDS } from "../src/core/enemies.ts";
+import { ENEMY_KINDS, type EnemyKind } from "../src/core/enemies.ts";
 import { ENEMY_FRAMES } from "../src/core/enemyPoses.ts";
 import { NEMESES } from "../src/core/nemesis.ts";
 import { SHEETS } from "../src/core/poses.ts";
@@ -21,7 +21,7 @@ const STAGE_BOSS_HEIGHTS: Record<BossKind, number> = { bellringer: 130 };
 const NEMESIS_HEIGHT = 74;
 /** Argos walks with the bow drawn, higher than the hood. */
 const BOW_HEIGHT = 82;
-const ENEMY_HEIGHTS = { squire: 60, crossbow: 64, raven: 46, bomber: 72 };
+const ENEMY_HEIGHTS: Record<EnemyKind, number> = { squire: 60, crossbow: 64, raven: 46, bomber: 72, lookout: 60 };
 
 const sheets: { folder: string; sheet: string; frames: number; height: number; id?: string; flying?: boolean }[] = [
   ...Object.entries(SHEETS).flatMap(([hero, list]) =>

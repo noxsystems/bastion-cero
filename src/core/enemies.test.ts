@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World } from "./enemies.ts";
+import { ENEMY_SPECS, hides, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World } from "./enemies.ts";
+import { DIFFICULTIES } from "./difficulty.ts";
 import type { Point } from "./vitals.ts";
+import { fire, HEROES } from "./weapons.ts";
 
 /** Floor at y=320 from x=0 to x=1000, with a wall at x=600. */
 const world: World = {
@@ -130,5 +132,63 @@ describe("bomber", () => {
       y += vy * 0.001;
     }
     expect(Math.abs(x - target.x)).toBeLessThan(6);
+  });
+});
+
+describe("lookout", () => {
+  const near = { x: 150, y: 290 };
+
+  it("stays hidden in its window until the player is close", () => {
+    const { state, attacks } = simulate(at("lookout", 300), { x: 900, y: 290 }, 5000);
+    expect(hides(state)).toBe(true);
+    expect(attacks).toHaveLength(0);
+  });
+
+  it("never leaves its window", () => {
+    const { trail } = simulate(at("lookout", 300), near, 12_000);
+    expect(new Set(trail.map(({ x, y }) => `${x},${y}`))).toEqual(new Set(["300,320"]));
+  });
+
+  it("leans out, warns, throws an axe in an arc to where the player was and hides again", () => {
+    const warned = simulate(at("lookout", 300), near, 16).state;
+    expect(warned.mode).toBe("windup");
+    expect(hides(warned)).toBe(false);
+    const { attacks, trail } = simulate(warned, { x: 500, y: 100 }, 4000);
+    const axe = attacks[0]!;
+    expect(axe).toMatchObject({ look: "axe", blastRadius: 0 });
+    expect(axe.vy).toBeLessThan(0);
+    // Time to come down to the height of the player.
+    const flight = (-axe.vy + Math.sqrt(axe.vy ** 2 + 2 * axe.gravity * (near.y - axe.y))) / axe.gravity;
+    expect(axe.x + axe.vx * flight).toBeCloseTo(near.x, 0);
+    expect(trail.some(hides)).toBe(true);
+  });
+
+  it("warns for 400 ms or more even at the fastest pace", () => {
+    const fastest = Math.max(...DIFFICULTIES.map(({ pace }) => pace));
+    expect(ENEMY_SPECS.lookout.windupMs / fastest).toBeGreaterThanOrEqual(400);
+  });
+
+  it("stays out long enough for every hero to beat it with their own weapon", () => {
+    const { trail } = simulate(at("lookout", 300), near, 3000);
+    const exposedMs = trail.findIndex((s, i) => i > 0 && hides(s)) * 16;
+    for (const hero of HEROES) {
+      const { cooldownMs, shots } = fire(hero, "normal", { x: 1, y: 0 });
+      const needed = Math.ceil(ENEMY_SPECS.lookout.health / shots[0]!.damage) * cooldownMs;
+      expect(exposedMs, hero).toBeGreaterThan(needed * 1.5);
+    }
+  });
+
+  it("does not lean out onto a player standing in front of the window", () => {
+    expect(simulate(at("lookout", 300), { x: 310, y: 290 }, 3000).trail.every(hides)).toBe(true);
+  });
+
+  it("has no window when Sunrev summons it, so it never hides", () => {
+    const { trail, attacks } = simulate(spawnEnemy("lookout", { x: 300, y: 320 }, true), { x: 310, y: 290 }, 6000);
+    expect(trail.some(hides)).toBe(false);
+    expect(attacks.length).toBeGreaterThan(1);
+  });
+
+  it("is the only one that hides", () => {
+    for (const kind of ["squire", "crossbow", "raven", "bomber"] as const) expect(hides(at(kind, 300))).toBe(false);
   });
 });
