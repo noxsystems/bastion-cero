@@ -177,6 +177,7 @@ Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3
 - [x] T36 Paredes que se rompen y secretos (S36) | inline | commit: 0faa7e4, 89572d2
 - [x] T37 Cooperativo de dos jugadores (S37) | inline | commit: 09fef00
 - [x] T38 Errores de los videos del bot: dibujos cortados, texto sobre la barra del jefe, pantalla verde y jefe en blanco (S6, S8) | inline | commit: 13b68a5
+- [ ] T39 Tráiler de un minuto y capturas en el README (L68) | inline | commit: pendiente
 
 ## Log
 
@@ -247,3 +248,4 @@ Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3
 - **L65 (2026-12-22, usuario)** "dale de un sprint hasta terminar"; "cuida la ram"; "mide tiempo". Las 26 pruebas pasan: 21 a la primera y 5 después de adaptarlas, porque leían partes internas que cambiaron al separar `Player` de `PlayScene`.
 - **L66 (2026-12-22, usuario)** "ok en las grabaciones de recorte estan unos videos del juego pasado por genle-desktop de un bot revisalos yo vi alguno bugs". Pegó el informe de esa sesión: explosiones cortadas y "Q AMETRALLADORA" sobre la barra del jefe. De los videos salieron dos más: la granada pintaba la pantalla de verde sólido y el fuego continuo dejaba al jefe en blanco. Al probarlos apareció otro: pegado a una pared, el láser no rompía la piedra. Sin cambiar, para que lo juegue una persona: el Rey Máquina cae en menos de 97 s con láser, y el arranque del nivel 3 parece duro.
 - **L67 (2026-12-22, usuario)** "ok para el tiempo considera que se prolongo debido al cuidado de recursos estima cuanto debio de haber durado sin esta restriccion y vamos a publicarlo". Tiempo real: unas 7 h 30 min el 21 y la madrugada del 22, y unas 3 h el 22. Las cuatro tandas de pruebas medidas del 22 llevaron 57 min de a una; todas juntas habrían llevado unos 18, lo de la más larga de cada una. De la noche no hay medición: se suponen entre 30 y 60 min más. Ahorro estimado: cerca de 1 h 30 min.
+- **L68 (2026-12-22, usuario)** "dale armalo", sobre un tráiler y capturas en el README. `tools/build-trailer.ts` lo graba cuadro por cuadro con el sonido del juego. Nadie recibe daño durante la grabación: muestra el juego, no la dificultad.

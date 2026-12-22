@@ -29,6 +29,7 @@
     "smoke:castle": "node tools/smoke-castle.ts",
     "sprites:build": "node tools/build-sprites.ts",
     "effects:build": "node tools/build-effects.ts",
+    "trailer:build": "node tools/build-trailer.ts",
     "icons:build": "node tools/build-icons.ts",
     "level:build": "node tools/build-level.ts",
     "sprites": "node tools/sprites.ts"

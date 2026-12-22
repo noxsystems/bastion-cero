@@ -1,10 +1,19 @@
 # Bastión Cero
 
+[![Sunrev, Magda y Sibila frente al castillo](public/media/title.jpg)](https://noxsystems.github.io/bastion-cero/)
+
 Run & gun 2D en pixel art, para la Gentleman Game Jam: 10 niveles, 3 vidas.
 
 El Bastión era el último refugio del desierto. Su rey, al morir, le dejó una sola orden a la máquina que cuidaba el castillo: «Que nadie muera». Entonces algo entró en ella.
 
-**Jugar:** https://noxsystems.github.io/bastion-cero/ (computadora o celular)
+**[Jugar en el navegador](https://noxsystems.github.io/bastion-cero/)** (computadora o celular) · **[Ver el tráiler, de un minuto](https://noxsystems.github.io/bastion-cero/media/trailer.mp4)**
+
+![Peleas con seis de los jefes](public/media/bosses.gif)
+
+| | |
+|---|---|
+| ![Dos jugadores contra el Guardián del Portón](public/media/together.jpg) | ![El Rey Máquina en su trono](public/media/king.jpg) |
+| ![La Dama de Escarcha en la Torre helada](public/media/frost.jpg) | ![El Observatorio, con gravedad reducida](public/media/observatory.jpg) |
 
 ## Cómo se juega
 
@@ -99,6 +108,7 @@ pnpm install
 pnpm dev          # http://localhost:5173 ; ?level=test abre el nivel de pruebas
 pnpm test
 pnpm build        # sitio estático en dist/
+pnpm trailer:build  # graba el tráiler y las capturas; necesita ffmpeg
 pnpm smoke:story  # una de las pruebas en navegador; las demás están en package.json
 ```
 
