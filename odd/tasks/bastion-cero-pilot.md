@@ -1,8 +1,8 @@
 # Bastión Cero: piloto
 
 Run & gun 2D original, pixel art 16 bits, jugable en navegador, para la Gentleman Game Jam.
-Nivel 1 terminado; el juego se amplía a los 10 niveles de la jam. Consignas completas: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
-Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 días o menos desde el 2026-12-21. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
+Los 10 niveles de la jam, con sus jefes, historia y tres finales. Consignas completas: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
+Estado: juego completo; falta que lo juegue una persona y publicarlo. Entrega en 3 días o menos desde el 2026-12-21. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 
 ## Specs
 
@@ -148,14 +148,14 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
 - [x] T25 Invocar al Guardián solo tras vencerlo, con 20 s más de espera (L44) | inline | commit: e1ecce5
 - [x] T26 Fondo, suelo y jefe propios por nivel: temas y jefe genérico, con La Campanera (S21, S22, S25, S26) | inline + Codex | commit: ae620eb, 643eeb1
 - [x] T27 Historia: textos antes de cada nivel y un final por personaje (S24, S28, L47, L49) | inline | commit: 5cd76a8
-- [ ] T15 Mecánicas y enemigos nuevos (S21-S23)
+- [x] T15 Mecánicas y enemigos nuevos (S21-S23) | commit: ce950a4, 4b35bfb
 - [x] T28 Vigía de ventana y nivel 2 (S22, S23, S27) | commit: b5ce871
-- [ ] T29 Jefes 3 a 10 en el motor (S29)
-- [ ] T16 Niveles 3 y 4 con jefe (S22, S30)
-- [ ] T17 Niveles 5 a 7 con jefe (S22, S30)
-- [ ] T18 Niveles 8 a 10 con jefe, y Rey Máquina de 3 fases (S22, S30)
-- [ ] T19 Campaña completa en navegador, de inicio a victoria (S21)
-- [ ] T20 README con los datos de entrega, sin publicar (S1)
+- [x] T29 Jefes 3 a 10 en el motor (S29) | commit: 9142251
+- [x] T16 Niveles 3 y 4 con jefe (S22, S30) | commit: f292481, 082e3c5
+- [x] T17 Niveles 5 a 7 con jefe (S22, S30) | commit: f292481, 082e3c5
+- [x] T18 Niveles 8 a 10 con jefe, y Rey Máquina de 3 fases (S22, S30) | commit: f292481, 082e3c5
+- [x] T19 Campaña completa en navegador, de inicio a victoria (S21) | commit: 97869bf
+- [x] T20 README con los datos de entrega, sin publicar (S1) | commit: f6fb9e3
 
 ## Log
 
@@ -216,3 +216,4 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
 - **L55 (2026-12-21, 23:52, usuario)** "dale termina todo el juego y toma e tiempo aprox que tardas". Desde esta hora se cuenta el tiempo.
 - **L56 (2026-12-21, usuario)** "solo cuida el pico de ram por el server de wsl". Las pruebas pesadas corren de a una, con `flock`.
 - **L57 (2026-12-22)** T27 y T28 unidas: 215 pruebas unitarias; `smoke:screens` (29), `smoke:story` (42) y `smoke:suburb` (19) pasan juntas.
+- **L58 (2026-12-22, 02:38)** Juego completo. El pedido L55 llegó a las 23:52; la campaña se ganó entera por primera vez a las 02:12 (2 h 20 min) y la pasada final terminó cerca de las 02:38. 658 pruebas unitarias y 662 comprobaciones de navegador en 20 pruebas pasan: campaña completa con los tres personajes y recorrido de los niveles 2 a 10 con teclas reales. No está probado: la dificultad con una persona jugando ni cómo suena la música nueva.

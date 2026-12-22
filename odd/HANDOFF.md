@@ -1,102 +1,77 @@
 # Relevo: Bastión Cero
 
-Run & gun para la Gentleman Game Jam. El nivel 1 está completo y se juega de inicio a victoria.
-Ahora se amplía a **10 niveles**, con entrega **en 3 días o menos desde el 2026-12-21**. Publicar: **todavía no**.
-
-## Empezar por acá
-
-Seguir por "Siguiente paso".
+Run & gun para la Gentleman Game Jam. **El juego está completo**: 10 niveles, 10 jefes, historia y tres finales.
+Entrega en 3 días o menos desde el 2026-12-21. Publicar: **todavía no**; pedir permiso.
 
 Leer antes: `odd/tasks/bastion-cero-pilot.md` (especificación `S#`, tareas `T#`, pedidos textuales `L#`). Consignas de la jam: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
 
 Rama `feat/pilot`, sin remoto. `main` todavía no tiene commits.
 
-## Historia
-
-Definida con el usuario: S24 (L49 y L50). Un ente consumió al Rey Máquina y somete a la humanidad a través de él.
-El ente es desconocido y el final queda abierto, para poder continuar la historia (L51).
-
-## Estado
-
-| Qué | Estado |
-|---|---|
-| Nivel 1, némesis, crecimiento, dificultad, sonido, ranking | Hecho |
-| Pasar de un nivel a otro y continuar desde donde se cayó (T13) | Hecho; falta sumar niveles a la lista |
-| Personajes redibujados con `gpt-6.3-astra` (T21) | Hecho |
-| Nitidez: 1920x1080 y arte al doble de detalle (T23) | Hecho |
-| Ajustes: volúmenes, pantalla completa, temblor (T24) | Hecho |
-| Guardián de Sunrev solo tras vencerlo, con 20 s de espera (T25) | Hecho; se podrá usar cuando exista el nivel 2 |
-| Nivel 1 más largo: 15 pantallas | Hecho |
-| Diseños y animaciones de 4 enemigos y 9 jefes (T14) | Dibujados y aprobados; **no están en el juego** |
-| Historia (T27) | Definida; falta contarla en el juego |
-| Fondo y jefe propios por nivel (T26) | Pendiente |
-| Enemigos y mecánicas nuevas, niveles 2 a 10, jefes (T15 a T18) | Pendiente |
-| Campaña completa y README de entrega (T19, T20) | Pendiente |
-
 ## Siguiente paso
 
-Orden recomendado; siempre queda una versión que se puede terminar.
+1. **Que el usuario lo juegue entero.** Ninguna prueba mide si la dificultad es justa: los recorridos automáticos van con el personaje invulnerable y los jefes caen por daño directo. Tampoco escuchó nadie las canciones nuevas (`depths`, `iron`, `king`).
+2. Ajustar lo que diga. Los números de cada jefe están en `src/core/bosses/specs.ts` y `attacks.ts`; los de los enemigos, en `src/core/enemies.ts`; los mapas, uno por archivo en `src/core/`.
+3. **Con su permiso, publicar:** repositorio de GitHub y sitio estático (`pnpm build` genera `dist/`). En una subcarpeta, como GitHub Pages, hay que configurar `base` en Vite y comprobar las rutas de `public/`. Después, poner el enlace en `README.md`.
+4. Puntos extra más baratos: joystick y código Konami. No están hechos.
 
-1. **Temas de nivel.** `Backdrop`, `Level` y `tools/build-level.ts` usan un solo fondo y un solo suelo. Pasarlos a un tema por nivel en `Stage` (`src/core/stages.ts`).
-2. **Jefe genérico.** Tomar como base la némesis (`src/core/nemesis.ts`, `src/systems/Nemesis.ts`): una tabla por jefe con salud, tamaño, fases y ataques. No tocar el Guardián: Sunrev usa sus poses. `Battle` elige el jefe según el nivel.
-3. **Enemigos nuevos**, uno por nivel: Vigía (2), Gárgola (4), Jinete (5), Engendro (8). Archivos: `core/enemies.ts`, `enemyPoses.ts`, `score.ts`, `abilities.ts` (técnica que copia Sunrev), `systems/Abilities.ts`, `Battle.ts` (símbolo), `level.ts` y `tools/build-sprites.ts`.
-4. **Nivel 2, Arrabal en ruinas**, con La Campanera. Después, de a uno.
-5. **Mecánicas.** Hielo, cintas y poca gravedad tocan `PlayScene.move()`. Las plataformas móviles son lo más arriesgado.
+## Historia
 
-Cada hoja de jefe tiene 5 cuadros, mirando a la izquierda:
+Definida con el usuario: S24 (L49 a L51). Un ente consumió al Rey Máquina y somete a la humanidad a través de él.
+El ente es desconocido y el final queda abierto: ningún texto lo explica. Los textos están en `src/core/story.ts`.
 
-- `fight`: quieto, aviso, golpe, especial, agotado.
-- `move`: quieto, tres de paso, derrotado.
-- Enemigos: están descritos en `assets-src/campaign.sh`.
+## Decisiones del agente que el usuario puede querer cambiar
 
-## Preguntas abiertas para el usuario
-
-- En ajustes, ¿quiere cambiar las teclas?
-- ¿La dificultad es fácil, justa o difícil? ¿Le gustan la música y los volúmenes?
-
-## Revisión de Gentle AI
-
-Está activada y marca como pendiente el rango `4250698..HEAD`, por los scripts nuevos de `assets-src`. No se hizo: necesita el permiso del usuario. El cambio completo puede superar su límite de tamaño; se revisa commit por commit en un `git worktree` temporal.
+- La némesis aparece solo en el nivel 1 (S27).
+- Patrones de los jefes (S26, S29), niveles (S30) y cómo se muestra la historia (S28).
+- El león y la cabra de la Quimera son el mismo dibujo teñido; dos animales distintos piden arte nuevo.
+- Las mitades del Engendro no dan puntos: los 300 del grande cubren los tres.
+- El Rey Máquina recibe el doble cuando queda agotado, también en la tercera fase.
 
 ## Comandos
 
 ```bash
 pnpm dev --port 5199   # http://localhost:5199 ; ?level=test abre el nivel de pruebas
-pnpm test              # reglas, 159 pruebas
+pnpm test              # reglas, unos 30 s: prueba que cada ataque de jefe se puede esquivar
 pnpm build
 export CHROMIUM_PATH=$(ls -d ~/.cache/ms-playwright/chromium-1243/chrome-linux*/chrome)
-pnpm smoke:campaign /tmp/salida   # paso de nivel y continuar; la carpeta debe existir
-pnpm smoke:settings /tmp/salida
-pnpm smoke:castle /tmp/salida     # nivel 1 completo
-pnpm smoke:screens /tmp/salida
-pnpm smoke:growth /tmp/salida
-pnpm smoke:nemesis /tmp/salida
-pnpm smoke /tmp/salida            # la más larga, unos 3 minutos
+pnpm smoke:full /tmp/salida magda   # campaña completa, 1 minuto; la carpeta debe existir
+pnpm smoke:levels /tmp/salida       # recorre los niveles 3, 6, 7 y 9 con teclas reales
+pnpm smoke:levels-b /tmp/salida armory   # también joust, crypt y throne
+pnpm smoke:size /tmp/salida         # a tamaño real, 1920x1080
 ```
+
+Las demás están en `package.json`: `smoke`, `castle`, `suburb`, `campaign`, `story`, `screens`, `settings`, `growth`, `nemesis`, `bosses`, `enemies` y `mechanics`.
 
 ## Lo que conviene saber
 
 - `src/core`: reglas puras con pruebas. `src/systems`: las conecta a Phaser. `src/scenes/PlayScene.ts`: une todo.
 - "Nivel" del personaje es su crecimiento (`level`). Los niveles de la campaña se llaman `stage` en el código.
+- **Sumar un nivel:** un mapa en `src/core/` y una entrada en `STAGES`. `level.test.ts` lo revisa solo. Los símbolos y los límites de cada mecánica están explicados al principio de `src/core/level.ts`.
+- **Sumar un jefe:** una fila en `BOSSES` y, si hace falta, un ataque en `ATTACKS`; su altura, en `tools/build-sprites.ts`.
+- **Sumar un enemigo:** agregarlo a `ENEMY_KINDS`; `tsc` marca las tablas que faltan. Su conducta va en `step`.
 - Toda escena hereda de `GameScene`. Las posiciones van en 640x360; `ZOOM` agranda el lienzo. Toda imagen nueva lleva `.setScale(ART_SCALE)`.
-- El suelo tiene dos capas: una detallada que se ve y otra invisible que choca.
-- Una emboscada a menos de 6 casilleros de una sala de duelo se cancela.
+- Lo que se mueve sigue el `delta` del juego, nunca los relojes de Phaser: así respeta la pausa y el tiempo lento de Sibila.
 - Lo guardado en el navegador lleva el prefijo `bastion-cero.`. Lo mal formado se descarta.
 
 ## Arte
 
-1. `assets-src/*.sh` pide las hojas a Codex con `gpt-6.3-astra` y conserva las que ya existen. Para redibujar una, borrarla y correr su script.
-2. `pnpm sprites:build`, `pnpm level:build` y `pnpm effects:build` limpian el fondo magenta y generan `public/`.
+1. `assets-src/*.sh` pide las hojas a Codex con `gpt-6.3-astra` y conserva las que ya existen. Para redibujar una, borrarla y correr su script. Usa tokens de la cuenta del usuario.
+2. `pnpm sprites:build`, `pnpm level:build` y `pnpm effects:build` generan `public/`.
 3. El cuadro 1 de cada hoja es siempre la pose de pie: fija la escala.
 4. El usuario quiere ver los diseños nuevos antes de animarlos.
 
 ## Trampas conocidas
 
-- **Pruebas de navegador:** corren con el lienzo chico (`VITE_ZOOM=1`), porque sin placa de video el grande va a unos 10 cuadros por segundo. Si editás `src` mientras corren, se alteran: usar una copia de la carpeta.
+- **Memoria de WSL (L56):** correr las pruebas de navegador de a una. Con dos a la vez, además, los saltos automáticos llegan tarde y fallan.
+- **Pruebas de navegador:** corren con el lienzo chico (`VITE_ZOOM=1`), salvo `smoke:size`. Si editás `src` mientras corren, se alteran: usar un `git worktree` con su propio `pnpm install --offline`.
 - **Tiempos fijos:** si la máquina va lenta, fallan. Esperar el estado, no los milisegundos.
-- **Sonido en WSL:** el servidor de audio se traba tras unos 40 s y congela el reloj. `smoke-nemesis` lo evita con `PULSE_SERVER`.
+- **Sonido en WSL:** el servidor de audio se traba y congela el reloj. Se evita con `PULSE_SERVER`, como en `smoke-nemesis`.
 - **`pgrep -f` en un script** se encuentra a sí mismo y espera para siempre.
 - `/mnt/c/...` y `~/.cache/ms-playwright` quedan fuera del repo: solo existen en esta máquina.
+
+## Revisión de Gentle AI
+
+Aprobada hasta ba70b92. El rango posterior no se revisó: es muy grande para una sola revisión y necesita el permiso del usuario.
 
 ## Detalles menores pendientes
 
@@ -104,3 +79,4 @@ pnpm smoke /tmp/salida            # la más larga, unos 3 minutos
 - `assets-src/nemesis.sh`: guardar cada proceso con `$!`; uno que falla muy rápido podría no contarse.
 - `tools/smoke-nemesis.ts`: las pruebas de sala cerrada no exigen que el jugador se haya movido.
 - Falta una prueba de que Sibila dispare justo a los enemigos marcados cuando hay más de tres.
+- `tools/smoke-settings.ts`: la comprobación del temblor depende de la velocidad de la máquina.

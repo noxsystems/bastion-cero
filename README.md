@@ -66,7 +66,7 @@ Los diseños de los personajes, los enemigos y los jefes, y la historia, se deci
 
 ## Tiempo de desarrollo
 
-TIEMPO
+Unas 7 horas y media, entre el 21 y el 22 de diciembre de 2026, con agentes de IA trabajando en paralelo.
 
 ## Desarrollo
 
