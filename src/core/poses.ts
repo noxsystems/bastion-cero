@@ -5,7 +5,7 @@ export type Sheet = "walk" | "run" | "jump" | "moves" | "attack" | "death";
 
 /** Frames in each hero sheet. Frame 0 is always the standing pose. */
 export const SHEETS: Record<Hero, Record<Sheet, number>> = {
-  sunrev: { walk: 7, run: 7, jump: 8, moves: 6, attack: 7, death: 5 },
+  sunrev: { walk: 7, run: 7, jump: 8, moves: 5, attack: 7, death: 5 },
   magda: { walk: 7, run: 7, jump: 8, moves: 5, attack: 6, death: 5 },
   sibila: { walk: 7, run: 7, jump: 8, moves: 5, attack: 6, death: 5 },
 };
@@ -44,7 +44,7 @@ interface Frames {
 }
 
 const GUN: Frames = { crouch: 2, hurt: 4, forward: [1, 2], forwardMs: 60, upward: 3, up: 4, downward: 5 };
-const SWORD: Frames = { crouch: 4, hurt: 5, forward: [1, 2, 3], forwardMs: 65, upward: 4, up: 5, downward: 6 };
+const SWORD: Frames = { crouch: 2, hurt: 4, forward: [1, 2, 3], forwardMs: 65, upward: 4, up: 5, downward: 6 };
 
 const HURT_MS = 260;
 const SHOT_MS = 220;

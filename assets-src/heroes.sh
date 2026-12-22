@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # Generates the missing hero sheets, four at a time. Existing files are kept:
-# delete a sheet and run this again to redraw it.
+# delete a sheet and run this again to redraw it, or set HEROES_OUT to draw a
+# whole new set in another folder and compare before replacing.
 cd "$(dirname "$0")/.."
+export HEROES_OUT=${HEROES_OUT:-assets-src}
+mkdir -p "$HEROES_OUT"/{sunrev,magda,sibila}
 
 declare -A LOOK=(
   [sunrev]="Sunrev, a young man: same black hood and cloak, round eclipse mask with golden ring, exactly one straight longsword held in one hand; when moving it always trails low behind him."
   [magda]="Magda Trueno, a slim athletic woman in her early twenties: same long silver braid, white medic coat with green cross, backpack with glowing green vials, heavy machine gun with ammo belt held with both hands."
-  [sibila]="Sibila, a slim athletic woman in her early twenties: same dark indigo hood and cape, glowing sky-blue mechanical eye, empty hands. Do NOT draw the drone in this sheet."
+  [sibila]="Sibila, a slim athletic woman in her early twenties: same dark indigo hood and cape, glowing sky-blue round mechanical eye without any beam, ray or light line coming out of it, empty hands. Do NOT draw the drone in this sheet."
 )
 declare -A ATTACK=(
+  [sunrev]="Exactly 7 cells: 1 idle; 2 wind-up with the sword pulled back over the shoulder; 3 lunge with the sword stretched straight forward; 4 follow-through with the sword low in front; 5 sword stretched diagonally up and forward; 6 sword raised straight up overhead; 7 low lunge with the sword stretched diagonally down and forward."
   [magda]="Exactly 6 cells: 1 idle; 2 firing the machine gun straight forward; 3 the same shot with recoil pushing her back; 4 aiming the gun diagonally up and forward; 5 aiming the gun straight up overhead; 6 aiming the gun diagonally down and forward."
   [sibila]="Exactly 6 cells: 1 idle; 2 arm extended pointing straight forward, commanding her drone; 3 the same command with open palm and body leaning forward; 4 arm pointing diagonally up and forward; 5 arm pointing straight up; 6 arm pointing diagonally down and forward."
 )
@@ -27,23 +31,22 @@ prompt() {
 }
 
 draw() {
-  local hero=$1 sheet=$2 output=assets-src/$1/$2.png
+  local hero=$1 sheet=$2 output=$HEROES_OUT/$1/$2.png
   [ -e "$output" ] && return
   assets-src/generate.sh "assets-src/$hero/ref.png" "$output" "$(prompt "$hero" "$sheet")" || echo "FAILED $output"
 }
 
 drone() {
-  [ -e assets-src/sibila/drone.png ] && return
-  assets-src/generate.sh assets-src/sibila/ref.png assets-src/sibila/drone.png "Create a sprite sheet of ONLY the small spherical drone floating next to the woman, without the woman. Same design, colors and pixel density, facing right. One horizontal row of exactly 4 equal-width cells with wide empty margins, same size and height in every cell: 1 hovering; 2 hovering with the antenna and legs slightly moved; 3 eye charging, brighter; 4 firing pose with the eye wide open. Flat solid #FF00FF background, no magenta or pink in the drone, no beam, no text, no grid lines, no shadows." || echo "FAILED drone"
+  [ -e "$HEROES_OUT/sibila/drone.png" ] && return
+  assets-src/generate.sh assets-src/sibila/ref.png "$HEROES_OUT/sibila/drone.png" "Create a sprite sheet of ONLY the small spherical drone floating next to the woman, without the woman. Same design, colors and pixel density, facing right. One horizontal row of exactly 4 equal-width cells with wide empty margins, same size and height in every cell: 1 hovering; 2 hovering with the antenna and legs slightly moved; 3 eye charging, brighter; 4 firing pose with the eye wide open. Flat solid #FF00FF background, no magenta or pink in the drone, no beam, no text, no grid lines, no shadows." || echo "FAILED drone"
 }
 
-export -f draw drone prompt
-jobs=("sunrev walk" "sunrev jump" "sunrev run")
-for sheet in walk run jump moves attack death; do jobs+=("magda $sheet" "sibila $sheet"); done
+jobs=()
+for sheet in walk run jump moves attack death; do jobs+=("sunrev $sheet" "magda $sheet" "sibila $sheet"); done
 drone &
 for job in "${jobs[@]}"; do
   while [ "$(jobs -rp | wc -l)" -ge 4 ]; do wait -n; done
   draw $job &
 done
 wait
-ls assets-src/{sunrev,magda,sibila}
+ls "$HEROES_OUT"/{sunrev,magda,sibila}

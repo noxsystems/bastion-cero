@@ -1,93 +1,93 @@
 {
   "sunrev-walk": {
-    "frameWidth": 51,
-    "frameHeight": 65,
-    "anchorX": 22
-  },
-  "sunrev-run": {
     "frameWidth": 53,
     "frameHeight": 64,
-    "anchorX": 28
+    "anchorX": 23
+  },
+  "sunrev-run": {
+    "frameWidth": 73,
+    "frameHeight": 64,
+    "anchorX": 41
   },
   "sunrev-jump": {
-    "frameWidth": 55,
-    "frameHeight": 69,
-    "anchorX": 27
+    "frameWidth": 69,
+    "frameHeight": 67,
+    "anchorX": 35
   },
   "sunrev-moves": {
-    "frameWidth": 59,
-    "frameHeight": 66,
+    "frameWidth": 65,
+    "frameHeight": 65,
     "anchorX": 32
   },
   "sunrev-attack": {
-    "frameWidth": 71,
-    "frameHeight": 95,
-    "anchorX": 36
+    "frameWidth": 85,
+    "frameHeight": 96,
+    "anchorX": 42
   },
   "sunrev-death": {
-    "frameWidth": 55,
+    "frameWidth": 73,
     "frameHeight": 64,
-    "anchorX": 27
+    "anchorX": 36
   },
   "magda-walk": {
-    "frameWidth": 56,
-    "frameHeight": 65,
-    "anchorX": 25
-  },
-  "magda-run": {
-    "frameWidth": 59,
-    "frameHeight": 64,
+    "frameWidth": 57,
+    "frameHeight": 66,
     "anchorX": 29
   },
+  "magda-run": {
+    "frameWidth": 70,
+    "frameHeight": 64,
+    "anchorX": 35
+  },
   "magda-jump": {
-    "frameWidth": 54,
-    "frameHeight": 70,
-    "anchorX": 24
+    "frameWidth": 58,
+    "frameHeight": 75,
+    "anchorX": 28
   },
   "magda-moves": {
-    "frameWidth": 63,
-    "frameHeight": 65,
-    "anchorX": 30
+    "frameWidth": 66,
+    "frameHeight": 66,
+    "anchorX": 33
   },
   "magda-attack": {
-    "frameWidth": 60,
-    "frameHeight": 85,
-    "anchorX": 26
+    "frameWidth": 66,
+    "frameHeight": 97,
+    "anchorX": 33
   },
   "magda-death": {
-    "frameWidth": 80,
+    "frameWidth": 84,
     "frameHeight": 64,
-    "anchorX": 45
+    "anchorX": 42
   },
   "sibila-walk": {
-    "frameWidth": 40,
-    "frameHeight": 64,
-    "anchorX": 19
+    "frameWidth": 46,
+    "frameHeight": 65,
+    "anchorX": 22
   },
   "sibila-run": {
-    "frameWidth": 44,
+    "frameWidth": 56,
     "frameHeight": 64,
-    "anchorX": 25
+    "anchorX": 28
   },
   "sibila-jump": {
-    "frameWidth": 44,
-    "frameHeight": 81,
-    "anchorX": 28
+    "frameWidth": 45,
+    "frameHeight": 75,
+    "anchorX": 22
   },
   "sibila-moves": {
-    "frameWidth": 49,
-    "frameHeight": 66,
-    "anchorX": 30
+    "frameWidth": 43,
+    "frameHeight": 64,
+    "anchorX": 26
   },
   "sibila-attack": {
-    "frameWidth": 51,
-    "frameHeight": 74,
-    "anchorX": 28
+    "frameWidth": 52,
+    "frameHeight": 76,
+    "anchorX": 26
   },
   "sibila-death": {
-    "frameWidth": 63,
+    "frameWidth": 76,
     "frameHeight": 64,
-    "anchorX": 43
+    "anchorX": 48
   },
   "sibila-drone": {
     "frameWidth": 14,
