@@ -45,7 +45,9 @@ try {
   const play = <T>(code: string) => page.evaluate<T>(`(() => { const s = window.bastion.scene.getScene("play"); return ${code} })()`);
   const wait = (ms: number) => page.waitForTimeout(ms);
   const state = () => play<State>(`({
-    now: s.now, x: s.body.center.x, y: s.body.bottom, grounded: s.body.blocked.down, riding: s.platforms.riding, height: s.body.height,
+    now: s.now, x: s.body.center.x, y: s.body.bottom, grounded: s.body.blocked.down,
+    // After a reset the platform forgets the hero in the next step only, and a busy machine may look before it.
+    riding: s.platforms.riding && s.body.blocked.down, height: s.body.height,
     lives: s.vitals.lives, health: s.vitals.health, platforms: s.platforms.all.map(({ at }) => ({ ...at })),
     blades: s.blades.state.mode, bladeClock: s.blades.clock, belts: s.level.bands.map(({ view }) => view.tilePositionX),
     enemies: s.battle.enemies.map(({ state }) => ({ x: state.x, y: state.y })) })`);
@@ -114,6 +116,37 @@ try {
     "########--------####...----------.......",
     "########........#####################...",
   ).with(11, "########........########################"));
+  // Slow frames of several physics steps, given by hand so each one is seen: landing, riding and turning at both ends.
+  const drift = (deltaMs: number, side: number, tripMs: number) => page.evaluate<{ worst: number; lost: number; ends: number }>(`(() => {
+    const game = window.bastion, s = game.scene.getScene("play"), platform = s.platforms.all[1], { from, to } = platform.rail;
+    game.loop.sleep();
+    // The platform has just begun to wait at its left end, and the hero lands before it leaves.
+    s.platforms.clock = 0;
+    s.body.reset(from.x + ${side}, 260);
+    const seen = { worst: 0, lost: 0, ends: 0 };
+    let offset, last;
+    const look = () => {
+      const x = s.body.center.x - platform.at.x;
+      if (offset === undefined && !s.platforms.riding) return;
+      offset ??= x;
+      seen.worst = Math.max(seen.worst, Math.abs(x - offset), Math.abs(s.body.bottom - platform.at.y));
+      if (!s.platforms.riding) seen.lost++;
+      if (platform.at.x !== last && [from.x, to.x].includes(platform.at.x)) seen.ends++;
+      last = platform.at.x;
+    };
+    s.physics.world.on("worldstep", look);
+    for (let ms = 0; ms < ${tripMs}; ms += ${deltaMs}) game.step(performance.now(), ${deltaMs});
+    s.physics.world.off("worldstep", look);
+    game.loop.wake();
+    return seen;
+  })()`);
+  for (const deltaMs of [16.7, 100, 150, 200])
+    // With one foot on it the trip ends before the right end, where the hero would step on firm floor.
+    for (const [where, side, tripMs, ends] of [["in the middle", 48, 8000, 3], ["with one foot on it", 100, 2500, 1]] as const) {
+      const seen = await drift(deltaMs, side, tripMs);
+      check(`frames of ${deltaMs} ms keep the hero ${where}`, seen.worst < 0.01 && seen.lost === 0 && seen.ends === ends, seen);
+    }
+
   await place(304, 200);
   await until("the platform leaves its end", ({ platforms }) => platforms[1]!.x > 262);
   // It is caught in the air, above the pit.
@@ -180,6 +213,8 @@ try {
   }
   check("the one that goes up and down carries the hero too", apart < 0.01 && highest < 130, { apart, highest });
 
+  // Past the wall there would be nothing to stop the hero.
+  await until("the third platform is before the wall", ({ platforms }) => platforms[2]!.x < 800);
   await play("(s.body.reset(s.platforms.all[2].at.x + 48, 280), 0)");
   await until("the hero lands on the third one", ({ riding }) => riding);
   let inside = false;

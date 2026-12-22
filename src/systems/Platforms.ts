@@ -51,9 +51,12 @@ export class Platforms {
     this.clock += seconds * 1000;
     const { body } = this;
     const [width, height] = [body.width, body.height];
+    // The flags last the whole frame, and a slow one has several steps: `blocked` may be left from `hold`.
+    // Firm floor also stops the fall in this very step.
+    const onFloor = body.blocked.down && body.velocity.y === 0;
     const rider = {
       x: body.x + width / 2, y: body.bottom, fromY: body.prev.y + height, vy: body.velocity.y,
-      width, height, onFloor: body.blocked.down,
+      width, height, onFloor,
     };
     const last = this.ridden;
     this.ridden = undefined;
