@@ -9,24 +9,21 @@ Repositorio: https://github.com/noxsystems/bastion-cero. Cada push a `main` prue
 
 ## Estado
 
-Todo guardado en git; no queda trabajo a medias ni procesos corriendo. Última comprobación, 2026-12-22 a las 02:38: 658 pruebas de reglas y 20 pruebas de navegador (662 comprobaciones) pasan.
+Publicado y completo al 2026-12-22 por la tarde: juego, versión para celular, extras, tráiler y README. No queda trabajo a medias. Última comprobación: 717 pruebas de reglas antes de sumar 4 del grabador, que también pasan; las 26 pruebas de navegador pasaron durante el día y el sitio responde completo.
 
 ## Preguntas abiertas para el usuario
 
-- ¿Qué nivel o jefe se siente demasiado fácil o demasiado difícil? ¿Le gustan las canciones nuevas y los volúmenes?
-- ¿Se hace la revisión de Gentle AI? Ver más abajo.
-- ¿Quiere arte propio para el león y la cabra de la Quimera?
+- ¿El Rey Máquina es muy fácil? Un bot le ganó en menos de 97 s con láser. ¿El comienzo del nivel 3 es muy duro? El mismo bot perdió tres vidas en 20 s. No se tocaron: esperan que juegue una persona.
+- ¿Cómo suenan la música y el tráiler? Nadie los escuchó todavía.
+- ¿Va fluida la versión nueva en su celular? ¿Funciona con un joystick real y con dos personas?
 
 ## Siguiente paso
 
-1. **Que el usuario lo juegue entero.** Ninguna prueba mide si la dificultad es justa: los recorridos automáticos van con el personaje invulnerable y los jefes caen por daño directo. Tampoco escuchó nadie las canciones nuevas (`depths`, `iron`, `king`).
-2. Ajustar lo que diga. Los números de cada jefe están en `src/core/bosses/specs.ts` y `attacks.ts`; los de los enemigos, en `src/core/enemies.ts`; los mapas, uno por archivo en `src/core/`.
-3. Publicado. Falta compartir la entrega de la jam con los datos de `README.md`.
-4. Puntos extra: están todos menos los niveles ocultos.
+1. El usuario juega y **envía la entrega de la jam antes del 24**. No se envió: el texto está en los datos del README.
+2. Ajustar lo que diga. Jefes: `src/core/bosses/specs.ts` y `attacks.ts`; enemigos: `src/core/enemies.ts`; mapas: uno por archivo en `src/core/`.
+3. Menor, en `tools/build-trailer.ts`: detectar si ffmpeg termina antes de tiempo y borrar los archivos temporales.
 
-## Celular
-
-Hecho (S31): mismo juego y mismo enlace, con controles táctiles en `src/systems/Touch.ts`. Prueba: `pnpm smoke:touch /tmp/salida`. Falta probarlo en teléfonos reales.
+La red del usuario no llega a `github.io`; no es un error del sitio. Desde ahí se prueba con `pnpm dev --port 5199`.
 
 ## Extras (S32 a S37)
 
