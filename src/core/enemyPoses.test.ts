@@ -52,3 +52,22 @@ it("ducks a lookout in its window, but never a summoned one", () => {
   expect(poses(false)).toEqual([3, 1, 2]);
   expect(poses(true)).toEqual([0, 1, 2]);
 });
+
+it("shows a gargoyle firing, lowering its head and standing again", () => {
+  const { restMs } = ENEMY_SPECS.gargoyle;
+  const frames = [restMs, restMs - 400, 0].map((timer) => enemyFrame(state("gargoyle", { timer }), 0));
+  expect(frames).toEqual([2, 3, 0]);
+});
+
+it("gallops a rider while it moves and stands it when it stops", () => {
+  const frames = (change: Partial<EnemyState>) => new Set([0, 110, 220, 330].map((now) => enemyFrame(state("rider", change), now)));
+  expect(frames({ mode: "attack", moved: 4 })).toEqual(new Set([1, 2]));
+  expect(frames({ mode: "idle", moved: 2 })).toEqual(new Set([1, 2]));
+  expect(frames({ mode: "recover", moved: 0 })).toEqual(new Set([0]));
+});
+
+it("steps a spawn from one foot to the other and raises its arm as a warning", () => {
+  expect(new Set([0, 300, 600].map((now) => enemyFrame(state("spawn", { moved: 1 }), now)))).toEqual(new Set([1, 2]));
+  expect(enemyFrame(state("spawn", { mode: "windup" }), 0)).toBe(3);
+  expect(enemyFrame(state("spawn"), 0)).toBe(0);
+});

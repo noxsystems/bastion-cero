@@ -22,6 +22,9 @@ const TECHNIQUES: Record<EnemyKind, string> = {
   raven: "PLUMAS",
   bomber: "BOMBA",
   lookout: "HACHA",
+  gargoyle: "CAÑÓN",
+  rider: "GALOPE",
+  spawn: "ZARPAZO",
 };
 
 export interface Caster {

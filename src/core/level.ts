@@ -8,7 +8,8 @@ export const TILE = 32;
  * `G` left edge of the boss room, one screen wide. `N` the same for the nemesis.
  * Ambushes, set off by walking past: `e` squire from behind, `a` raven from
  * behind, `d` squire dropping from above.
- * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber, `W` lookout in its window.
+ * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber, `W` lookout in its window,
+ * `Y` gargoyle, `H` rider, `Q` spawn.
  *
  * Mechanics, for level builders. A jump rises 2 tiles and crosses 3 (`motion.ts`).
  * - `~` ice, in place of a floor `#`. Heroes need up to 3.5 tiles to stop (6.5

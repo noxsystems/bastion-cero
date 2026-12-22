@@ -192,3 +192,57 @@ describe("lookout", () => {
     for (const kind of ["squire", "crossbow", "raven", "bomber"] as const) expect(hides(at(kind, 300))).toBe(false);
   });
 });
+
+describe("gargoyle", () => {
+  const near = { x: 120, y: 290 };
+
+  it("never moves nor leaves, whatever the player does", () => {
+    for (const target of [near, { x: 310, y: 290 }, { x: 600, y: 100 }, undefined]) {
+      const { trail } = simulate(at("gargoyle", 300), target, 12_000);
+      expect(new Set(trail.map(({ x, y }) => `${x},${y}`))).toEqual(new Set(["300,320"]));
+    }
+  });
+
+  it("turns to face the player, also while it rests", () => {
+    const resting = { ...at("gargoyle", 300), timer: 60_000 };
+    expect(simulate(resting, { x: 500, y: 290 }, 32).state.facing).toBe(1);
+    expect(simulate(resting, { x: 100, y: 290 }, 32).state.facing).toBe(-1);
+  });
+
+  it("charges and then shoots where the player was, from the mouth of the cannon", () => {
+    const warned = simulate(at("gargoyle", 300), near, 16).state;
+    expect(warned.mode).toBe("windup");
+    expect(simulate(warned, { x: 100, y: 0 }, ENEMY_SPECS.gargoyle.windupMs - 32).attacks).toHaveLength(0);
+    const { attacks } = simulate(warned, { x: 500, y: 0 }, ENEMY_SPECS.gargoyle.windupMs + 32);
+    expect(attacks).toHaveLength(1);
+    const orb = attacks[0]!;
+    expect(orb).toMatchObject({ look: "orb", gravity: 0 });
+    expect(orb.x).toBeLessThan(300);
+    const flight = (near.x - orb.x) / orb.vx;
+    expect(flight).toBeGreaterThan(0);
+    expect(orb.y + orb.vy * flight).toBeCloseTo(near.y, 0);
+  });
+
+  it("is tougher than the crossbow and slower to fire", () => {
+    const { gargoyle, crossbow } = ENEMY_SPECS;
+    expect(gargoyle.health).toBeGreaterThan(crossbow.health);
+    expect(gargoyle.windupMs).toBeGreaterThan(crossbow.windupMs);
+    expect(gargoyle.windupMs + gargoyle.restMs).toBeGreaterThan(crossbow.windupMs + crossbow.restMs);
+  });
+});
+
+it("remembers where the player was, although the game passes the player itself, who keeps moving", () => {
+  for (const kind of ["gargoyle", "rider", "spawn"] as const) {
+    const player = { x: 250, y: 290 };
+    const warned = step(at(kind, 300), player, world, 16).state;
+    expect(warned.mode, kind).toBe("windup");
+    player.x = 900;
+    expect(warned.aim, kind).toEqual({ x: 250, y: 290 });
+  }
+});
+
+it("warns for 400 ms or more even at the fastest pace, with every campaign enemy", () => {
+  const fastest = Math.max(...DIFFICULTIES.map(({ pace }) => pace));
+  for (const kind of ["lookout", "gargoyle", "rider", "spawn"] as const)
+    expect(ENEMY_SPECS[kind].windupMs / fastest, kind).toBeGreaterThanOrEqual(400);
+});

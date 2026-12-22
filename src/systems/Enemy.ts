@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { ART_DETAIL, ART_SCALE } from "../core/art.ts";
 import {
-  centre, ENEMY_SPECS, hides, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World,
+  centre, HALF_SCALE, hides, spawnEnemy, specOf, step, type Attack, type EnemyKind, type EnemyState, type World,
 } from "../core/enemies.ts";
 import { DEFEATED_FRAME, enemyPose } from "../core/enemyPoses.ts";
 import { followPlayer, wantsToFight, type Leader } from "../core/shadow.ts";
@@ -35,18 +35,18 @@ export class Enemy implements Target {
   private clock = 0;
   private flashMs = 0;
 
-  constructor(scene: Phaser.Scene, kind: EnemyKind, feet: Point, shadow = false, toughness = 1) {
-    const spec = ENEMY_SPECS[kind];
+  constructor(scene: Phaser.Scene, kind: EnemyKind, feet: Point, shadow = false, toughness = 1, state = spawnEnemy(kind, feet, shadow)) {
+    const spec = specOf(state);
     this.kind = kind;
     this.width = spec.width;
     this.height = spec.height;
     this.health = spec.health;
-    this.state = spawnEnemy(kind, feet, shadow);
+    this.state = state;
     this.scene = scene;
     this.shadow = shadow;
     this.toughness = toughness;
     if (this.state.window) this.window = scene.add.image(feet.x, feet.y, "window").setOrigin(0.5, 1).setScale(ART_SCALE);
-    this.view = scene.add.sprite(0, 0, `enemy-${kind}`).setScale(ART_SCALE);
+    this.view = scene.add.sprite(0, 0, `enemy-${kind}`).setScale(ART_SCALE * (state.half ? HALF_SCALE : 1));
     this.draw();
   }
 
@@ -62,7 +62,7 @@ export class Enemy implements Target {
     return this.health > 0;
   }
 
-  /** Behind its window, where nothing reaches it. */
+  /** Behind its window or just split, where nothing reaches it. */
   get hidden(): boolean {
     return this.alive && hides(this.state);
   }

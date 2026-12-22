@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ENEMY_KINDS, spawnEnemy, type EnemyState } from "./enemies.ts";
+import { ENEMY_KINDS, spawnEnemy, step, type EnemyState } from "./enemies.ts";
 import { followPlayer, wantsToFight, type Leader } from "./shadow.ts";
 
 function follow(start: EnemyState, leader: (ms: number) => Leader, ms: number): EnemyState[] {
@@ -47,5 +47,35 @@ describe("shadow", () => {
     expect(wantsToFight(ready, { x: 1200, y: 290 })).toBe(false);
     expect(wantsToFight(ready, undefined)).toBe(false);
     expect(wantsToFight({ ...ready, mode: "windup", timer: 200 }, undefined)).toBe(true);
+  });
+
+  it("floats a gargoyle beside the player, off the ground", () => {
+    const gargoyle = follow(spawnEnemy("gargoyle", { x: 500, y: 320 }, true), () => ({ x: 500, y: 320, facing: 1 }), 2000).at(-1)!;
+    expect(gargoyle.y).toBeLessThan(300);
+    expect(gargoyle.y).toBeGreaterThan(250);
+    expect(Math.abs(gargoyle.x - 500)).toBeLessThan(70);
+  });
+
+  it("sends a rider only at nearby enemies, and it returns after a short run", () => {
+    const rider = spawnEnemy("rider", { x: 500, y: 320 }, true);
+    expect(wantsToFight(rider, { x: 790, y: 290 })).toBe(false);
+    expect(wantsToFight(spawnEnemy("rider", { x: 500, y: 320 }), { x: 790, y: 290 })).toBe(true);
+    const near = { x: 620, y: 290 };
+    expect(wantsToFight(rider, near)).toBe(true);
+    // Shadows run over gaps too: there is no floor here.
+    const nowhere = { solid: () => false, supports: () => false };
+    let state = rider;
+    let farthest = 0;
+    let ms = 0;
+    do {
+      state = step(state, near, nowhere, 16).state;
+      farthest = Math.max(farthest, state.x - 500);
+      ms += 16;
+    } while (state.mode !== "idle" && ms < 5000);
+    expect(farthest).toBeGreaterThan(120);
+    expect(farthest).toBeLessThan(220);
+    expect(ms).toBeLessThan(2000);
+    // Rested first, so it goes back to the player before charging again.
+    expect(wantsToFight(state, near)).toBe(false);
   });
 });

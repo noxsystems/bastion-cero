@@ -2,7 +2,8 @@ import Phaser from "phaser";
 import { ARENA_WIDTH } from "../core/boss.ts";
 import { burn } from "../core/abilities.ts";
 import type { Difficulty } from "../core/difficulty.ts";
-import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
+import { ENEMY_KINDS, rewards, type EnemyKind } from "../core/enemies.ts";
+import { split } from "../core/enemies/spawn.ts";
 import type { Leader } from "../core/shadow.ts";
 import type { Stage } from "../core/stages.ts";
 import type { Point } from "../core/vitals.ts";
@@ -21,7 +22,7 @@ import { touches, type Target } from "./Projectiles.ts";
 import { StageBoss } from "./StageBoss.ts";
 import { label } from "./ui.ts";
 
-const SYMBOLS: Record<EnemyKind, string> = { squire: "E", crossbow: "B", raven: "A", bomber: "M", lookout: "W" };
+const SYMBOLS: Record<EnemyKind, string> = { squire: "E", crossbow: "B", raven: "A", bomber: "M", lookout: "W", gargoyle: "Y", rider: "H", spawn: "Q" };
 const WAKE_MARGIN = 64;
 const SHADOW_CONTACT = { damage: 4, everyMs: 500 };
 
@@ -31,6 +32,8 @@ const FIRE = { damage: 2, everyMs: 450, color: 0x7dff9a };
 interface Fire {
   readonly area: Phaser.Geom.Circle;
   readonly view: Phaser.GameObjects.Arc;
+  /** Halves of a spawn that fell in it: the grenade that split it does not burn them too. */
+  readonly spared: Set<Target>;
   leftMs: number;
   tickMs: number;
 }
@@ -134,7 +137,18 @@ export class Battle {
       if (enemy.alive || this.defeated.has(enemy)) continue;
       this.defeated.add(enemy);
       audio.play("defeat");
-      this.onDefeat(enemy.kind, { x: enemy.x, y: enemy.y });
+      if (rewards(enemy.state)) this.onDefeat(enemy.kind, { x: enemy.x, y: enemy.y });
+      this.divide(enemy);
+    }
+  }
+
+  /** A spawn leaves two halves, whatever beat it. */
+  private divide(enemy: Enemy): void {
+    for (const state of split(enemy.state, this.level)) {
+      const half = new Enemy(this.scene, enemy.kind, state, false, this.difficulty.health, state);
+      this.enemies.push(half);
+      this.targets.push(half);
+      for (const fire of this.fires) fire.spared.add(half);
     }
   }
 
@@ -183,12 +197,12 @@ export class Battle {
     const area = new Phaser.Geom.Circle(x, y, radius);
     const view = this.scene.add.circle(x, y, radius, FIRE.color, 0.1).setStrokeStyle(2, FIRE.color, 0.6).setScale(0.2);
     this.scene.tweens.add({ targets: view, scale: 1, duration: 180, ease: "Cubic.easeOut" });
-    this.fires.push({ area, view, leftMs: ms, tickMs: FIRE.everyMs });
+    this.fires.push({ area, view, spared: new Set(), leftMs: ms, tickMs: FIRE.everyMs });
     return this.strike(area, damage);
   }
 
-  private strike(area: Phaser.Geom.Circle, damage: number): Point[] {
-    const struck = this.everyTarget.filter((target) => target.alive && area.contains(target.x, target.y));
+  private strike(area: Phaser.Geom.Circle, damage: number, spared?: Set<Target>): Point[] {
+    const struck = this.everyTarget.filter((target) => target.alive && !spared?.has(target) && area.contains(target.x, target.y));
     const places = struck.map((target) => ({ x: target.x, y: target.y }));
     for (const target of struck) target.damage(damage);
     this.hostile.clearInside(area);
@@ -203,7 +217,7 @@ export class Battle {
       fire.leftMs = leftMs;
       fire.tickMs = tickMs;
       this.hostile.clearInside(fire.area);
-      if (ticks > 0) this.strike(fire.area, FIRE.damage * ticks);
+      if (ticks > 0) this.strike(fire.area, FIRE.damage * ticks, fire.spared);
       fire.view.setAlpha(Math.min(1, fire.leftMs / 400));
       if (fire.leftMs > 0) continue;
       fire.view.destroy();

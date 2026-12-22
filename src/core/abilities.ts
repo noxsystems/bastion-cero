@@ -1,5 +1,6 @@
 import type { Facing } from "./aim.ts";
-import { axe, bolt, bomb, type Attack, type EnemyKind, type World } from "./enemies.ts";
+import { axe, bolt, bomb, CANNON, orb, type Attack, type EnemyKind, type World } from "./enemies.ts";
+import { swipe } from "./enemies/spawn.ts";
 import type { Point } from "./vitals.ts";
 import type { Hero } from "./weapons.ts";
 
@@ -61,6 +62,15 @@ export function technique(kind: EnemyKind, feet: Point, facing: Facing): Attack[
       return [bomb({ x: feet.x, y: feet.y - 48 }, ahead(150, -20))];
     case "lookout":
       return [axe({ x: feet.x, y: feet.y - 48 }, ahead(190, -20))];
+    case "gargoyle":
+      return [orb(ahead(CANNON.x, -CANNON.y), ahead(150, -CANNON.y))];
+    case "rider":
+      return [{
+        look: "ride", x: feet.x, y: feet.y - 40, vx: facing * 480, vy: 0,
+        gravity: 0, damage: 10, range: 420, blastRadius: 0, pierces: true,
+      }];
+    case "spawn":
+      return [swipe(ahead(18, -30), facing, 100, 14)];
   }
 }
 

@@ -13,7 +13,7 @@ describe.each(STAGES.map(({ name, map }) => ({ name, map })))("the map of $name"
   });
 
   it("uses only known symbols", () => {
-    expect(map.join("")).toMatch(/^[.#=^PCTSLFRVDUGNeadEBAMW]+$/);
+    expect(map.join("")).toMatch(/^[.#=^PCTSLFRVDUGNeadEBAMWYHQ]+$/);
   });
 
   it("has one start and one boss room, a screen wide, at the end", () => {
@@ -24,7 +24,7 @@ describe.each(STAGES.map(({ name, map }) => ({ name, map })))("the map of $name"
   it("stands everything but ravens on something", () => {
     map.forEach((row, y) => {
       [...row].forEach((symbol, x) => {
-        if ("PCSLFRVDUEBMW^".includes(symbol)) expect("#=", `${symbol} at ${x},${y}`).toContain(map[y + 1]?.[x] ?? ".");
+        if ("PCSLFRVDUEBMWYHQ^".includes(symbol)) expect("#=", `${symbol} at ${x},${y}`).toContain(map[y + 1]?.[x] ?? ".");
       });
     });
   });

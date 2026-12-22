@@ -15,11 +15,14 @@ interface Flying extends Flight {
 
 const SPINNING: readonly Attack["look"][] = ["bomb", "rock", "flask", "axe"];
 /** Drawn pointing to the right. */
-const POINTING: readonly Attack["look"][] = ["bolt", "feather", "ray", "arrow", "sound", "ember"];
+const POINTING: readonly Attack["look"][] = ["bolt", "feather", "ray", "arrow", "sound", "ember", "orb"];
 /** The mark grows until the attack falls. */
 const MARK = { height: 9, line: 2, from: 0.35, blinkMs: 90, dark: 0x120d18, bright: 0xffc864 };
-/** The shadow charge is a squire in mid-lunge. */
-const CHARGE_FRAME = 6;
+/** The shadow charges are the enemy itself: a squire in mid-lunge, a rider in full gallop. */
+const BODIES: Partial<Record<Attack["look"], { sheet: string; frame: number }>> = {
+  charge: { sheet: "enemy-squire", frame: 6 },
+  ride: { sheet: "enemy-rider", frame: 2 },
+};
 const SHADOW_TINT = 0x6a5666;
 
 /** Attacks thrown by one side: the enemies, or Sunrev's shadows. */
@@ -48,14 +51,15 @@ export class Attacks {
 
   launch(attacks: readonly Attack[]): void {
     for (const attack of attacks) {
+      const body = BODIES[attack.look];
       const view =
-        attack.look === "charge"
-          ? this.scene.add.image(attack.x, attack.y, "enemy-squire", CHARGE_FRAME).setScale(ART_SCALE)
+        body
+          ? this.scene.add.image(attack.x, attack.y, body.sheet, body.frame).setScale(ART_SCALE)
           : this.scene.add.image(attack.x, attack.y, `attack-${attack.look}`).setScale(ART_SCALE);
       if (this.alpha < 1) view.setAlpha(this.alpha).setTint(SHADOW_TINT);
-      // The squire is drawn facing left, everything else facing right.
-      if (attack.look === "charge") view.setFlipX(attack.vx > 0);
-      else if (attack.look === "wave") view.setFlipX(attack.vx < 0);
+      // The bodies are drawn facing left, everything else facing right.
+      if (body) view.setFlipX(attack.vx > 0);
+      else if (attack.look === "wave" || attack.look === "swipe") view.setFlipX(attack.vx < 0);
       const mark = attack.mark && this.scene.add
         .ellipse(attack.x, attack.mark.floor, 2 * ATTACK_RADIUS[attack.look] + 16, MARK.height, MARK.dark, 0.75)
         .setStrokeStyle(MARK.line, MARK.bright);
