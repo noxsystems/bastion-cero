@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { TEST_LEVEL } from "./level.ts";
-import { isLedge, SOLID_TILES, tileIndex } from "./tiles.ts";
+import { isLedge, isSolid, SOLID_TILES, tileIndex } from "./tiles.ts";
 
 const rows = ["..^^", "====", "....", "####", "####", "####"];
 const at = (x: number, y: number) => tileIndex(rows, x, y);
@@ -26,4 +26,18 @@ it("covers every solid cell of the level and nothing else", () => {
       expect(SOLID_TILES.includes(tileIndex(TEST_LEVEL, x, y))).toBe(symbol === "#");
     });
   });
+});
+
+it("draws ice and belts as solid floor, with stone going on under them", () => {
+  const floor = ["~~<>", "####", "####"];
+  const top = [0, 1, 2, 3].map((x) => tileIndex(floor, x, 0));
+  // Four pictures of their own, besides the two of the floor.
+  expect(new Set([...top, 0, 1]).size).toBe(6);
+  for (const index of top) expect(SOLID_TILES).toContain(index);
+  expect(tileIndex(floor, 0, 1)).toBe(tileIndex(["####", "####"], 0, 1));
+  expect(["#", "~", "<", ">", "=", "-", "|", "!", undefined].map(isSolid)).toEqual([true, true, true, true, false, false, false, false, false]);
+});
+
+it("leaves rails and blades out of the floor: they draw themselves", () => {
+  expect(["-", "|", "!"].map((symbol) => tileIndex([symbol], 0, 0))).toEqual([-1, -1, -1]);
 });

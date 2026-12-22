@@ -2,20 +2,26 @@ import type Phaser from "phaser";
 import { ART_DETAIL, ART_SCALE } from "../core/art.ts";
 import type { World } from "../core/enemies.ts";
 import { TILE } from "../core/level.ts";
-import { isLedge, SOLID_TILES, tileIndex } from "../core/tiles.ts";
+import { BELT_SPEED, surfaceUnder, type Surface } from "../core/motion.ts";
+import { isLedge, isSolid, SOLID_TILES, tileIndex } from "../core/tiles.ts";
 import type { Point } from "../core/vitals.ts";
+
+/** Height of the moving band drawn over a belt. */
+const BAND = 12;
 
 /** Builds the tilemap from a text map and answers questions about it. */
 export class Level implements World {
   readonly layer: Phaser.Tilemaps.TilemapLayer;
   readonly width: number;
   readonly height: number;
-  private readonly rows: readonly string[];
+  readonly rows: readonly string[];
+  private readonly bands: { view: Phaser.GameObjects.TileSprite; direction: number }[];
 
   static preload(scene: Phaser.Scene): void {
     if (scene.textures.exists("tiles")) return;
     scene.load.image("tiles", "level/tiles.png");
     scene.load.image("brazier", "level/brazier.png");
+    for (const name of ["belt-left", "belt-right", "blade", "platform"]) scene.load.image(name, `level/${name}.png`);
   }
 
   /** `tint` multiplies the colour of the tiles. */
@@ -40,6 +46,21 @@ export class Level implements World {
       if (isLedge(tile.index)) tile.setCollision(false, false, true, false);
     });
     this.layer = layer;
+    this.bands = rows.flatMap((row, y) =>
+      [...row.matchAll(/<+|>+/g)].map(({ 0: run, index }) => {
+        const right = run.startsWith(">");
+        const view = scene.add
+          .tileSprite(index * TILE, y * TILE, run.length * TILE, BAND, right ? "belt-right" : "belt-left")
+          .setOrigin(0)
+          .setTileScale(ART_SCALE);
+        return { view, direction: right ? 1 : -1 };
+      }),
+    );
+  }
+
+  /** Moves the belts as fast as they drag. */
+  update(deltaMs: number): void {
+    for (const { view, direction } of this.bands) view.tilePositionX -= (direction * BELT_SPEED * deltaMs * ART_DETAIL) / 1000;
   }
 
   /** Feet position of every `symbol` in the map. */
@@ -50,7 +71,7 @@ export class Level implements World {
   }
 
   solid(x: number, y: number): boolean {
-    return this.at(x, y) === "#";
+    return isSolid(this.at(x, y));
   }
 
   supports(x: number, y: number): boolean {
@@ -59,6 +80,11 @@ export class Level implements World {
 
   spikes(x: number, y: number): boolean {
     return this.at(x, y) === "^";
+  }
+
+  /** What someone standing there steps on. */
+  surface(x: number, feet: number, width: number): Surface {
+    return surfaceUnder((atX, atY) => this.at(atX, atY), x, width / 2, feet + 1);
   }
 
   isPlatform(tile: Phaser.Tilemaps.Tile): boolean {
