@@ -10,6 +10,14 @@ export interface Progress {
   readonly defeats: number;
   /** Cards won in this run. */
   readonly gained: number;
+  /** Only with two players. */
+  readonly partner?: Partner;
+}
+
+/** What the second player keeps apart. */
+export interface Partner {
+  readonly lives: number;
+  readonly arsenal: Arsenal;
 }
 
 export interface Run extends Progress {
@@ -24,11 +32,16 @@ export function startRun(stage = 0, lives = newVitals(1, NOWHERE).lives): Run {
 }
 
 /** The run after beating a stage, or nothing when that was the last of `count`. */
-export function nextStage({ stage }: Run, { score, lives, arsenal, defeats, gained }: Progress, count: number): Run | undefined {
-  return stage + 1 < count ? { stage: stage + 1, score, lives, arsenal, defeats, gained } : undefined;
+export function nextStage({ stage }: Run, progress: Progress, count: number): Run | undefined {
+  return stage + 1 < count ? { ...progress, stage: stage + 1 } : undefined;
+}
+
+/** Whoever ran out of lives comes back with one in the next stage. */
+export function rested(lives: number): number {
+  return Math.max(1, lives);
 }
 
 /** Full health at the start of the stage, with the lives left. */
-export function vitalsFor(run: Run, maxHealth: number, start: Point): Vitals {
+export function vitalsFor(run: Pick<Run, "lives">, maxHealth: number, start: Point): Vitals {
   return { ...newVitals(maxHealth, start), lives: run.lives };
 }

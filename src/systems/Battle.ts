@@ -64,13 +64,13 @@ export class Battle {
   private readonly defeated = new Set<Enemy>();
   private readonly scene: Phaser.Scene;
   private readonly level: Level;
-  private readonly player: Target;
+  private readonly players: readonly Target[];
   private readonly onDefeat: (kind: EnemyKind, at: Point) => void;
 
   constructor(
     scene: Phaser.Scene,
     level: Level,
-    player: Target,
+    players: readonly Target[],
     hero: Hero,
     difficulty: Difficulty,
     bossKind: Stage["boss"],
@@ -79,7 +79,7 @@ export class Battle {
     this.difficulty = difficulty;
     this.scene = scene;
     this.level = level;
-    this.player = player;
+    this.players = players;
     this.onDefeat = onDefeat;
     this.enemies = ENEMY_KINDS.flatMap((kind) => level.find(SYMBOLS[kind]).map((feet) => new Enemy(scene, kind, feet, false, difficulty.health)));
     this.dummies = level.find("T").map((feet) => new Dummy(scene, feet));
@@ -92,7 +92,7 @@ export class Battle {
     if (this.boss instanceof StageBoss) this.targets.push(this.boss.twin);
     this.ambushes = Object.keys(AMBUSHES).flatMap((symbol) => level.find(symbol).map(({ x }) => ({ symbol, x })));
     const isWall = (x: number, y: number) => level.solid(x, y);
-    this.hostile = new Attacks(scene, () => [player], isWall);
+    this.hostile = new Attacks(scene, () => players, isWall);
     this.friendly = new Attacks(scene, () => this.everyTarget, isWall, 0.6);
   }
 
@@ -104,6 +104,17 @@ export class Battle {
   /** Everyone who can be hit or aimed at. Shots go past a lookout hidden in its window. */
   get everyTarget(): readonly Target[] {
     return this.targets.filter((target) => !(target instanceof Enemy && target.hidden));
+  }
+
+  /** Whom an enemy goes after: the nearest player who can still fight. */
+  private foeOf(enemy: Point): Target {
+    const distance = (player: Target) => (player.alive ? 0 : 1e6) + Math.abs(player.x - enemy.x);
+    return this.players.reduce((near, player) => (distance(player) < distance(near) ? player : near));
+  }
+
+  /** The player who has gone farther, who sets off the ambushes. */
+  private get ahead(): Target {
+    return this.players.reduce((far, player) => (player.alive && (!far.alive || player.x > far.x) ? player : far));
   }
 
   summon(kind: EnemyKind, feet: Point, ms: number): void {
@@ -124,13 +135,14 @@ export class Battle {
     const view = this.scene.cameras.main.worldView;
     for (const enemy of this.enemies) {
       if (!enemy.alive || enemy.x < view.left - WAKE_MARGIN || enemy.x > view.right + WAKE_MARGIN) continue;
-      this.hostile.launch(enemy.update(this.player, this.level, deltaMs * enemyPace));
-      if (!enemy.hidden && touches(enemy, Math.min(enemy.width, enemy.height) / 2, this.player)) this.player.damage(1);
+      this.hostile.launch(enemy.update(this.foeOf(enemy), this.level, deltaMs * enemyPace));
+      if (enemy.hidden) continue;
+      for (const player of this.players) if (touches(enemy, Math.min(enemy.width, enemy.height) / 2, player)) player.damage(1);
     }
     for (const duel of [this.nemesis, this.boss]) {
       if (!duel?.awake) continue;
-      this.hostile.launch(duel.update(this.player, deltaMs * enemyPace));
-      if (duel.alive && duel.overlaps(this.player)) this.player.damage(1);
+      this.hostile.launch(duel.update(this.foeOf(duel), deltaMs * enemyPace));
+      for (const player of this.players) if (duel.alive && duel.overlaps(player)) player.damage(1);
     }
     this.updateShadows(deltaMs, leader);
     this.updateFires(deltaMs);
@@ -158,7 +170,7 @@ export class Battle {
   private checkAmbushes(): void {
     for (let i = this.ambushes.length - 1; i >= 0; i--) {
       const ambush = this.ambushes[i];
-      if (!ambush || this.player.x < ambush.x) continue;
+      if (!ambush || this.ahead.x < ambush.x) continue;
       this.ambushes.splice(i, 1);
       this.announce(AMBUSHES[ambush.symbol]?.from === "above" ? "above" : "behind");
       this.scene.time.delayedCall(AMBUSH_WARNING_MS, () => this.spring(ambush.symbol));
@@ -179,7 +191,7 @@ export class Battle {
   private spring(symbol: string): void {
     if (this.nemesis?.awake) return;
     const floor = this.level.height - 2 * TILE;
-    const { kind, feet } = ambushEntry(symbol, this.player.x, this.scene.cameras.main.worldView, this.level, floor);
+    const { kind, feet } = ambushEntry(symbol, this.ahead.x, this.scene.cameras.main.worldView, this.level, floor);
     const enemy = new Enemy(this.scene, kind, feet, false, this.difficulty.health);
     this.enemies.push(enemy);
     this.targets.push(enemy);

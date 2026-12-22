@@ -70,7 +70,7 @@ try {
   await page.evaluate(`import("/src/core/stages.ts").then(({ STAGES }) => { STAGES.length = 1; })`);
   await wait(300);
   await shot("title");
-  await tap("ArrowDown", "Enter");
+  await tap("ArrowDown", "ArrowDown", "Enter");
   await at("the title opens the controls", "title* controls");
   await shot("controls");
   await tap("Escape");
@@ -81,7 +81,7 @@ try {
   await tap("Escape");
   await reach("title");
 
-  await tap("ArrowDown", "ArrowDown", "Enter");
+  await tap("ArrowDown", "ArrowDown", "ArrowDown", "Enter");
   await at("play goes to the character select", "select");
   await wait(200);
   await shot("select-sunrev");
@@ -208,7 +208,7 @@ try {
   const table = (JSON.parse(stored) as { name: string; score: number }[]).map(({ name, score }) => `${name} ${score}`).join();
   check("the ranking survives a reload, sorted", table === "JAB 3500,JAB 100", stored);
   await page.evaluate(`localStorage.setItem("bastion-cero.ranking", "{broken")`);
-  await tap("ArrowDown", "ArrowDown", "Enter");
+  await tap("ArrowDown", "ArrowDown", "ArrowDown", "Enter");
   await at("a broken ranking opens as an empty one", "title* ranking");
 } finally {
   await browser.close();

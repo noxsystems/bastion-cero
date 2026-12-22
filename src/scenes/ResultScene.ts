@@ -9,6 +9,7 @@ import { audio } from "../systems/Audio.ts";
 import { hint, TOUCH } from "../systems/device.ts";
 import { lastName, loadRanking, saveRecord } from "../systems/Records.ts";
 import type { PlayScene } from "./PlayScene.ts";
+import type { Seats } from "./SelectScene.ts";
 import type { Story } from "./StoryScene.ts";
 import { heading, INK, label, Menu, onKey, onMenuKey, openOver, tapArea, veil } from "../systems/ui.ts";
 
@@ -23,6 +24,8 @@ export interface RunResult {
   readonly level: number;
   /** Position of the last stage reached, from 0. */
   readonly stage: number;
+  /** Two players. */
+  readonly together: boolean;
 }
 
 /** Buttons mashed in the heat of the fight must not skip this screen. */
@@ -121,7 +124,7 @@ export class ResultScene extends GameScene {
   }
 
   private showMenu(): void {
-    const leave = (next: string, data?: Story) => {
+    const leave = (next: string, data?: Story | Seats) => {
       this.scene.stop("play");
       this.scene.start(next, data);
     };
@@ -135,7 +138,7 @@ export class ResultScene extends GameScene {
       : { text: stage === 0 ? "REINTENTAR" : `CONTINUAR EN EL NIVEL ${stage + 1}`, run: retry };
     const menu = new Menu(this, 320, 200, [
       again,
-      { text: "CAMBIAR PERSONAJE", run: () => leave("select") },
+      { text: "CAMBIAR PERSONAJE", run: () => leave("select", { together: this.result.together }) },
       { text: "RANKING", run: () => openOver(this, "result", "ranking") },
       { text: "INICIO", run: () => leave("title") },
     ]);

@@ -1,11 +1,12 @@
 import { ART_SCALE } from "../core/art.ts";
 import Phaser from "phaser";
+import type { Seats } from "./SelectScene.ts";
 import { CODE_LENGTH, followCode } from "../core/konami.ts";
 import { achieve } from "../systems/achieve.ts";
 import { GameScene } from "../systems/GameScene.ts";
 import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
-import { hint } from "../systems/device.ts";
+import { hint, TOUCH } from "../systems/device.ts";
 import { Hat } from "../systems/Hat.ts";
 import { Level } from "../systems/Level.ts";
 import { heading, INK, label, Menu, onKey, onMenuKey, openOver } from "../systems/ui.ts";
@@ -45,8 +46,10 @@ export class TitleScene extends GameScene {
     this.showHats();
     this.drone = stand(606, "sibila-drone");
 
-    this.menu = new Menu(this, 320, 184, [
-      { text: "JUGAR", run: () => this.scene.start("select") },
+    this.menu = new Menu(this, 320, 180, [
+      { text: "JUGAR", run: () => this.scene.start("select", { together: false } satisfies Seats) },
+      // A phone has room for one.
+      ...(TOUCH ? [] : [{ text: "2 JUGADORES", run: () => this.scene.start("select", { together: true } satisfies Seats) }]),
       { text: "CONTROLES", run: () => openOver(this, "title", "controls") },
       { text: "RANKING", run: () => openOver(this, "title", "ranking") },
       { text: "LOGROS", run: () => openOver(this, "title", "achievements") },

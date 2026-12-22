@@ -13,8 +13,10 @@ import { heading, INK, label, onKey, tapArea, veil } from "../systems/ui.ts";
 import type { RunResult } from "./ResultScene.ts";
 
 /** What a new campaign starts with. */
-interface Entrance {
+export interface Entrance {
   readonly hero: Hero;
+  /** Hero of the second player, when there are two. */
+  readonly partner: Hero | undefined;
   readonly difficulty: Difficulty | undefined;
 }
 

@@ -41,9 +41,10 @@ export class ControlsScene extends GameScene {
     if (TOUCH) this.showTouch();
     else
       CONTROLS.forEach(([keys, action], i) => {
-        label(this, 300, 66 + i * 23, keys, { origin: 1, color: INK.ember });
-        label(this, 324, 66 + i * 23, action);
+        label(this, 300, 60 + i * 21, keys, { origin: 1, color: INK.ember });
+        label(this, 324, 60 + i * 21, action);
       });
+    if (!TOUCH) label(this, 320, 278, "Joystick: A salta, X ataca, B habilidad, Y arma, Start pausa", { origin: 0.5, color: INK.steel });
     label(this, 320, 300, "Vence al jefe de cada nivel. Los braseros guardan tu avance.", { origin: 0.5 });
     label(this, 320, 330, hint("Enter o Esc para volver", "Toca para volver"), { origin: 0.5, color: INK.ash });
     onMenuKey(this, (action) => {

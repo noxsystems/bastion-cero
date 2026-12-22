@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { BINDINGS, type Code, type Seat } from "../core/controls.ts";
 import { menuCode, padDirections, PLAY_BUTTONS, pressedButtons, type Pad } from "../core/gamepad.ts";
 import type { Direction } from "../core/stick.ts";
+import type { PlayScene } from "../scenes/PlayScene.ts";
 import { isPlaying } from "./playing.ts";
 import { VirtualKeys } from "./VirtualKeys.ts";
 
@@ -73,7 +74,7 @@ export function addGamepads(game: Phaser.Game): void {
     pads.forEach((pad, order) => {
       const hand = hands.get(pad.index) ?? new Hand();
       hands.set(pad.index, hand);
-      hand.read(pad, playing ? seatOf(order, pads.length, false) : undefined, game.scene.isActive("pause"), now);
+      hand.read(pad, playing ? seatOf(order, pads.length, game.scene.getScene<PlayScene>("play").together) : undefined, game.scene.isActive("pause"), now);
     });
   });
 }
