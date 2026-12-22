@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { audio } from "./systems/Audio.ts";
 import { VIEW, ZOOM } from "./systems/GameScene.ts";
+import { loadSettings } from "./systems/Records.ts";
 import { BootScene } from "./scenes/BootScene.ts";
 import { ControlsScene } from "./scenes/ControlsScene.ts";
 import { PauseScene } from "./scenes/PauseScene.ts";
@@ -23,6 +24,16 @@ const game = new Phaser.Game({
   // Later scenes are drawn on top.
   scene: [BootScene, TitleScene, SelectScene, PlayScene, ResultScene, PauseScene, ControlsScene, SettingsScene, RankingScene],
 });
+
+/** Browsers fill the screen only after a key or a click, and Escape does not count as one. */
+function restoreFullscreen(event: Event): void {
+  if (event instanceof KeyboardEvent && event.code === "Escape") return;
+  window.removeEventListener("keydown", restoreFullscreen);
+  window.removeEventListener("pointerup", restoreFullscreen);
+  if (loadSettings().fullscreen && !game.scale.isFullscreen) game.scale.startFullscreen();
+}
+window.addEventListener("keydown", restoreFullscreen);
+window.addEventListener("pointerup", restoreFullscreen);
 
 // For the browser checks only; absent from production builds.
 if (import.meta.env.DEV) {

@@ -21,7 +21,10 @@ export class SettingsScene extends GameScene {
       volume("EFECTOS", "effects"),
       {
         text: () => `PANTALLA COMPLETA: ${this.scale.isFullscreen ? "SÍ" : "NO"}`,
-        run: () => this.scale.toggleFullscreen(),
+        run: () => {
+          saveSettings({ ...loadSettings(), fullscreen: !this.scale.isFullscreen });
+          this.scale.toggleFullscreen();
+        },
       },
       {
         text: () => `TEMBLOR: ${loadSettings().shake ? "SÍ" : "NO"}`,

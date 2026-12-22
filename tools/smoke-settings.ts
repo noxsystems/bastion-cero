@@ -56,7 +56,7 @@ try {
 
   await page.goto(server.resolvedUrls?.local[0] ?? "");
   await at("the game opens on the title", "title");
-  const saved = () => page.evaluate<{ music: number; effects: number; shake: boolean } | null>(`JSON.parse(localStorage.getItem("bastion-cero.settings"))`);
+  const saved = () => page.evaluate<{ music: number; effects: number; shake: boolean; fullscreen: boolean } | null>(`JSON.parse(localStorage.getItem("bastion-cero.settings"))`);
   const gains = () => page.evaluate<{ music: number; effects: number }>("({ music: window.bastionAudio.music.gain.value, effects: window.bastionAudio.effects.gain.value })");
   const chosen = () => page.evaluate<string>(`window.bastion.scene.getScene("settings").menu.chosen`);
   await tap("ArrowUp", "Enter");
@@ -76,15 +76,18 @@ try {
   await tap("Enter");
   await wait(300);
   check("and goes back", !(await page.evaluate<boolean>("Boolean(document.fullscreenElement)")), await chosen());
-  await tap("ArrowDown", "Enter");
-  check("every change is saved", JSON.stringify(await saved()) === '{"music":8,"effects":0,"shake":false}', await saved());
+  await tap("Enter", "ArrowDown", "Enter");
+  check("every change is saved", JSON.stringify(await saved()) === '{"music":8,"effects":0,"shake":false,"fullscreen":true}', await saved());
   await shot("changed");
   await tap("ArrowDown", "Enter");
   await at("the last option goes back", "title");
 
   await page.reload();
   await at("the settings survive a reload", "title");
-  await tap("Enter", "Enter");
+  await tap("Enter");
+  const filled = () => page.waitForFunction("Boolean(document.fullscreenElement)", undefined, { timeout: 3000 }).then(() => true, () => false);
+  check("the first key fills the screen again", await filled(), await saved());
+  await tap("Enter");
   await reach("play");
   await wait(300);
   const reloaded = await gains();
