@@ -37,15 +37,20 @@ export function phaseHealths(kind: BossKind): { below: number; health: number }[
 export const HERO = { width: 24, height: 56, stride: (188 * STEP_MS) / 1000, up: 430, gravity: 1100 };
 export const LEFT = arena.left + HERO.width / 2;
 export const COLUMNS = Math.floor((ARENA_WIDTH - HERO.width) / HERO.stride);
-/** Height of the feet in each step of a full jump. The first one is standing. */
-export const JUMP = Array.from({ length: Math.ceil((2 * HERO.up) / HERO.gravity / (STEP_MS / 1000)) }, (_, i) => {
-  const t = (i * STEP_MS) / 1000;
-  return HERO.up * t - (HERO.gravity * t * t) / 2;
-});
+/** Height of the feet in each step of a full jump, with a part of the usual gravity. The first one is standing. */
+export function jumpArc(share = 1): number[] {
+  const gravity = HERO.gravity * share;
+  return Array.from({ length: Math.ceil((2 * HERO.up) / gravity / (STEP_MS / 1000)) }, (_, i) => {
+    const t = (i * STEP_MS) / 1000;
+    return HERO.up * t - (gravity * t * t) / 2;
+  });
+}
+export const JUMP = jumpArc();
 
 /** Room to spare: nobody dodges to the exact pixel. */
 const SPARE = 4;
-const HIGHEST = arena.floor - Math.max(...JUMP) - HERO.height;
+/** The top of the head in the highest jump of the campaign, the one of the observatory. */
+const HIGHEST = arena.floor - Math.max(...jumpArc(0.5)) - HERO.height;
 
 export interface Flying {
   readonly attack: Attack;
@@ -82,8 +87,8 @@ export function danger(state: StageBossState, flying: readonly Flying[]): (x: nu
 }
 
 /** Every step a hero can take from one place: walk or stand, and start a jump when on the floor. */
-export function moves(column: number, air: number): [column: number, air: number][] {
+export function moves(column: number, air: number, arc: readonly number[] = JUMP): [column: number, air: number][] {
   return [0, -1, 1]
     .filter((walk) => column + walk >= 0 && column + walk <= COLUMNS)
-    .flatMap((walk) => (air > 0 ? [(air + 1) % JUMP.length] : [0, 1]).map((step): [number, number] => [column + walk, step]));
+    .flatMap((walk) => (air > 0 ? [(air + 1) % arc.length] : [0, 1]).map((step): [number, number] => [column + walk, step]));
 }

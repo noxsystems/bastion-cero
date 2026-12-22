@@ -1,7 +1,11 @@
 import type { BossKind } from "./bosses.ts";
+import { CATACOMBS_LEVEL } from "./catacombs.ts";
+import { FORGE_LEVEL } from "./forge.ts";
 import { CASTLE_LEVEL } from "./level.ts";
+import { OBSERVATORY_LEVEL } from "./observatory.ts";
 import type { SongName } from "./songs.ts";
 import { SUBURB_LEVEL } from "./suburb.ts";
+import { TOWER_LEVEL } from "./tower.ts";
 
 /** Backdrops made of a single image, from the second stage to the tenth. The first one has its own layers. */
 export const BACKDROPS = ["suburb", "catacombs", "armory", "joust", "tower", "forge", "crypt", "observatory", "throne"] as const;
@@ -37,5 +41,21 @@ export const STAGES: readonly Stage[] = [
   {
     name: "Arrabal en ruinas", map: SUBURB_LEVEL, song: "castle", backdrop: "suburb", floorTint: 0xb49cb4, boss: "bellringer",
     victory: "La campana calló. Ya nadie llama al refugio.",
+  },
+  {
+    name: "Catacumbas", map: CATACOMBS_LEVEL, song: "depths", backdrop: "catacombs", floorTint: 0xd8ccae, boss: "ossuary",
+    victory: "Los huesos vuelven a ser huesos. Que descansen, esta vez.",
+  },
+  {
+    name: "Torre helada", map: TOWER_LEVEL, song: "depths", backdrop: "tower", floorTint: 0x9aa4c8, boss: "frost",
+    victory: "La escarcha cede. Los dormidos siguen esperando su turno.",
+  },
+  {
+    name: "Gran Forja", map: FORGE_LEVEL, song: "iron", backdrop: "forge", floorTint: 0xa89090, boss: "smith",
+    victory: "El martillo calló. Quedó un cuerpo a medio hacer.",
+  },
+  {
+    name: "Observatorio", map: OBSERVATORY_LEVEL, song: "castle", backdrop: "observatory", floorTint: 0xb0a4cc, boss: "astronomer", gravity: 0.5,
+    victory: "Las esferas se detienen. Su última frase quedó sin terminar.",
   },
 ];
