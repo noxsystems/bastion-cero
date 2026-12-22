@@ -123,7 +123,7 @@ export class Enemy implements Target {
       .setTexture(id, frame)
       .setFlipX(facing > 0)
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
-      .setPosition(Math.round(x), Math.round(y + (this.kind === "raven" ? RAVEN_DROP : 0)));
+      .setPosition(x, y + (this.kind === "raven" ? RAVEN_DROP : 0));
     if (this.state.window) this.view.setCrop(0, 0, frameWidth, frameHeight - SILL * ART_DETAIL);
     if (this.flashMs > 0) this.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else {

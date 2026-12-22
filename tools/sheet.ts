@@ -102,6 +102,26 @@ function boundsOf(image: Bitmap, owners: Int16Array, frame: number, originX: num
   return box;
 }
 
+/** Share of a figure, from the top, taken as its head. */
+const HEAD = 0.1;
+
+/** How far each moving frame was drawn from where most of them hold the head. The standing pose stays. */
+function headShifts(owners: Int16Array, width: number, boxes: readonly Box[], cell: number): number[] {
+  const heads = boxes.map(({ top, bottom }, frame) => {
+    let sum = 0;
+    let count = 0;
+    for (let index = top * width; index < Math.ceil(top + (bottom - top) * HEAD) * width; index++) {
+      if (owners[index] !== frame) continue;
+      sum += (index % width) - frame * cell;
+      count++;
+    }
+    return sum / count;
+  });
+  const moving = heads.slice(1).sort((a, b) => a - b);
+  const middle = moving[Math.floor(moving.length / 2)] ?? 0;
+  return heads.map((head, frame) => (frame === 0 ? 0 : Math.round(head - middle)));
+}
+
 /** Averages the source area under one output pixel, weighted by alpha. */
 function sample(image: Bitmap, owners: Int16Array, frame: number, x0: number, y0: number, x1: number, y1: number): number[] {
   let r = 0, g = 0, b = 0, a = 0, area = 0;
@@ -127,9 +147,11 @@ function sample(image: Bitmap, owners: Int16Array, frame: number, x0: number, y0
  * Cuts equal cells and stands every frame on the same ground line. The first
  * frame, a standing pose, is scaled to `height` and sets the scale of the rest.
  * Horizontal position inside the cell is kept. Flying figures use `drawn` to
- * keep their vertical position too.
+ * keep their vertical position too. Running figures use `head`: the head stays
+ * level and a leap lifts the feet, instead of dropping the body to the ground.
+ * `steady` also keeps the head over one spot, against the sway between drawings.
  */
-export function buildSheet(source: Bitmap, frames: number, height: number, vertical: "ground" | "drawn" = "ground"): Sheet {
+export function buildSheet(source: Bitmap, frames: number, height: number, vertical: "ground" | "drawn" | "head" = "ground", steady = false): Sheet {
   const image = removeKey(source);
   const cell = Math.floor(image.width / frames);
   const owners = ownersOf(image, frames, cell);
@@ -139,12 +161,15 @@ export function buildSheet(source: Bitmap, frames: number, height: number, verti
     return box;
   });
 
-  const left = Math.min(...boxes.map((b) => b.left));
-  const right = Math.max(...boxes.map((b) => b.right));
+  const shifts = steady ? headShifts(owners, image.width, boxes, cell) : boxes.map(() => 0);
+  const left = Math.min(...boxes.map((b, f) => b.left - shifts[f]!));
+  const right = Math.max(...boxes.map((b, f) => b.right - shifts[f]!));
   const heights = boxes.map((b) => b.bottom - b.top);
   const scale = heights[0]! / height;
   const lowest = Math.max(...boxes.map((b) => b.bottom));
   const highest = Math.min(...boxes.map((b) => b.top));
+  // Without the standing pose, which is taller than any stride.
+  const stride = Math.max(...heights.slice(1));
   const tallest = vertical === "drawn" ? lowest - highest : Math.max(...heights);
   const frameHeight = Math.ceil(tallest / scale);
   const frameWidth = Math.ceil((right - left) / scale);
@@ -152,8 +177,9 @@ export function buildSheet(source: Bitmap, frames: number, height: number, verti
   const data = new Uint8ClampedArray(width * frameHeight * 4);
 
   boxes.forEach((box, f) => {
-    const originX = f * cell + left;
-    const originY = (vertical === "drawn" ? lowest : box.bottom) - frameHeight * scale;
+    const originX = f * cell + left + shifts[f]!;
+    const ground = vertical === "drawn" ? lowest : vertical === "head" && f > 0 ? box.top + stride : box.bottom;
+    const originY = ground - frameHeight * scale;
     for (let y = 0; y < frameHeight; y++)
       for (let x = 0; x < frameWidth; x++) {
         const sx = originX + x * scale;

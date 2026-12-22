@@ -106,7 +106,7 @@ export class Nemesis implements Duel {
       .setTexture(`nemesis-${kind}-${sheet}`, frame)
       .setFlipX(facing > 0)
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
-      .setPosition(Math.round(this.x), this.arena.floor);
+      .setPosition(this.x, this.arena.floor);
     if (this.flashMs > 0) this.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else this.view.setTint(mode === "windup" ? WARNING_TINT : 0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
     this.bar.draw(this.alive ? health / whole : undefined, health < whole / 2);

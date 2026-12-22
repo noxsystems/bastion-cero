@@ -1,13 +1,13 @@
 {
   "sunrev-walk": {
-    "frameWidth": 106,
+    "frameWidth": 109,
     "frameHeight": 128,
-    "anchorX": 47
+    "anchorX": 50
   },
   "sunrev-run": {
-    "frameWidth": 145,
+    "frameWidth": 135,
     "frameHeight": 128,
-    "anchorX": 82
+    "anchorX": 72
   },
   "sunrev-jump": {
     "frameWidth": 138,
@@ -37,7 +37,7 @@
   "magda-run": {
     "frameWidth": 140,
     "frameHeight": 128,
-    "anchorX": 70
+    "anchorX": 76
   },
   "magda-jump": {
     "frameWidth": 115,
@@ -67,7 +67,7 @@
   "sibila-run": {
     "frameWidth": 111,
     "frameHeight": 128,
-    "anchorX": 55
+    "anchorX": 56
   },
   "sibila-jump": {
     "frameWidth": 90,

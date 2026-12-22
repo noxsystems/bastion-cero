@@ -39,7 +39,7 @@ export class HeroView {
       .setTexture(id, frame)
       .setFlipX(facing < 0)
       .setOrigin(facing < 0 ? 1 - origin : origin, 1)
-      .setPosition(Math.round(x), Math.round(feetY - lift))
+      .setPosition(x, feetY - lift)
       .setAlpha(alpha);
     this.shield.setPosition(x, feetY - 32).setVisible(shielded);
   }
@@ -47,7 +47,7 @@ export class HeroView {
   drawDrone(visible: boolean, x: number, y: number, facing: Facing, firing: boolean, now: number): void {
     this.drone
       .setVisible(visible)
-      .setPosition(Math.round(x), Math.round(y + Math.sin(now / 260) * 2))
+      .setPosition(x, y + Math.sin(now / 260) * 2)
       .setFlipX(facing < 0)
       .setFrame(firing ? 3 : Math.floor(now / 400) % 2);
   }

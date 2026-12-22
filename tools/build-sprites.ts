@@ -25,9 +25,9 @@ const NEMESIS_HEIGHT = 74;
 const BOW_HEIGHT = 82;
 const ENEMY_HEIGHTS: Record<EnemyKind, number> = { squire: 60, crossbow: 64, raven: 46, bomber: 72, lookout: 60, gargoyle: 60, rider: 84, spawn: 68 };
 
-const sheets: { folder: string; sheet: string; frames: number; height: number; id?: string; flying?: boolean }[] = [
+const sheets: { folder: string; sheet: string; frames: number; height: number; id?: string; flying?: boolean; stride?: "walk" | "run" }[] = [
   ...Object.entries(SHEETS).flatMap(([hero, list]) =>
-    Object.entries(list).map(([sheet, frames]) => ({ folder: hero, sheet, frames, height: HERO_HEIGHT })),
+    Object.entries(list).map(([sheet, frames]) => ({ folder: hero, sheet, frames, height: HERO_HEIGHT, ...(sheet === "walk" || sheet === "run" ? { stride: sheet as "walk" | "run" } : {}) })),
   ),
   { folder: "sibila", sheet: "drone", frames: 4, height: DRONE_HEIGHT },
   ...ENEMY_KINDS.map((kind) => ({
@@ -51,11 +51,11 @@ const sheets: { folder: string; sheet: string; frames: number; height: number; i
 await mkdir("public/sprites", { recursive: true });
 await mkdir("src/generated", { recursive: true });
 const manifest: Record<string, { frameWidth: number; frameHeight: number; anchorX: number }> = {};
-for (const { folder, sheet: name, frames, height, flying, id = `${folder}-${name}` } of sheets) {
+for (const { folder, sheet: name, frames, height, flying, stride, id = `${folder}-${name}` } of sheets) {
   const source = `assets-src/${folder}/${name}.png`;
   const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bitmap = { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
-  const { sheet, frameWidth, frameHeight, anchorX } = buildSheet(bitmap, frames, height * ART_DETAIL, flying ? "drawn" : "ground");
+  const { sheet, frameWidth, frameHeight, anchorX } = buildSheet(bitmap, frames, height * ART_DETAIL, flying ? "drawn" : stride === "run" ? "head" : "ground", stride !== undefined);
   await sharp(Buffer.from(sheet.data), { raw: { width: sheet.width, height: sheet.height, channels: 4 } })
     .png({ compressionLevel: 9 })
     .toFile(`public/sprites/${id}.png`);

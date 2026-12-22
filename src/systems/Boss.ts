@@ -104,7 +104,7 @@ export class Boss implements Duel {
       .setTexture(`boss-${sheet}`, frame)
       .setFlipX(facing > 0)
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
-      .setPosition(Math.round(this.x), Math.round(this.arena.floor - lift));
+      .setPosition(this.x, this.arena.floor - lift);
     if (this.flashMs > 0) this.body.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else this.body.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     this.bar.draw(this.alive ? health / BOSS_HEALTH : undefined, isAngry(this.state));

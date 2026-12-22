@@ -165,7 +165,7 @@ export class StageBoss implements Duel {
       .setFlipX(facing > 0)
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
       .setScale(ART_SCALE * (beast ? splitScale : 1))
-      .setPosition(Math.round(x + facing * artShift), Math.round(this.arena.floor - lift));
+      .setPosition(x + facing * artShift, this.arena.floor - lift);
     if (this.flashMs > 0) view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else view.setTint(warning ? WARNING_TINT : beast ? BEAST_TINT[beast] : 0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
   }

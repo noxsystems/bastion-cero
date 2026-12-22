@@ -1,6 +1,8 @@
 import type Phaser from "phaser";
+import { barsOf, ICON_SIZE, type Icon } from "../core/icons.ts";
 import { directions } from "../core/stick.ts";
 import { TOUCH } from "./device.ts";
+import type { PlayScene } from "../scenes/PlayScene.ts";
 import { openOver } from "./ui.ts";
 import "./touch.css";
 
@@ -18,13 +20,14 @@ const KEYS = {
 };
 type Button = keyof typeof KEYS;
 
-const BUTTONS: readonly (readonly [Button, string])[] = [
-  ["shoot", "ATACAR"],
-  ["jump", "SALTAR"],
-  ["ability", "PODER"],
-  ["swap", "ARMA"],
-  ["pause", "PAUSA"],
-];
+/** Names for screen readers; the buttons show icons. */
+const BUTTONS = [
+  ["shoot", "Atacar"],
+  ["jump", "Saltar"],
+  ["ability", "Habilidad"],
+  ["swap", "Cambiar de arma"],
+  ["pause", "Pausa"],
+] as const;
 const ARROWS = ["left", "right", "up", "down"] as const;
 /** Scenes that cover the stage without freezing it. */
 const COVERS = ["story", "result"];
@@ -36,6 +39,7 @@ class TouchControls {
   private readonly zone = element("div", "touch-zone");
   private readonly base = element("div", "touch-base");
   private readonly knob = element("div", "touch-knob");
+  private readonly buttons = new Map<Button, HTMLElement>();
   private readonly down = new Set<Button>();
   /** The finger on the stick, and where it landed. */
   private thumb: { readonly id: number; readonly x: number; readonly y: number } | undefined;
@@ -44,7 +48,7 @@ class TouchControls {
     this.game = game;
     this.root.hidden = true;
     this.base.append(this.knob);
-    this.root.append(this.zone, this.base, ...BUTTONS.map(([key, text]) => this.button(key, text)));
+    this.root.append(this.zone, this.base, ...BUTTONS.map(([key, name]) => this.button(key, name)));
     this.listenStick();
     // Phaser also listens on the window: a finger on a button must not click what is drawn under it.
     for (const type of ["touchstart", "touchend"]) this.root.addEventListener(type, (event) => event.preventDefault(), { passive: false });
@@ -74,15 +78,24 @@ class TouchControls {
   private show(visible: boolean): void {
     if (this.root.hidden === !visible) return;
     this.root.hidden = !visible;
-    if (visible) return;
+    if (visible) return this.showAbility();
     this.dropStick();
     for (const key of [...this.down]) this.set(key, false);
     for (const lit of this.root.querySelectorAll(".down")) lit.classList.remove("down");
   }
 
-  private button(key: Button, text: string): HTMLElement {
+  /** Each hero has a different power, so its button changes with the hero. */
+  private showAbility(): void {
+    const button = this.buttons.get("ability");
+    button?.replaceChildren(iconView(this.game.scene.getScene<PlayScene>("play").hero));
+  }
+
+  private button(key: (typeof BUTTONS)[number][0], name: string): HTMLElement {
     const view = element("div", `touch-button touch-${key}`);
-    view.textContent = text;
+    view.setAttribute("role", "button");
+    view.setAttribute("aria-label", name);
+    if (key !== "ability") view.append(iconView(key));
+    this.buttons.set(key, view);
     const press = (on: boolean) => {
       view.classList.toggle("down", on);
       this.set(key, on);
@@ -142,6 +155,20 @@ function element(tag: string, className: string): HTMLElement {
   const made = document.createElement(tag);
   made.className = className;
   return made;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+
+/** Dots outlined in dark, to be seen over any background. */
+function iconView(icon: Icon): SVGElement {
+  const view = document.createElementNS(SVG, "svg");
+  view.setAttribute("viewBox", `-1 -1 ${ICON_SIZE + 2} ${ICON_SIZE + 2}`);
+  view.setAttribute("shape-rendering", "crispEdges");
+  view.setAttribute("aria-hidden", "true");
+  const dots = document.createElementNS(SVG, "path");
+  dots.setAttribute("d", barsOf(icon).map(({ x, y, width }) => `M${x} ${y}h${width}v1h-${width}z`).join(""));
+  view.append(dots);
+  return view;
 }
 
 /** The style sheet shows it only while the phone is upright. */

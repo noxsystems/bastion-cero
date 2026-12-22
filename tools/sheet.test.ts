@@ -106,6 +106,33 @@ describe("buildSheet", () => {
     expect(second.filter((a) => a === 255)).toHaveLength(6);
   });
 
+  describe("moving figures", () => {
+    // Standing 8x10; then a stride of the same height drawn 3px to the right, and a leap with the legs tucked, 3px to the left.
+    const strides = paint(60, 20, (x, y) => {
+      const [left, bottom] = [[6, 14], [9, 14], [3, 11]][Math.floor(x / 20)]!;
+      return x % 20 >= left! && x % 20 < left! + 8 && y >= 4 && y < bottom! ? RUST : KEY;
+    });
+    const spans = (vertical: "ground" | "head") => {
+      const { sheet, frameWidth, frameHeight } = buildSheet(strides, 3, 10, vertical, true);
+      return [1, 2].map((frame) => {
+        const xs: number[] = [];
+        const ys: number[] = [];
+        for (let y = 0; y < frameHeight; y++) for (let x = 0; x < frameWidth; x++) if (pixel(sheet, frame * frameWidth + x, y)[3]) (xs.push(x), ys.push(y));
+        return { left: Math.min(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+      });
+    };
+
+    it("keeps the head over the same spot, so the body does not sway", () => {
+      const [stride, leap] = spans("ground");
+      expect(leap!.left).toBe(stride!.left);
+    });
+
+    it("lifts the feet of a leap instead of dropping the head", () => {
+      expect(spans("head")).toMatchObject([{ top: 0, bottom: 9 }, { top: 0, bottom: 6 }]);
+      expect(spans("ground")[1]).toMatchObject({ top: 3, bottom: 9 });
+    });
+  });
+
   it("can keep the drawn height of flying frames instead of a ground line", () => {
     // The same body, 3px lower in the second cell.
     const { sheet, frameHeight } = buildSheet(source, 2, 10, "drawn");

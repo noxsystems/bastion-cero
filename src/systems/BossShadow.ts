@@ -54,7 +54,7 @@ export class BossShadow {
       .setTexture(`boss-${sheet}`, frame)
       .setFlipX(facing > 0)
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
-      .setPosition(Math.round(x), Math.round(y))
+      .setPosition(x, y)
       .setAlpha(Math.floor(this.clock / 70) % 5 === 0 ? 0.3 : 0.6);
   }
 }

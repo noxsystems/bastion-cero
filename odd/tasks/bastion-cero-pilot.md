@@ -127,8 +127,15 @@ Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3
 
 - **S31 Celular.** Usuario (L60): "dale genera la version para celular dime que stack utilizarias el mismo?".
   - Mismo stack y misma dirección (decisión del agente, ajustable): al detectar un teléfono aparecen los controles, y se puede instalar. No funciona sin conexión.
-  - `src/systems/Touch.ts` aprieta las mismas teclas que ya escucha el juego: ninguna regla cambia. Stick de ocho direcciones y cinco botones. No hay botón para caminar.
+  - `src/systems/Touch.ts` aprieta las mismas teclas que ya escucha el juego: ninguna regla cambia. Stick de ocho direcciones y cinco botones con íconos (`src/core/icons.ts`); el de la habilidad cambia con el personaje (L63). No hay botón para caminar.
   - Se juega acostado; al ponerlo vertical o cambiar de aplicación, el juego se pausa. El lienzo es de 1280x720 en lugar de 1920x1080.
+
+- **S32 Más cuadros al correr.** Usuario (L64): "utiliza codex para mejorar la animacion"; "recuerda usas astra para las animaciones". Seis dibujos intermedios por personaje, para pasar de 6 a 12. Solo entran si mejoran a los actuales.
+- **S33 Joystick.** Consigna: "Compatibilidad con joystick". Todo el juego, menús incluidos. Se combina con el teclado y el tacto.
+- **S34 Código Konami.** Consigna: "Código Konami con alguna sorpresa original". Con teclado, joystick o tacto.
+- **S35 Logros.** Consigna: "Sistema de logros". Se guardan en el navegador y avisan al conseguirse.
+- **S36 Secretos y escenarios destructibles.** Consigna: "Escenarios destructibles"; "Secretos y niveles ocultos". Paredes que se rompen a golpes y esconden premios. Romperlas nunca es obligatorio para terminar un nivel.
+- **S37 Cooperativo.** Consigna: "Multijugador cooperativo local". Usuario (L64): "saca modo coperativo", y eligió "Hacerlo"; S4: "soporte de vitalidad a aliados". Dos jugadores en la misma computadora; la granada de Magda cura a los dos. Con un jugador nada cambia.
 
 ## Tasks
 
@@ -162,6 +169,13 @@ Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3
 - [x] T19 Campaña completa en navegador, de inicio a victoria (S21) | commit: 97869bf
 - [x] T20 README con los datos de entrega, sin publicar (S1) | commit: f6fb9e3
 - [x] T30 Versión para celular: controles táctiles, menús con el dedo e instalación (S31) | inline | commit: d4ab8f8
+- [ ] T31 Íconos en los botones táctiles, y movimiento parejo en pantallas de 90 y 120 Hz (S10, S31) | inline | commit: pendiente
+- [ ] T32 Corrida de 12 cuadros (S32) | inline + Codex | commit: pendiente
+- [ ] T33 Joystick (S33) | inline | commit: pendiente
+- [ ] T34 Código Konami (S34) | inline | commit: pendiente
+- [ ] T35 Logros (S35) | inline | commit: pendiente
+- [ ] T36 Paredes que se rompen y secretos (S36) | inline | commit: pendiente
+- [ ] T37 Cooperativo de dos jugadores (S37) | inline | commit: pendiente
 
 ## Log
 
@@ -227,3 +241,5 @@ Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3
 - **L60 (2026-12-22, usuario)** "dale genera la version para celular dime que stack utilizarias el mismo?".
 - **L61 (2026-12-22)** T30: 663 pruebas unitarias, build, `smoke:touch` (38) y nueve pruebas de escritorio (287 comprobaciones) pasan. Probado solo en un teléfono emulado: faltan un Android y un iPhone reales, sobre todo fluidez, sonido y pantalla completa.
 - **L62 (2026-12-22, usuario)** "dale publicalo". Cuenta `noxsystems`, antes `JEALVH`: "son la misma yo cambie el nombre".
+- **L63 (2026-12-22, usuario)** "ok ya lo probe en celular puntos a mejorar los botones con el texto se ven raros podemos agregar iconos en lugar de texto? 2 la caminata de los personajes no se ve fluida se ve como si cortaras el frame 3 no falta algo de lo que solicito para el juegbo". Causas del punto 2: la física avanzaba a 60 pasos por segundo en una pantalla de 90, así que un cuadro de cada tres quedaba quieto; y las hojas de caminar y correr no centraban la cabeza y bajaban el cuerpo en los cuadros en el aire.
+- **L64 (2026-12-22, usuario)** "dale saca modo coperativo utiliza codex para mejorar la animacion y lo de los puntos exta sin hacer como que si estan en loa version para celular?". Sobre el cooperativo eligió "Hacerlo"; de los extras eligió Joystick, Código Konami, Logros, y Secretos y escenarios destructibles. Además: "recuerda usas astra para las animaciones".

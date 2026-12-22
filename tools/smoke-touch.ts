@@ -180,6 +180,31 @@ try {
   await page.waitForTimeout(1200);
   await shot("boss");
 
+  // Many phones draw 90 or 120 times per second. The frames are stepped by hand, as such a screen would.
+  for (const hz of [60, 90, 120]) {
+    const steps = await page.evaluate<number[]>(`(() => {
+      const { loop, scene } = window.bastion, s = scene.getScene("play");
+      s.battle.boss.arena && s.body.reset(s.battle.boss.arena.left + 60, s.player.y);
+      s.vitals = { ...s.vitals, invulnerableUntil: Infinity };
+      loop.raf.stop();
+      const press = (type) => window.dispatchEvent(Object.defineProperty(new KeyboardEvent(type, { code: "ArrowRight" }), "keyCode", { value: 39 }));
+      let t = performance.now(), last;
+      const steps = [];
+      press("keydown");
+      for (let i = 0; i < ${hz} * 0.9; i++) {
+        loop.step((t += 1000 / ${hz}));
+        if (i > ${hz} * 0.4) steps.push(s.view.body.x - last);
+        last = s.view.body.x;
+      }
+      press("keyup");
+      loop.step((t += 16));
+      loop.raf.start(loop.raf.callback, false, 16);
+      return steps;
+    })()`);
+    const spread = Math.max(...steps) - Math.min(...steps);
+    check(`the hero moves evenly at ${hz} frames per second`, steps.length > 20 && Math.min(...steps) > 0 && spread < 0.2, steps.slice(0, 9));
+  }
+
   const computer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await computer.goto(server.resolvedUrls?.local[0] ?? "");
   await computer.waitForFunction(active("title"));

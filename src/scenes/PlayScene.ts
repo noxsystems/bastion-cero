@@ -54,6 +54,9 @@ const NEXT_STAGE = { delayMs: 1500, fadeMs: 500 };
 
 type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk" | "swap" | "pause" | "mute";
 
+/** Longest frame that still counts as smooth: 50 per second. */
+const SMOOTH_MS = 20;
+
 export class PlayScene extends GameScene {
   vitals!: Vitals;
   facing: Facing = 1;
@@ -169,6 +172,7 @@ export class PlayScene extends GameScene {
 
   override update(_time: number, delta: number): void {
     const now = (this.now += delta);
+    this.pacePhysics(delta);
     this.backdrop.update();
     this.platforms.draw();
     if (this.over) return this.drawHero(now);
@@ -514,6 +518,19 @@ export class PlayScene extends GameScene {
     this.physics.add.collider(this.player, this.level.layer, undefined, (_player, tile) => {
       return !this.level.isPlatform(tile as Phaser.Tilemaps.Tile) || this.now >= this.dropUntil;
     });
+  }
+
+  /**
+   * Physics steps 60 times per second. On a phone that draws 90, one frame of each three would stand still, so there it
+   * follows the screen. Slow frames keep the fixed steps: a long one could cross a floor.
+   */
+  private pacePhysics(delta: number): void {
+    const { world } = this.physics;
+    const fixed = delta > SMOOTH_MS;
+    if (fixed === world.fixedStep) return;
+    world.fixedStep = fixed;
+    // Following the screen leaves a debt that would hold the first fixed step back.
+    Object.assign(world, { _elapsed: 0 });
   }
 
   /** Where Sunrev's shadows follow. */

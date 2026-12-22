@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import "@fontsource/jacquard-24/latin.css";
 import "@fontsource/jersey-10/latin.css";
 import { audio } from "./Audio.ts";
+import { barsOf, type Icon } from "../core/icons.ts";
 import { TOUCH } from "./device.ts";
 import { VIEW, ZOOM } from "./GameScene.ts";
 
@@ -46,6 +47,12 @@ export function heading(scene: Phaser.Scene, x: number, y: number, text: string,
     .setScrollFactor(0)
     .setDepth(10)
     .setResolution(ZOOM);
+}
+
+/** An icon of the touch buttons, from its top left corner. */
+export function drawIcon(scene: Phaser.Scene, x: number, y: number, icon: Icon, color: number): void {
+  const dots = scene.add.graphics().setScrollFactor(0).setDepth(10).fillStyle(color);
+  for (const bar of barsOf(icon)) dots.fillRect(x + bar.x, y + bar.y, bar.width, 1);
 }
 
 /** Dims whatever is behind an overlay. */
