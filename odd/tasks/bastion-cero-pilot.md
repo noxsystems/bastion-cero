@@ -161,7 +161,7 @@ Estado: juego completo; falta que lo juegue una persona y publicarlo. Entrega en
 - [x] T18 Niveles 8 a 10 con jefe, y Rey Máquina de 3 fases (S22, S30) | commit: f292481, 082e3c5
 - [x] T19 Campaña completa en navegador, de inicio a victoria (S21) | commit: 97869bf
 - [x] T20 README con los datos de entrega, sin publicar (S1) | commit: f6fb9e3
-- [ ] T30 Versión para celular: controles táctiles, menús con el dedo e instalación (S31) | inline | commit: pendiente
+- [x] T30 Versión para celular: controles táctiles, menús con el dedo e instalación (S31) | inline | commit: d4ab8f8
 
 ## Log
 
