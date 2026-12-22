@@ -1,11 +1,12 @@
 import type Phaser from "phaser";
 import type { Point } from "../core/vitals.ts";
+import { audio } from "./Audio.ts";
 import { label } from "./ui.ts";
 
 const IMAGES = [
   ...["spread", "laser", "flame", "rocket", "speed", "shield", "life", "card"].map((name) => `relic-${name}`),
   ...["normal", "spread", "laser", "flame", "rocket", "slash"].map((name) => `shot-${name}`),
-  ...["bolt", "feather", "bomb", "rock", "wave"].map((name) => `attack-${name}`),
+  ...["bolt", "feather", "bomb", "rock", "wave", "ray", "flask", "arrow"].map((name) => `attack-${name}`),
 ];
 const BLAST = { size: 96, frames: 5, drawnRadius: 42 };
 
@@ -17,11 +18,13 @@ export function preloadEffects(scene: Phaser.Scene): void {
 
 /** Plays the explosion at the size of the area it damages. */
 export function explosion(scene: Phaser.Scene, { x, y }: Point, radius: number): void {
+  audio.play("explosion");
   play(scene, x, y, radius / BLAST.drawnRadius, BLAST.frames);
 }
 
 /** Small flash where a shot lands. */
 export function spark(scene: Phaser.Scene, { x, y }: Point): void {
+  audio.play("hit");
   play(scene, x, y, 0.35, 2);
 }
 

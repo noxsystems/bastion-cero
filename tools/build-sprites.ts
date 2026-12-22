@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { ENEMY_KINDS } from "../src/core/enemies.ts";
 import { ENEMY_FRAMES } from "../src/core/enemyPoses.ts";
+import { NEMESES } from "../src/core/nemesis.ts";
 import { SHEETS } from "../src/core/poses.ts";
 import { buildSheet } from "./sheet.ts";
 
@@ -12,6 +13,10 @@ const DRONE_HEIGHT = 18;
 
 /** Three heroes tall. */
 const BOSS_HEIGHT = 190;
+/** A little over the heroes. */
+const NEMESIS_HEIGHT = 74;
+/** Argos walks with the bow drawn, higher than the hood. */
+const BOW_HEIGHT = 82;
 const ENEMY_HEIGHTS = { squire: 60, crossbow: 64, raven: 46, bomber: 72 };
 
 const sheets: { folder: string; sheet: string; frames: number; height: number; id?: string; flying?: boolean }[] = [
@@ -25,6 +30,12 @@ const sheets: { folder: string; sheet: string; frames: number; height: number; i
   ...(["crossbow", "bomber"] as const).map((kind) => ({
     folder: "enemies", sheet: `${kind}-walk`, id: `enemy-${kind}-walk`, frames: 5, height: ENEMY_HEIGHTS[kind],
   })),
+  ...Object.values(NEMESES).flatMap(({ kind }) =>
+    ["fight", "move"].map((sheet) => ({
+      folder: "nemesis", sheet: `${kind}-${sheet}`, id: `nemesis-${kind}-${sheet}`, frames: 5,
+      height: kind === "argos" && sheet === "move" ? BOW_HEIGHT : NEMESIS_HEIGHT,
+    })),
+  ),
   ...["slam", "leap", "fall"].map((sheet) => ({ folder: "boss", sheet, frames: 4, height: BOSS_HEIGHT })),
 ];
 

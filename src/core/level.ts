@@ -5,7 +5,7 @@ export const TILE = 32;
  * `C` checkpoint, `T` practice target. Gaps in the floor are a deadly fall.
  * Power-ups: `S` spread, `L` laser, `F` flame, `R` rocket, `V` speed,
  * `D` protection, `U` extra life.
- * `G` left edge of the boss room, one screen wide.
+ * `G` left edge of the boss room, one screen wide. `N` the same for the nemesis.
  * Ambushes, set off by walking past: `e` squire from behind, `a` raven from
  * behind, `d` squire dropping from above.
  * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber.
@@ -45,6 +45,8 @@ const SCREENS = [
   // Wall: combined threats, and a hidden life above.
   screen(["................U...", "...............===..", AIR, "...........====.....", AIR, "......====..........", "....E...d....M...e.."]),
   screen(["......B......B......", "......##.....##.....", "......##a.S..##d.E.."]),
+  // Nemesis duel.
+  screen(["N..................."]),
   screen(["...C......D......L.."], "############...#####"),
   // Boss room.
   screen(["G..................."]),

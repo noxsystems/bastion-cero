@@ -68,7 +68,7 @@ try {
   await tap("Escape");
   await reach("title");
 
-  await tap("ArrowDown", "Enter");
+  await tap("ArrowDown", "ArrowDown", "Enter");
   await at("play goes to the character select", "select");
   await wait(200);
   await shot("select-sunrev");
@@ -113,7 +113,7 @@ try {
 
   await tap("Escape");
   await reach("play* pause");
-  await tap("ArrowDown", "ArrowDown", "ArrowDown", "Enter");
+  await tap("ArrowUp", "Enter");
   await at("the pause leaves to the title", "title");
 
   // Game over without points: straight to the options.
@@ -156,7 +156,7 @@ try {
   await tap("Enter");
   await reach("play");
   await wait(200);
-  await play("s.vitals = { ...s.vitals, invulnerableUntil: Infinity }, s.body.reset(5860, 320)");
+  await play("s.vitals = { ...s.vitals, invulnerableUntil: Infinity }, s.body.reset(6500, 320)");
   await page.waitForFunction(`window.bastion.scene.getScene("play").battle.boss.awake`);
   await play("s.battle.boss.damage(9999)");
   await reach("play result", 8000);

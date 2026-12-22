@@ -3,6 +3,7 @@ import { erase, moveCursor, newInitials, turnLetter, typeLetter, type Initials }
 import { rankFor } from "../core/ranking.ts";
 import { BOSS_POINTS, formatScore, LIFE_BONUS } from "../core/score.ts";
 import type { Hero } from "../core/weapons.ts";
+import { audio } from "../systems/Audio.ts";
 import { lastName, loadRanking, saveRecord } from "../systems/Records.ts";
 import { heading, INK, label, Menu, onKey, onMenuKey, openOver, veil } from "../systems/ui.ts";
 
@@ -34,6 +35,8 @@ export class ResultScene extends Phaser.Scene {
     this.result = result;
     this.menu = this.entry = undefined;
     const { won, score, lives, bonus, cards, level } = result;
+    audio.playSong(undefined);
+    audio.play(won ? "victory" : "gameOver");
     veil(this, 0.72);
     heading(this, 320, 62, won ? "Victoria" : "Game Over", 72);
     label(this, 320, 102, won ? "El Guardián ha caído. El portón está abierto." : "El castillo sigue en pie.", { origin: 0.5 });
@@ -69,6 +72,7 @@ export class ResultScene extends Phaser.Scene {
       else if (!["Enter", "NumpadEnter", "Space"].includes(event.code)) show(typeLetter(entry, event.key));
       else if (!event.repeat) {
         const { score, hero, won } = this.result;
+        audio.play("confirm");
         saveRecord({ name: entry.letters, score, hero, won });
         this.entry = undefined;
         for (const view of views) view.destroy();

@@ -4,16 +4,17 @@ import { ARENA_WIDTH } from "../core/boss.ts";
 import { EMPTY_ARSENAL, inHand, pickUp, swap, type Arsenal } from "../core/arsenal.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { DIFFICULTIES, type Difficulty } from "../core/difficulty.ts";
-import { BOSS_CARDS, cardDrop, growthOf, levelOf, powerOf } from "../core/growth.ts";
+import { BOSS_CARDS, cardDrop, growthOf, levelOf, NEMESIS_CARDS, powerOf } from "../core/growth.ts";
 import { CASTLE_LEVEL, TEST_LEVEL, TILE } from "../core/level.ts";
 import type { Leader } from "../core/shadow.ts";
 import {
   addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, newVitals, reachCheckpoint, withMaxHealth,
   type DamageResult, type Point, type Vitals,
 } from "../core/vitals.ts";
-import { ENEMY_POINTS, victoryScore } from "../core/score.ts";
+import { ENEMY_POINTS, NEMESIS_POINTS, victoryScore } from "../core/score.ts";
 import { fire, HEROES, type Hero } from "../core/weapons.ts";
 import { Abilities } from "../systems/Abilities.ts";
+import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { Battle } from "../systems/Battle.ts";
 import { floatText, flyTo } from "../systems/effects.ts";
@@ -38,11 +39,12 @@ const WALK = 0.45;
 const DYING_MS = 900;
 /** Distance from the body to where shots appear. */
 const MUZZLE: Record<Hero, number> = { sunrev: 24, magda: 34, sibila: 20 };
+const LEVEL_SONG = "castle";
 const LEVEL_NAME = "NIVEL 1  EL PORTÓN";
 /** Time to see the end of the fight before the result covers it. */
 const RESULT_DELAY_MS = { won: 700, lost: 1100 };
 
-type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk" | "swap" | "pause";
+type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk" | "swap" | "pause" | "mute";
 
 export class PlayScene extends Phaser.Scene {
   vitals!: Vitals;
@@ -112,7 +114,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.createPlayer(start);
     this.target = this.createTarget();
-    this.battle = new Battle(this, this.level, this.target, this.difficulty, (kind, at) => {
+    this.battle = new Battle(this, this.level, this.target, this.hero, this.difficulty, (kind, at) => {
       const points = ENEMY_POINTS[kind] * this.difficulty.score;
       this.score += points;
       floatText(this, at, String(points));
@@ -127,6 +129,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.body.setCollideWorldBounds(true);
     this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
+    audio.playSong(LEVEL_SONG);
     this.openLevel();
     this.hud = new Hud(this, this.difficulty.level === 0 ? LEVEL_NAME : `NIVEL 1  ${this.difficulty.name}`);
     this.events.off("resume", this.releaseKeys).on("resume", this.releaseKeys);
@@ -136,6 +139,7 @@ export class PlayScene extends Phaser.Scene {
     const now = (this.now += delta);
     this.backdrop.update();
     if (this.over) return this.drawHero(now);
+    if (this.pressed("mute")) audio.toggle();
     if (this.pressed("pause")) return openOver(this, "play", "pause");
     if (this.diedAt !== undefined) {
       this.battle.update(delta, 1, this.leader());
@@ -151,7 +155,7 @@ export class PlayScene extends Phaser.Scene {
     this.battle.update(delta, this.abilities.enemyPace(now), this.leader());
     this.pickups.collect(this.player, (kind) => this.take(kind, now));
     this.checkHazards(now);
-    this.checkBoss();
+    this.checkDuels();
     this.draw(now);
   }
 
@@ -162,17 +166,34 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, 60);
   }
 
-  /** The boss room keeps the player inside and the camera still. */
-  private checkBoss(): void {
-    const { boss } = this.battle;
-    if (!boss) return;
-    if (boss.finished) return this.endRun(true);
-    if (boss.defeated) this.battle.hostile.clearInside(this.cameras.main.worldView);
-    if (boss.awake || this.player.x < boss.arena.left + 80) return;
-    boss.awake = true;
-    this.physics.world.setBounds(boss.arena.left, -200, ARENA_WIDTH, this.level.height + 600);
-    this.cameras.main.stopFollow();
-    this.cameras.main.pan(boss.arena.left + ARENA_WIDTH / 2, this.level.height, 500, "Sine.easeOut");
+  /** A duel keeps the player inside its room and the camera still. */
+  private checkDuels(): void {
+    for (const duel of this.battle.duels) {
+      if (duel.awake) {
+        if (duel.defeated) this.battle.hostile.clearInside(this.cameras.main.worldView);
+        if (!duel.finished) continue;
+        if (duel === this.battle.boss) return this.endRun(true);
+        duel.awake = false;
+        this.defeatNemesis(duel);
+        audio.playSong(LEVEL_SONG);
+        this.openLevel();
+      } else if (!duel.defeated && this.player.x >= duel.arena.left + 80) {
+        duel.awake = true;
+        audio.play("warning");
+        audio.playSong("boss");
+        if (duel === this.battle.nemesis) this.battle.dismissEnemies();
+        this.physics.world.setBounds(duel.arena.left, -200, ARENA_WIDTH, this.level.height + 600);
+        this.cameras.main.stopFollow();
+        this.cameras.main.pan(duel.arena.left + ARENA_WIDTH / 2, this.level.height, 500, "Sine.easeOut");
+      }
+    }
+  }
+
+  private defeatNemesis(at: Point): void {
+    const points = NEMESIS_POINTS * this.difficulty.score;
+    this.score += points;
+    floatText(this, { x: at.x, y: at.y - 40 }, String(points));
+    this.gainCards(NEMESIS_CARDS, at);
   }
 
   private move(now: number): void {
@@ -194,6 +215,7 @@ export class PlayScene extends Phaser.Scene {
     if (!grounded) this.leftGroundAt ??= now;
     else if (this.leftGroundAt !== undefined) {
       this.landedAt = now;
+      audio.play("land");
       this.leftGroundAt = undefined;
     }
 
@@ -203,6 +225,7 @@ export class PlayScene extends Phaser.Scene {
     }
     if (now - this.jumpPressedAt <= JUMP_BUFFER_MS && now - this.groundedAt <= COYOTE_MS) {
       this.body.setVelocityY(-JUMP);
+      audio.play("jump");
       this.jumpPressedAt = this.groundedAt = -Infinity;
     }
     // Releasing early makes a short hop.
@@ -229,6 +252,7 @@ export class PlayScene extends Phaser.Scene {
     const aims = marked.length > 0 ? marked.map((target) => towards(from, target)) : [this.aimAt];
     const { cooldownMs } = fire(this.hero, weapon, this.aimAt);
     for (const direction of aims) this.projectiles.launch(from, weapon, fire(this.hero, weapon, direction).shots);
+    audio.play(weapon !== "normal" ? weapon : this.hero === "sunrev" ? "slash" : "shot");
     this.nextShotAt = now + cooldownMs;
     this.shotAt = now;
   }
@@ -257,12 +281,14 @@ export class PlayScene extends Phaser.Scene {
     this.cards = loadGrowth()[this.hero];
     this.gained += count;
     const level = levelOf(this.cards);
+    audio.play(level > before ? "level" : "card");
     flyTo(this, this.add.image(from.x, from.y, "relic-card").setDepth(5), this.target, () => {
       floatText(this, { x: this.target.x, y: this.target.y - 60 }, level > before ? `NIVEL ${level}` : `TARJETA +${count}`);
     });
   }
 
   private take(kind: PowerUp, now: number): void {
+    audio.play("relic");
     if (kind === "speed") this.boostUntil = now + BOOST_MS;
     else if (kind === "shield") this.vitals = addShield(this.vitals);
     else if (kind === "life") this.vitals = addLife(this.vitals);
@@ -306,6 +332,8 @@ export class PlayScene extends Phaser.Scene {
   private apply({ outcome, vitals }: DamageResult, fell = false): void {
     this.vitals = vitals;
     const now = this.now;
+    if (outcome === "hurt" || outcome === "blocked") audio.play("hurt");
+    if (outcome === "lifeLost" || outcome === "gameOver") audio.play("death");
     if (outcome === "hurt") {
       this.hurtAt = now;
       this.body.setVelocityY(-JUMP / 2);
@@ -327,8 +355,10 @@ export class PlayScene extends Phaser.Scene {
     this.hurtAt = -Infinity;
     this.vitals = { ...this.vitals, invulnerableUntil: now + INVULNERABLE_MS };
     this.setCrouch(false);
-    if (this.battle.boss?.awake) {
-      this.battle.boss.sleep();
+    const duel = this.battle.duels.find(({ awake }) => awake);
+    if (duel) {
+      duel.sleep();
+      audio.playSong(LEVEL_SONG);
       this.cameras.main.panEffect.reset();
       this.openLevel();
     }
@@ -424,7 +454,7 @@ export class PlayScene extends Phaser.Scene {
   private createKeys(): void {
     const keyboard = this.input.keyboard;
     if (!keyboard) throw new Error("Keyboard input is required");
-    const { LEFT, RIGHT, UP, DOWN, A, D, W, S, SPACE, K, J, X, L, C, SHIFT, Q, ESC, P, ONE, TWO, THREE } = Phaser.Input.Keyboard.KeyCodes;
+    const { LEFT, RIGHT, UP, DOWN, A, D, W, S, SPACE, K, J, X, L, C, SHIFT, Q, ESC, P, M, ONE, TWO, THREE } = Phaser.Input.Keyboard.KeyCodes;
     const add = (...codes: number[]) => codes.map((code) => keyboard.addKey(code));
     this.keys = {
       left: add(LEFT, A),
@@ -437,6 +467,7 @@ export class PlayScene extends Phaser.Scene {
       walk: add(SHIFT),
       swap: add(Q),
       pause: add(ESC, P),
+      mute: add(M),
     };
     this.heroKeys = add(ONE, TWO, THREE);
   }

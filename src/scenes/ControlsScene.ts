@@ -11,6 +11,7 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["Q", "Cambiar de arma"],
   ["Shift", "Caminar"],
   ["Esc o P", "Pausa"],
+  ["M", "Silenciar"],
 ];
 
 export class ControlsScene extends Phaser.Scene {
@@ -20,12 +21,12 @@ export class ControlsScene extends Phaser.Scene {
 
   create({ from }: { from: string }): void {
     veil(this, 1);
-    heading(this, 320, 36, "Controles");
+    heading(this, 320, 32, "Controles");
     CONTROLS.forEach(([keys, action], i) => {
-      label(this, 300, 72 + i * 24, keys, { origin: 1, color: INK.ember });
-      label(this, 324, 72 + i * 24, action);
+      label(this, 300, 66 + i * 23, keys, { origin: 1, color: INK.ember });
+      label(this, 324, 66 + i * 23, action);
     });
-    label(this, 320, 296, "Vence al Guardián del Portón. Los braseros guardan tu avance.", { origin: 0.5 });
+    label(this, 320, 300, "Vence al Guardián del Portón. Los braseros guardan tu avance.", { origin: 0.5 });
     label(this, 320, 330, "Enter o Esc para volver", { origin: 0.5, color: INK.ash });
     onMenuKey(this, (action) => {
       if (action === "confirm" || action === "back") closeOver(this, from);

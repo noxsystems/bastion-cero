@@ -3,6 +3,7 @@ import { DIFFICULTIES, isOpen } from "../core/difficulty.ts";
 import { growthOf, MAX_LEVEL } from "../core/growth.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { HEROES, type Hero } from "../core/weapons.ts";
+import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { loadGrowth } from "../systems/Records.ts";
 import { heading, INK, label, onMenuKey, veil } from "../systems/ui.ts";
@@ -79,10 +80,12 @@ export class SelectScene extends Phaser.Scene {
 
   private step(by: number): void {
     const next = HEROES[Phaser.Math.Wrap(HEROES.indexOf(this.hero) + by, 0, HEROES.length)];
+    audio.play("move");
     if (next) this.choose(next);
   }
 
   private stepDifficulty(by: number): void {
+    audio.play("move");
     this.chosen = Phaser.Math.Wrap(this.chosen + by, 0, DIFFICULTIES.length);
     this.choose(this.hero);
   }
@@ -117,6 +120,7 @@ export class SelectScene extends Phaser.Scene {
   }
 
   private play(): void {
+    audio.play(this.open ? "confirm" : "hurt");
     if (!this.open) return void this.cameras.main.shake(120, 0.004);
     this.scene.start("play", { hero: this.hero, difficulty: DIFFICULTIES[this.chosen] });
   }

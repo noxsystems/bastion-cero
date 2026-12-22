@@ -8,6 +8,7 @@ import type { Power } from "../core/growth.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import type { Point } from "../core/vitals.ts";
 import type { Hero } from "../core/weapons.ts";
+import { audio } from "./Audio.ts";
 import type { Battle } from "./Battle.ts";
 import { flyTo } from "./effects.ts";
 import type { Level } from "./Level.ts";
@@ -105,12 +106,14 @@ export class Abilities {
   private rest(hero: Hero, now: number, effectMs = 0): void {
     this.waitMs = Math.max(COOLDOWN_MS[hero], effectMs);
     this.readyAt = now + this.waitMs;
+    audio.play("ability");
   }
 
   private cast(caster: Caster, now: number): void {
     const { ms, radius, mastered } = this.power();
     this.rest(caster.hero, now, ms);
     if (caster.hero === "magda") {
+      audio.play("explosion");
       const struck = this.battle.blast(caster.body, radius, GRENADE_DAMAGE, ms);
       caster.heal();
       if (mastered)

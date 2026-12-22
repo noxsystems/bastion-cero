@@ -77,7 +77,14 @@ try {
   let photo = 0;
   let mostBehind = 0;
   const placed = s.enemies;
-  for (const end = Date.now() + 90_000; Date.now() < end && !s.boss.awake; s = await state()) {
+  let duelled = false;
+  for (const end = Date.now() + 100_000; Date.now() < end && !s.boss.awake; s = await state()) {
+    if (!duelled && (await page.evaluate<boolean>(`${PLAY}.battle.nemesis.awake`))) {
+      duelled = true;
+      await wait(700);
+      await shot("nemesis");
+      await run("s.battle.nemesis.damage(9999)");
+    }
     if (s.jump !== jumping) {
       jumping = s.jump;
       await (jumping ? page.keyboard.down("Space") : page.keyboard.up("Space"));
@@ -89,18 +96,19 @@ try {
   await page.keyboard.up("Space");
   await page.keyboard.up("ArrowRight");
   check("the slowest hero crosses the level without falling", s.boss.awake && s.lives === 3, s);
-  check("the last checkpoint is just before the boss", s.checkpointX > 5000, s);
+  check("the nemesis stops the way until defeated", duelled, s);
+  check("the last checkpoint is just before the boss", s.checkpointX > 5700, s);
 
   check("the eight ambushes happen and enemies attack from behind", s.enemies === placed + 8 && mostBehind > 0, { placed, mostBehind, s });
 
   await wait(700);
   s = await state();
-  check("the camera frames the boss room", Math.abs(s.scrollX - 5760) < 2, s);
+  check("the camera frames the boss room", Math.abs(s.scrollX - 6400) < 2, s);
   await page.keyboard.down("ArrowLeft");
   await wait(1200);
   await page.keyboard.up("ArrowLeft");
   s = await state();
-  check("the exit is closed during the fight", s.x >= 5772 && s.x < 5790, s);
+  check("the exit is closed during the fight", s.x >= 6412 && s.x < 6430, s);
 
   await run("s.vitals = { ...s.vitals, invulnerableUntil: 0, health: 5 }");
   s = await until((v) => v.health < 5, 12_000);
@@ -125,12 +133,12 @@ try {
   const worn = (await state()).boss.health;
   await run("s.vitals = { ...s.vitals, invulnerableUntil: 0, health: 1, shield: 0 }");
   s = await until((v) => v.lives === 2 && !v.boss.awake, 20_000);
-  check("dying sends the player back and keeps the damage done", !s.boss.awake && s.boss.health <= worn && s.x > 5000 && s.x < 5760, s);
+  check("dying sends the player back and keeps the damage done", !s.boss.awake && s.boss.health <= worn && s.x > 5700 && s.x < 6400, s);
   await wait(1200);
   s = await state();
-  check("the camera follows again outside the room", s.scrollX < 5400, s);
+  check("the camera follows again outside the room", s.scrollX < 6040, s);
 
-  await run("s.vitals = { ...s.vitals, invulnerableUntil: Infinity }; s.body.reset(5860, 320)");
+  await run("s.vitals = { ...s.vitals, invulnerableUntil: Infinity }; s.body.reset(6500, 320)");
   await until((v) => v.boss.awake, 3000);
   await run("s.battle.boss.state = { ...s.battle.boss.state, health: 4 }");
   await page.keyboard.press("ArrowRight", { delay: 40 });

@@ -124,6 +124,36 @@
     "frameHeight": 73,
     "anchorX": 31
   },
+  "nemesis-cenit-fight": {
+    "frameWidth": 83,
+    "frameHeight": 94,
+    "anchorX": 47
+  },
+  "nemesis-cenit-move": {
+    "frameWidth": 59,
+    "frameHeight": 74,
+    "anchorX": 31
+  },
+  "nemesis-ferula-fight": {
+    "frameWidth": 70,
+    "frameHeight": 84,
+    "anchorX": 40
+  },
+  "nemesis-ferula-move": {
+    "frameWidth": 72,
+    "frameHeight": 74,
+    "anchorX": 40
+  },
+  "nemesis-argos-fight": {
+    "frameWidth": 63,
+    "frameHeight": 82,
+    "anchorX": 32
+  },
+  "nemesis-argos-move": {
+    "frameWidth": 78,
+    "frameHeight": 82,
+    "anchorX": 44
+  },
   "boss-slam": {
     "frameWidth": 198,
     "frameHeight": 218,

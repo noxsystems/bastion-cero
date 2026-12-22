@@ -1,16 +1,20 @@
 import Phaser from "phaser";
+import { ARENA_WIDTH } from "../core/boss.ts";
 import type { Difficulty } from "../core/difficulty.ts";
 import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
 import type { Leader } from "../core/shadow.ts";
 import type { Point } from "../core/vitals.ts";
+import type { Hero } from "../core/weapons.ts";
 import { AMBUSH_WARNING_MS, ambushEntry, AMBUSHES } from "../core/ambush.ts";
 import { TILE } from "../core/level.ts";
+import { audio } from "./Audio.ts";
 import { Attacks } from "./Attacks.ts";
-import { Boss } from "./Boss.ts";
+import { Boss, type Duel } from "./Boss.ts";
 import { BossShadow } from "./BossShadow.ts";
 import { Dummy } from "./Dummy.ts";
 import { Enemy } from "./Enemy.ts";
 import type { Level } from "./Level.ts";
+import { Nemesis } from "./Nemesis.ts";
 import { touches, type Target } from "./Projectiles.ts";
 import { label } from "./ui.ts";
 
@@ -39,6 +43,7 @@ export class Battle {
   readonly enemies: Enemy[];
   readonly dummies: Dummy[];
   readonly boss: Boss | undefined;
+  readonly nemesis: Nemesis | undefined;
   readonly hostile: Attacks;
   readonly friendly: Attacks;
   readonly shadows: Shadow[] = [];
@@ -57,6 +62,7 @@ export class Battle {
     scene: Phaser.Scene,
     level: Level,
     player: Target,
+    hero: Hero,
     difficulty: Difficulty,
     onDefeat: (kind: EnemyKind, at: Point) => void,
   ) {
@@ -69,11 +75,18 @@ export class Battle {
     this.dummies = level.find("T").map((feet) => new Dummy(scene, feet));
     const room = level.find("G")[0];
     this.boss = room && new Boss(scene, { left: room.x - TILE / 2, floor: room.y }, difficulty.health);
-    this.targets = [...this.enemies, ...this.dummies, ...(this.boss ? [this.boss] : [])];
+    const ring = level.find("N")[0];
+    this.nemesis = ring && new Nemesis(scene, hero, { left: ring.x - TILE / 2, floor: ring.y }, difficulty.health);
+    this.targets = [...this.enemies, ...this.dummies, ...this.duels];
     this.ambushes = Object.keys(AMBUSHES).flatMap((symbol) => level.find(symbol).map(({ x }) => ({ symbol, x })));
     const isWall = (x: number, y: number) => level.solid(x, y);
     this.hostile = new Attacks(scene, () => [player], isWall);
     this.friendly = new Attacks(scene, () => this.targets, isWall, 0.6);
+  }
+
+  /** Closed-room fights, in the order they happen. */
+  get duels(): Duel[] {
+    return [this.nemesis, this.boss].filter((duel) => duel !== undefined);
   }
 
   get everyTarget(): readonly Target[] {
@@ -101,9 +114,10 @@ export class Battle {
       this.hostile.launch(enemy.update(this.player, this.level, deltaMs * enemyPace));
       if (touches(enemy, Math.min(enemy.width, enemy.height) / 2, this.player)) this.player.damage(1);
     }
-    if (this.boss?.awake) {
-      this.hostile.launch(this.boss.update(this.player, deltaMs * enemyPace));
-      if (this.boss.alive && this.boss.overlaps(this.player)) this.player.damage(1);
+    for (const duel of [this.nemesis, this.boss]) {
+      if (!duel?.awake) continue;
+      this.hostile.launch(duel.update(this.player, deltaMs * enemyPace));
+      if (duel.alive && duel.overlaps(this.player)) this.player.damage(1);
     }
     this.updateShadows(deltaMs, leader);
     this.updateFires(deltaMs);
@@ -112,6 +126,7 @@ export class Battle {
     for (const enemy of this.enemies) {
       if (enemy.alive || this.defeated.has(enemy)) continue;
       this.defeated.add(enemy);
+      audio.play("defeat");
       this.onDefeat(enemy.kind, { x: enemy.x, y: enemy.y });
     }
   }
@@ -126,7 +141,19 @@ export class Battle {
     }
   }
 
+  /** The nemesis fights alone: everyone else leaves, without points or cards. */
+  dismissEnemies(): void {
+    for (const enemy of this.enemies) {
+      if (!enemy.alive || enemy.x > (this.nemesis?.arena.left ?? 0) + ARENA_WIDTH) continue;
+      enemy.health = 0;
+      enemy.destroy();
+      this.defeated.add(enemy);
+    }
+    this.hostile.clearInside(this.scene.cameras.main.worldView);
+  }
+
   private spring(symbol: string): void {
+    if (this.nemesis?.awake) return;
     const floor = this.level.height - 2 * TILE;
     const { kind, feet } = ambushEntry(symbol, this.player.x, this.scene.cameras.main.worldView, this.level, floor);
     const enemy = new Enemy(this.scene, kind, feet, false, this.difficulty.health);
@@ -136,6 +163,7 @@ export class Battle {
 
   /** A blinking mark on the side the ambush comes from. */
   private announce(from: "behind" | "above"): void {
+    audio.play("warning");
     const [x, y] = from === "behind" ? [18, 250] : [420, 70];
     const mark = label(this.scene, x, y - 20, "!", { size: 40, origin: 0.5, color: "#ff6a3c" });
     this.scene.tweens.add({

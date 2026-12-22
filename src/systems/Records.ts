@@ -4,6 +4,7 @@ import type { Hero } from "../core/weapons.ts";
 
 const RANKING = "bastion-cero.ranking";
 const GROWTH = "bastion-cero.growth";
+const MUTED = "bastion-cero.muted";
 const NAME = "bastion-cero.name";
 
 export function loadRanking(): readonly RankingRecord[] {
@@ -25,6 +26,14 @@ export function loadGrowth(): GrowthCards {
 
 export function saveCards(hero: Hero, cards: number): void {
   write(GROWTH, JSON.stringify(addCards(loadGrowth(), hero, cards)));
+}
+
+export function loadMuted(): boolean {
+  return read(MUTED) === "yes";
+}
+
+export function saveMuted(muted: boolean): void {
+  write(MUTED, muted ? "yes" : "no");
 }
 
 function read(item: string): string | null {

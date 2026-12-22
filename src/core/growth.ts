@@ -8,6 +8,7 @@ export const NO_GROWTH: GrowthCards = { sunrev: 0, magda: 0, sibila: 0 };
 /** Mastery. Levels go on above it, each one much more expensive. */
 export const MAX_LEVEL = 5;
 export const BOSS_CARDS = 3;
+export const NEMESIS_CARDS = 5;
 const DEFEATS_PER_CARD = 4;
 /** How long Magda's grenade keeps burning. */
 export const BURN_MS = 1000;

@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { closeOver, heading, Menu, onKey, onMenuKey, openOver, veil } from "../systems/ui.ts";
+import { audio } from "../systems/Audio.ts";
+import { closeOver, heading, Menu, onKey, onMenuKey, openOver, SOUND_OPTION, veil } from "../systems/ui.ts";
 
 export class PauseScene extends Phaser.Scene {
   menu!: Menu;
@@ -10,6 +11,8 @@ export class PauseScene extends Phaser.Scene {
 
   create({ from }: { from: string }): void {
     veil(this, 0.7);
+    audio.duck(true);
+    this.events.once("shutdown", () => audio.duck(false));
     heading(this, 320, 96, "Pausa");
     const leave = (next: string) => {
       this.scene.stop(from);
@@ -18,6 +21,7 @@ export class PauseScene extends Phaser.Scene {
     this.menu = new Menu(this, 320, 150, [
       { text: "CONTINUAR", run: () => closeOver(this, from) },
       { text: "CONTROLES", run: () => openOver(this, "pause", "controls") },
+      SOUND_OPTION,
       { text: "REINICIAR", run: () => leave("play") },
       { text: "SALIR AL INICIO", run: () => leave("title") },
     ]);

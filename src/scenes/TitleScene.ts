@@ -1,7 +1,8 @@
 import Phaser from "phaser";
+import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { Level } from "../systems/Level.ts";
-import { heading, INK, label, Menu, onMenuKey, openOver } from "../systems/ui.ts";
+import { heading, INK, label, Menu, onMenuKey, openOver, SOUND_OPTION } from "../systems/ui.ts";
 
 const FLOOR = [...Array<string>(11).fill(".".repeat(20)), "#".repeat(20)];
 const FEET = 352;
@@ -18,6 +19,8 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     this.travelled = 0;
+    audio.playSong("title");
+    audio.duck(false);
     this.backdrop = new Backdrop(this);
     // The gear sun is the last letter of the title.
     this.backdrop.sun.setPosition(372, 122).setDepth(10);
@@ -36,6 +39,7 @@ export class TitleScene extends Phaser.Scene {
       { text: "JUGAR", run: () => this.scene.start("select") },
       { text: "CONTROLES", run: () => openOver(this, "title", "controls") },
       { text: "RANKING", run: () => openOver(this, "title", "ranking") },
+      SOUND_OPTION,
     ]);
     label(this, 320, 332, "Flechas para elegir, Enter para confirmar", { origin: 0.5, color: INK.ash });
     onMenuKey(this, (action) => this.menu.handle(action));

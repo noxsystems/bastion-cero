@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { audio } from "./systems/Audio.ts";
 import { BootScene } from "./scenes/BootScene.ts";
 import { ControlsScene } from "./scenes/ControlsScene.ts";
 import { PauseScene } from "./scenes/PauseScene.ts";
@@ -23,6 +24,6 @@ const game = new Phaser.Game({
 
 // For the browser checks only; absent from production builds.
 if (import.meta.env.DEV) {
-  Object.assign(window, { bastion: game });
+  Object.assign(window, { bastion: game, bastionAudio: audio });
   game.registry.set("testLevel", new URLSearchParams(location.search).get("level") === "test");
 }

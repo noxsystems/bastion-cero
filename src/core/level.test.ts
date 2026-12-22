@@ -7,7 +7,7 @@ const at = (x: number, y: number) => CASTLE_LEVEL[y]?.[x] ?? ".";
 describe("castle level", () => {
   it("is a full grid of twelve rows", () => {
     expect(CASTLE_LEVEL).toHaveLength(12);
-    expect(new Set(CASTLE_LEVEL.map((row) => row.length))).toEqual(new Set([200]));
+    expect(new Set(CASTLE_LEVEL.map((row) => row.length))).toEqual(new Set([220]));
   });
 
   it("has one start, two checkpoints, one boss room and every box and enemy", () => {
@@ -29,6 +29,18 @@ describe("castle level", () => {
   });
 
   it("ends in a boss room one screen wide", () => {
-    expect(CASTLE_LEVEL[9]?.indexOf("G")).toBe(180);
+    expect(CASTLE_LEVEL[9]?.indexOf("G")).toBe(200);
+  });
+
+  it("puts the nemesis past the middle, in a closed room before the last checkpoint", () => {
+    const row = CASTLE_LEVEL[9] ?? "";
+    const start = row.indexOf("N");
+    expect(count("N")).toBe(1);
+    expect(start % 20).toBe(0);
+    expect(start).toBeGreaterThan(110);
+    expect(start).toBeLessThan(row.lastIndexOf("C"));
+    const room = CASTLE_LEVEL.map((line) => line.slice(start, start + 20));
+    expect(room.join("").replaceAll("#", "").replaceAll(".", "")).toBe("N");
+    expect(room[10]).toBe("#".repeat(20));
   });
 });

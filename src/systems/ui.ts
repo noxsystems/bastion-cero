@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import "@fontsource/jacquard-24/latin.css";
 import "@fontsource/jersey-10/latin.css";
+import { audio } from "./Audio.ts";
 
 const BODY_FONT = '"Jersey 10"';
 const TITLE_FONT = '"Jacquard 24"';
@@ -12,10 +13,12 @@ export async function loadFonts(): Promise<void> {
   await Promise.all([document.fonts.load(`20px ${BODY_FONT}`, "ÁÉÍÓÚÑ"), document.fonts.load(`48px ${TITLE_FONT}`, "Ó")]);
 }
 
+const ALIGN = { 0: "left", 0.5: "center", 1: "right" };
+
 interface LabelStyle {
   readonly size?: 20 | 40;
   readonly color?: string;
-  readonly origin?: number;
+  readonly origin?: 0 | 0.5 | 1;
   readonly width?: number;
 }
 
@@ -25,7 +28,7 @@ export function label(scene: Phaser.Scene, x: number, y: number, text: string, s
   return scene.add
     .text(x, y, text, {
       fontFamily: BODY_FONT, fontSize: `${size}px`, color, stroke: INK.dark, strokeThickness: 4,
-      align: origin === 0.5 ? "center" : origin === 1 ? "right" : "left",
+      align: ALIGN[origin],
       ...(width === undefined ? {} : { wordWrap: { width } }),
     })
     .setOrigin(origin, 0)
@@ -53,9 +56,10 @@ const ACTIONS: Record<string, MenuAction> = {
   Enter: "confirm", NumpadEnter: "confirm", Space: "confirm", KeyJ: "confirm", Escape: "back",
 };
 
-/** Confirm and back ignore a key that is still held from the previous screen. */
+/** Confirm and back ignore a key that is still held from the previous screen. M mutes on every menu. */
 export function onMenuKey(scene: Phaser.Scene, handle: (action: MenuAction) => void): void {
   onKey(scene, (event) => {
+    if (event.code === "KeyM" && !event.repeat) audio.toggle();
     const action = ACTIONS[event.code];
     if (action && !(event.repeat && (action === "confirm" || action === "back"))) handle(action);
   });
@@ -68,9 +72,12 @@ export function onKey(scene: Phaser.Scene, handle: (event: KeyboardEvent) => voi
 }
 
 export interface MenuOption {
-  readonly text: string;
+  readonly text: string | (() => string);
   run(): void;
 }
+
+/** Turns the sound on and off. Its text follows the M key too. */
+export const SOUND_OPTION: MenuOption = { text: () => `SONIDO: ${audio.muted ? "NO" : "SÍ"}`, run: () => audio.toggle() };
 
 /** Vertical list of options, for keyboard and mouse. The eclipse ring marks the chosen one. */
 export class Menu {
@@ -82,31 +89,44 @@ export class Menu {
   constructor(scene: Phaser.Scene, x: number, y: number, options: readonly MenuOption[]) {
     this.options = options;
     this.labels = options.map(({ text }, i) =>
-      label(scene, x, y + i * 24, text, { origin: 0.5 })
+      label(scene, x, y + i * 24, read(text), { origin: 0.5 })
         .setInteractive({ useHandCursor: true })
         .on("pointerover", () => this.choose(i))
-        .on("pointerup", () => options[i]?.run()),
+        .on("pointerup", () => this.handle("confirm")),
     );
     this.ring = scene.add.circle(0, 0, 5, 0x120d18).setStrokeStyle(2, 0xff9a3c).setScrollFactor(0).setDepth(10);
     this.choose(0);
+    const refresh = () => {
+      for (const [i, { text }] of options.entries()) this.labels[i]?.setText(read(text));
+    };
+    scene.events.on("update", refresh);
+    scene.events.once("shutdown", () => scene.events.off("update", refresh));
   }
 
   get chosen(): string {
-    return this.options[this.index]?.text ?? "";
+    return this.labels[this.index]?.text ?? "";
   }
 
   handle(action: MenuAction): void {
-    if (action === "up") this.choose(this.index - 1);
-    else if (action === "down") this.choose(this.index + 1);
-    else if (action === "confirm") this.options[this.index]?.run();
+    if (action === "up" || action === "down") {
+      audio.play("move");
+      this.choose(this.index + (action === "up" ? -1 : 1));
+    } else if (action === "confirm") {
+      audio.play("confirm");
+      this.options[this.index]?.run();
+    }
   }
 
   private choose(index: number): void {
     this.index = Phaser.Math.Wrap(index, 0, this.options.length);
-    this.labels.forEach((text, i) => text.setColor(i === this.index ? INK.ember : INK.bone));
+    for (const [i, text] of this.labels.entries()) text.setColor(i === this.index ? INK.ember : INK.bone);
     const text = this.labels[this.index];
     if (text) this.ring.setPosition(Math.round(text.getTopLeft().x) - 12, text.y + Math.round(text.height / 2));
   }
+}
+
+function read(text: string | (() => string)): string {
+  return typeof text === "string" ? text : text();
 }
 
 /** Opens a scene on top and freezes `from` until it closes. */

@@ -6,12 +6,21 @@ import { bossPose } from "../core/bossPoses.ts";
 import type { Attack } from "../core/enemies.ts";
 import type { Point } from "../core/vitals.ts";
 import sprites from "../generated/sprites.json";
+import { LifeBar } from "./LifeBar.ts";
 import type { Target } from "./Projectiles.ts";
 
-const BAR = { x: 170, y: 336, width: 300, height: 8 };
+/** A fight in a closed room: the nemesis and the gatekeeper. */
+export interface Duel extends Target {
+  readonly arena: Arena;
+  readonly defeated: boolean;
+  /** The defeat has been seen to the end. */
+  readonly finished: boolean;
+  awake: boolean;
+  sleep(): void;
+}
 
 /** The Gatekeeper. He sleeps until the player enters his room. */
-export class Boss implements Target {
+export class Boss implements Duel {
   readonly width = BOSS_SIZE.width;
   readonly height = BOSS_SIZE.height;
   readonly arena: Arena;
@@ -22,14 +31,14 @@ export class Boss implements Target {
   private clock = 0;
   private fallenMs = 0;
   private flashMs = 0;
-  private readonly bar: Phaser.GameObjects.Graphics;
+  private readonly bar: LifeBar;
 
   constructor(scene: Phaser.Scene, arena: Arena, toughness = 1) {
     this.arena = arena;
     this.toughness = toughness;
     this.state = spawnBoss(arena);
     this.body = scene.add.sprite(0, 0, "boss-slam");
-    this.bar = scene.add.graphics().setScrollFactor(0).setDepth(10);
+    this.bar = new LifeBar(scene, "GUARDIÁN DEL PORTÓN");
     this.draw();
   }
 
@@ -97,11 +106,6 @@ export class Boss implements Target {
       .setPosition(Math.round(this.x), Math.round(this.arena.floor - lift));
     if (this.flashMs > 0) this.body.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else this.body.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
-    this.bar.clear();
-    if (!this.awake || this.defeated) return;
-    this.bar.fillStyle(0x120d18, 0.8).fillRect(BAR.x - 2, BAR.y - 2, BAR.width + 4, BAR.height + 4);
-    this.bar
-      .fillStyle(isAngry(this.state) ? 0xe8542c : 0x6fd0ff)
-      .fillRect(BAR.x, BAR.y, (BAR.width * health) / BOSS_HEALTH, BAR.height);
+    this.bar.draw(this.alive ? health / BOSS_HEALTH : undefined, isAngry(this.state));
   }
 }
