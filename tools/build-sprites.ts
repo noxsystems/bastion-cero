@@ -1,5 +1,4 @@
 /** Turns every generated sheet into game sprites. Usage: pnpm sprites:build */
-import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { ART_DETAIL } from "../src/core/art.ts";
@@ -58,12 +57,10 @@ async function open(source: string) {
   return { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
 }
 
-/** Six frames, and six more drawn between them when their sheet exists. */
+/** Six frames, and six more drawn between them. The game asks for all of them: without their sheet nothing is built. */
 async function buildRun(folder: string, height: number): Promise<Sheet> {
   const run = buildSheet(await open(`assets-src/${folder}/run.png`), 7, height, "head", true);
-  const extra = `assets-src/${folder}/run-between.png`;
-  if (!existsSync(extra)) return run;
-  const image = await open(extra);
+  const image = await open(`assets-src/${folder}/run-between.png`);
   const between = (size: number) => buildSheet(image, 7, size, "head", true);
   // Each generated sheet draws the runner a little bigger or smaller next to the standing pose.
   return weave(run, repaint(between((height * strideOf(run)) / strideOf(between(height))), run));
