@@ -5,13 +5,15 @@ import { EMPTY_ARSENAL, inHand, pickUp, swap, type Arsenal } from "../core/arsen
 import { HERO_STATS } from "../core/heroes.ts";
 import { DIFFICULTIES, type Difficulty } from "../core/difficulty.ts";
 import { BOSS_CARDS, cardDrop, growthOf, levelOf, NEMESIS_CARDS, powerOf } from "../core/growth.ts";
-import { CASTLE_LEVEL, TEST_LEVEL, TILE } from "../core/level.ts";
+import { TEST_LEVEL, TILE } from "../core/level.ts";
+import { nextStage, startRun, vitalsFor, type Run } from "../core/run.ts";
 import type { Leader } from "../core/shadow.ts";
+import { STAGES, type Stage } from "../core/stages.ts";
 import {
-  addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, newVitals, reachCheckpoint, withMaxHealth,
+  addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, reachCheckpoint, withMaxHealth,
   type DamageResult, type Point, type Vitals,
 } from "../core/vitals.ts";
-import { ENEMY_POINTS, NEMESIS_POINTS, victoryScore } from "../core/score.ts";
+import { bossScore, ENEMY_POINTS, NEMESIS_POINTS, victoryScore } from "../core/score.ts";
 import { fire, HEROES, type Hero } from "../core/weapons.ts";
 import { Abilities } from "../systems/Abilities.ts";
 import { audio } from "../systems/Audio.ts";
@@ -25,7 +27,7 @@ import { Level } from "../systems/Level.ts";
 import { Pickups, type PowerUp } from "../systems/Pickups.ts";
 import { Projectiles, type Target } from "../systems/Projectiles.ts";
 import { loadGrowth, saveCards } from "../systems/Records.ts";
-import { openOver } from "../systems/ui.ts";
+import { heading, openOver } from "../systems/ui.ts";
 import type { RunResult } from "./ResultScene.ts";
 
 const JUMP = 430;
@@ -40,10 +42,10 @@ const WALK = 0.45;
 const DYING_MS = 900;
 /** Distance from the body to where shots appear. */
 const MUZZLE: Record<Hero, number> = { sunrev: 24, magda: 34, sibila: 20 };
-const LEVEL_SONG = "castle";
-const LEVEL_NAME = "NIVEL 1  EL PORTÓN";
+const BANNER_MS = { shown: 1400, fade: 500 };
 /** Time to see the end of the fight before the result covers it. */
 const RESULT_DELAY_MS = { won: 700, lost: 1100 };
+const NEXT_STAGE = { delayMs: 1500, fadeMs: 500 };
 
 type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk" | "swap" | "pause" | "mute";
 
@@ -78,6 +80,10 @@ export class PlayScene extends Phaser.Scene {
   difficulty: Difficulty = DIFFICULTIES[0];
   /** Growth cards of this hero, over every run. */
   cards = 0;
+  run: Run = startRun();
+  /** The run the next start of the scene takes. Without one it begins a new campaign. */
+  private upcoming: Run | undefined;
+  private stage!: Stage;
   private defeats = 0;
   private gained = 0;
   /** Milliseconds played. It stops with the pause, so cooldowns do too. */
@@ -97,21 +103,28 @@ export class PlayScene extends Phaser.Scene {
     if (hero) this.hero = hero;
     if (difficulty) this.difficulty = difficulty;
     this.cards = loadGrowth()[this.hero];
-    this.defeats = this.gained = 0;
+    this.run = this.upcoming ?? startRun();
+    this.upcoming = undefined;
+    const stage = STAGES[this.run.stage];
+    if (!stage) throw new Error(`There is no stage ${this.run.stage + 1}`);
+    this.stage = stage;
+    this.defeats = this.run.defeats;
+    this.gained = this.run.gained;
     this.over = this.won = false;
-    this.score = this.now = 0;
+    this.score = this.run.score;
+    this.now = 0;
     this.facing = 1;
     this.crouching = false;
     this.groundedAt = this.jumpPressedAt = -Infinity;
     this.dropUntil = this.nextShotAt = this.boostUntil = 0;
-    this.arsenal = EMPTY_ARSENAL;
+    this.arsenal = this.run.arsenal;
     this.shotAt = this.hurtAt = this.landedAt = -Infinity;
     this.leftGroundAt = this.diedAt = undefined;
 
     this.backdrop = new Backdrop(this);
-    this.level = new Level(this, this.registry.get("testLevel") ? TEST_LEVEL : CASTLE_LEVEL);
+    this.level = new Level(this, this.registry.get("testLevel") ? TEST_LEVEL : stage.map);
     const start = this.level.find("P")[0] ?? { x: TILE, y: TILE };
-    this.vitals = newVitals(HERO_STATS[this.hero].health, start);
+    this.vitals = vitalsFor(this.run, HERO_STATS[this.hero].health, start);
 
     this.createPlayer(start);
     this.target = this.createTarget();
@@ -130,9 +143,11 @@ export class PlayScene extends Phaser.Scene {
 
     this.body.setCollideWorldBounds(true);
     this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
-    audio.playSong(LEVEL_SONG);
+    audio.playSong(this.stage.song);
     this.openLevel();
-    this.hud = new Hud(this, this.difficulty.level === 0 ? LEVEL_NAME : `NIVEL 1  ${this.difficulty.name}`);
+    const number = this.run.stage + 1;
+    this.hud = new Hud(this, `NIVEL ${number}  ${this.difficulty.level === 0 ? stage.name.toUpperCase() : this.difficulty.name}`);
+    if (this.run.stage > 0) this.announce(`Nivel ${number}: ${stage.name}`);
     this.events.off("resume", this.releaseKeys).on("resume", this.releaseKeys);
   }
 
@@ -158,6 +173,11 @@ export class PlayScene extends Phaser.Scene {
     this.checkHazards(now);
     this.checkDuels();
     this.draw(now);
+  }
+
+  private announce(text: string): void {
+    const banner = heading(this, 320, 120, text);
+    this.tweens.add({ targets: banner, alpha: 0, delay: BANNER_MS.shown, duration: BANNER_MS.fade, onComplete: () => banner.destroy() });
   }
 
   /** The camera follows the player through the whole level. */
@@ -191,7 +211,7 @@ export class PlayScene extends Phaser.Scene {
     if (duel === this.battle.boss) return this.endRun(true);
     duel.awake = false;
     this.defeatNemesis(duel);
-    audio.playSong(LEVEL_SONG);
+    audio.playSong(this.stage.song);
     this.openLevel();
   }
 
@@ -368,7 +388,7 @@ export class PlayScene extends Phaser.Scene {
       if (duel.defeated) this.settle(duel);
       else {
         duel.sleep();
-        audio.playSong(LEVEL_SONG);
+        audio.playSong(this.stage.song);
         this.openLevel();
       }
       if (this.over) return;
@@ -382,16 +402,36 @@ export class PlayScene extends Phaser.Scene {
     this.won = won;
     if (!won) this.diedAt = this.now;
     this.physics.pause();
-    if (won) {
-      this.score = victoryScore(this.score, this.vitals.lives, this.difficulty.score);
-      this.gainCards(BOSS_CARDS, this.target);
-    }
+    if (won) this.gainCards(BOSS_CARDS, this.target);
+    const { score, vitals: { lives }, arsenal, defeats, gained } = this;
+    const next = won ? nextStage(this.run, { score: bossScore(score, this.difficulty.score), lives, arsenal, defeats, gained }, STAGES.length) : undefined;
+    if (next) this.score = next.score;
+    else if (won) this.score = victoryScore(score, lives, this.difficulty.score);
     this.draw(this.now);
+    if (next) return this.travel(next);
     const result: RunResult = {
       won, score: this.score, lives: this.vitals.lives, hero: this.hero, bonus: this.difficulty.score,
-      cards: this.gained, level: levelOf(this.cards),
+      cards: this.gained, level: levelOf(this.cards), stage: this.run.stage,
     };
     this.time.delayedCall(won ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost, () => this.scene.launch("result", result));
+  }
+
+  /** After a game over: the next start is a new run from the stage where the hero fell. */
+  retryStage(): void {
+    this.upcoming = startRun(this.run.stage);
+  }
+
+  /** Leaves for the next stage. */
+  private travel(next: Run): void {
+    audio.playSong(undefined);
+    audio.play("victory");
+    this.time.delayedCall(NEXT_STAGE.delayMs, () => {
+      this.cameras.main.fadeOut(NEXT_STAGE.fadeMs);
+      this.cameras.main.once("camerafadeoutcomplete", () => {
+        this.upcoming = next;
+        this.scene.restart();
+      });
+    });
   }
 
   private draw(now: number): void {

@@ -2,9 +2,11 @@ import Phaser from "phaser";
 import { erase, moveCursor, newInitials, turnLetter, typeLetter, type Initials } from "../core/initials.ts";
 import { rankFor } from "../core/ranking.ts";
 import { BOSS_POINTS, formatScore, LIFE_BONUS } from "../core/score.ts";
+import { STAGES } from "../core/stages.ts";
 import type { Hero } from "../core/weapons.ts";
 import { audio } from "../systems/Audio.ts";
 import { lastName, loadRanking, saveRecord } from "../systems/Records.ts";
+import type { PlayScene } from "./PlayScene.ts";
 import { heading, INK, label, Menu, onKey, onMenuKey, openOver, veil } from "../systems/ui.ts";
 
 export interface RunResult {
@@ -16,6 +18,8 @@ export interface RunResult {
   readonly bonus: number;
   readonly cards: number;
   readonly level: number;
+  /** Position of the last stage reached, from 0. */
+  readonly stage: number;
 }
 
 /** Buttons mashed in the heat of the fight must not skip this screen. */
@@ -34,15 +38,15 @@ export class ResultScene extends Phaser.Scene {
   create(result: RunResult): void {
     this.result = result;
     this.menu = this.entry = undefined;
-    const { won, score, lives, bonus, cards, level } = result;
+    const { won, score, lives, bonus, cards, level, stage } = result;
     audio.playSong(undefined);
     audio.play(won ? "victory" : "gameOver");
     veil(this, 0.72);
     heading(this, 320, 62, won ? "Victoria" : "Game Over", 72);
-    label(this, 320, 102, won ? "El Guardián ha caído. El portón está abierto." : "El castillo sigue en pie.", { origin: 0.5 });
+    label(this, 320, 102, won ? (STAGES[stage]?.victory ?? "") : `Caíste en el nivel ${stage + 1}. El castillo sigue en pie.`, { origin: 0.5 });
     label(this, 320, 128, formatScore(score), { size: 40, origin: 0.5, color: INK.ember });
-    const growth = `Tarjetas +${cards}   Nivel ${level}`;
-    const bonuses = `Guardián +${BOSS_POINTS * bonus}   Vidas ${lives} x ${LIFE_BONUS * bonus}   `;
+    const growth = `Tarjetas +${cards}   Crecimiento ${level}`;
+    const bonuses = `Jefe +${BOSS_POINTS * bonus}   Vidas ${lives} x ${LIFE_BONUS * bonus}   `;
     label(this, 320, 168, won ? bonuses + growth : growth, { origin: 0.5, color: INK.ash });
 
     const rank = rankFor(loadRanking(), score);
@@ -87,8 +91,16 @@ export class ResultScene extends Phaser.Scene {
       this.scene.stop("play");
       this.scene.start(next);
     };
+    const { won, stage } = this.result;
+    const retry = () => {
+      this.scene.get<PlayScene>("play").retryStage();
+      leave("play");
+    };
+    const again = won
+      ? { text: "JUGAR DE NUEVO", run: () => leave("play") }
+      : { text: stage === 0 ? "REINTENTAR" : `CONTINUAR EN EL NIVEL ${stage + 1}`, run: retry };
     const menu = new Menu(this, 320, 200, [
-      { text: this.result.won ? "JUGAR DE NUEVO" : "REINTENTAR", run: () => leave("play") },
+      again,
       { text: "CAMBIAR PERSONAJE", run: () => leave("select") },
       { text: "RANKING", run: () => openOver(this, "result", "ranking") },
       { text: "INICIO", run: () => leave("title") },

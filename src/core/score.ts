@@ -5,9 +5,14 @@ export const BOSS_POINTS = 2000;
 export const NEMESIS_POINTS = 1000;
 export const LIFE_BONUS = 500;
 
-/** Final score after beating the boss. `factor` comes from the difficulty. */
+/** Score after beating a boss. `factor` comes from the difficulty. */
+export function bossScore(score: number, factor = 1): number {
+  return score + factor * BOSS_POINTS;
+}
+
+/** Final score after beating the last boss, with the lives left. */
 export function victoryScore(score: number, lives: number, factor = 1): number {
-  return score + factor * (BOSS_POINTS + lives * LIFE_BONUS);
+  return bossScore(score, factor) + factor * lives * LIFE_BONUS;
 }
 
 export function formatScore(score: number): string {
