@@ -52,6 +52,12 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
   - Punto débil: después de cada ataque queda agotado con el núcleo abierto y recibe el doble de daño; con el núcleo cerrado recibe la mitad.
   - Al derrotarlo se gana el nivel. Al perder una vida, el jefe conserva su salud.
 - **S17 Mapa del nivel 1.** Desierto de entrada, patio en ruinas, muralla con pozos y sala del jefe. Cada enemigo aparece primero solo y después combinado. Las cuatro cajas de arma y los tres potenciadores aparecen al menos una vez, con dos checkpoints; el segundo, antes del jefe.
+- **S18 Némesis.** Usuario: "hacer nemesis para cada uno de nuestros personajes". Eligió: aparece a mitad del nivel, en un duelo antes del segundo checkpoint; suelta varias tarjetas y el Guardián sigue siendo el jefe final. Cada personaje enfrenta a la suya. Los diseños se muestran al usuario antes de animarlos.
+- **S19 Tarjetas de crecimiento.** Usuario: "que su habilidad especial dure mas tiempo", "cad vez va a ser mas dificil aumentar el timpo una vez que se llegue al max es decir tenemos estadistica por encima de un max". Eligió: se guardan por personaje entre partidas, aunque pierda.
+  - Sunrev al máximo: "invocar a un jefe por cierto tiempo".
+  - Magda al máximo: "le permite absorber vitalidad para recuperarse y el rango de esplosion aumenta".
+  - Sibila al máximo: "le permite apuntar a multiples eenemigos".
+- **S20 Dificultad.** Usuario: "conforme aumenta hagamos una opcion para aumentar la dificultad". Eligió: la elige el jugador junto al personaje; los niveles más duros se abren al crecer y dan más tarjetas y más puntos.
 
 ## Tasks
 
@@ -62,8 +68,11 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - [x] T5a Enemigos, atributos y habilidades (S3-S5, S13-S15) | inline | commit: 2498895
 - [x] T5b Animaciones de los personajes en el juego (S3-S5, S10) | inline + Codex | commit: 87a0ec1, 5675b2b
 - [x] T6 Nivel del castillo, arte de enemigos y jefe (S1, S2) | inline + Codex | commit: 31e9074, 18ee29a, 5f2d815, 6937818, 714fe3d, f1daf6e
-- [ ] T7 Pantallas, HUD y ranking local (S8) | inline | commit: -
+- [x] T7 Pantallas, HUD y ranking local (S8) | inline | commit: 80ca979, 5ea7cbc
 - [ ] T8 Música y efectos (S9) | inline | commit: -
+- [ ] T10 Tarjetas de crecimiento y habilidades al máximo (S19) | inline | commit: -
+- [ ] T11 Dificultad elegible (S20) | inline | commit: -
+- [ ] T12 Némesis de los tres personajes (S18) | inline + Codex | commit: -
 - [ ] T9 Partida completa en navegador, de inicio a victoria y a Game Over (S1-S10) | inline | commit: -
 
 ## Log
@@ -94,3 +103,6 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L24 (2026-12-21, usuario)** "dos cosas a mejorar uno los diapros se cortan, dos para obtener habilidades se ven raro las cajas con letras desentonan, y por ultimo por lo menos con sunrev la sombra se va para otro lado no acompañá el movimieno del jugador a que me refiero se mueve en direccion contraria".
 - **L25 (2026-12-21)** Hecho lo de L24: disparos de pantalla completa con dibujo propio, reliquias en lugar de letras, explosiones y sombra que acompaña al jugador. 90 pruebas unitarias, build, `pnpm smoke` (83) y `pnpm smoke:castle` (11) pasan.
 - **L26 (2026-12-21, usuario)** "en la proxima iteracion paras y preparas relevo". Relevo en `odd/HANDOFF.md`.
+- **L27 (2026-12-21, usuario)** "unos ajustes a realizar, 1 vamos a hacer nemesis para cada uno de nuestros personajes, y darles tarjetas de crecimiento, para que van a servir para que su habilidad especial dure mas tiempo, la habilidad especial de sunrev una vez que este maxeado para invocar sobra es invocar a un jefe por cierto tiempo cad vez va a ser mas dificil aumentar el timpo una vez que se llegue al max es decir tenemos estadistica por encima de un max, para la curandera su max le permite absorber vitalidad para recuperarse y el rango de esplosion aumenta, y para el personaje que puede ver movimientos adelante su max le permite apuntar a multiples eenemigos, conforme aumenta hagamos una opcion para aumentar la dificultad"
+- **L28 (2026-12-21, usuario)** Eligió: tarjetas guardadas por personaje; némesis a mitad del nivel; dificultad elegida por el jugador.
+- **L29 (2026-12-21)** T7: 108 pruebas unitarias, `pnpm smoke:screens` (27), `pnpm smoke` (83) y `pnpm smoke:castle` (11) pasan. Lámina `nemesis-v1.png` (Cenit, Doctor Férula y Argos) espera el visto bueno del usuario.
