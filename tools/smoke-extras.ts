@@ -122,8 +122,8 @@ try {
 
   const secret = await run<{ x: number; y: number }>('s.level.find("$")[0]');
   const [lives, cards] = [await run<number>("s.vitals.lives"), await run<number>("s.cards")];
-  await run(`(s.vitals = { ...s.vitals, lives: 3 }, s.body.reset(${secret.x} + 80, ${secret.y} - 2), s.facing = -1, 0)`);
-  await wait(300);
+  await run(`(s.vitals = { ...s.vitals, lives: 3 }, s.battle.ambushes.length = 0, s.battle.enemies.forEach((e) => { if (e.alive) { e.health = 0; e.destroy(); s.battle.defeated.add(e); } }), s.body.reset(${secret.x} + 80, ${secret.y} - 2), s.facing = -1, 0)`);
+  await wait(900);
   await shot("secret-hidden");
   await stick(-0.5, 0);
   await button(X, true);

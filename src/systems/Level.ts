@@ -10,8 +10,10 @@ import type { Point } from "../core/vitals.ts";
 const BAND = 12;
 
 const STONE_HITS = 2;
+/** Someone standing shoots at the edge between two stones. */
+const GRAZE = 12;
 /** A secret can be seen, but only by who looks for it. */
-const SECRET_ALPHA = 0.4;
+const SECRET_ALPHA = 0.6;
 /** Broken lines over a stone, in game pixels. */
 const CRACKS = [[[5, 0], [9, 8], [5, 14], [13, 20], [10, 31]], [[9, 8], [19, 11], [24, 6], [31, 9]], [[13, 20], [22, 22], [27, 31]]] as const;
 /** A pale edge under the dark line gives it depth. */
@@ -89,14 +91,16 @@ export class Level implements World {
     );
   }
 
-  /** A shot against a wall. Cracked stones fall at the second one. */
+  /** A shot against a wall. Cracked stones fall at the second one, even if it only grazed them. */
   crack(x: number, y: number): void {
-    const [column, row] = [Math.floor(x / TILE), Math.floor(y / TILE)];
-    const stone = this.stones.get(`${column},${row}`);
-    if (!stone) return;
-    stone.hits++;
-    stone.view.setAlpha(1);
-    if (stone.hits >= STONE_HITS) this.fell(column, row);
+    const column = Math.floor(x / TILE);
+    for (const row of new Set([y - GRAZE, y + GRAZE].map((at) => Math.floor(at / TILE)))) {
+      const stone = this.stones.get(`${column},${row}`);
+      if (!stone) continue;
+      stone.hits++;
+      stone.view.setAlpha(1);
+      if (stone.hits >= STONE_HITS) this.fell(column, row);
+    }
   }
 
   /** Brings down every cracked stone that an explosion reaches. */

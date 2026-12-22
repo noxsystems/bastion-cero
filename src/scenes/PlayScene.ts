@@ -178,11 +178,12 @@ export class PlayScene extends GameScene {
     this.hud = new Hud(this, `NIVEL ${number}  ${this.difficulty.level === 0 ? stage.name.toUpperCase() : this.difficulty.name}`);
     if (this.run.stage > 0) this.announce(`Nivel ${number}: ${stage.name}`);
     this.events.off("resume", this.releaseKeys).on("resume", this.releaseKeys);
+    // Before the physics of the same frame: a sudden slow one must not be a single long step.
+    this.events.off("preupdate", this.pacePhysics).on("preupdate", this.pacePhysics);
   }
 
   override update(_time: number, delta: number): void {
     const now = (this.now += delta);
-    this.pacePhysics(delta);
     this.backdrop.update();
     this.platforms.draw();
     if (this.over) return this.drawHero(now);
@@ -356,7 +357,8 @@ export class PlayScene extends GameScene {
     if (symbol !== "$") return;
     audio.play("secret");
     floatText(this, { x: at.x, y: at.y - 50 }, "SECRETO");
-    this.pickups.drop("life", at);
+    // The hole may be too low to enter: the relic comes out to whoever opened it.
+    this.pickups.drop("life", { x: at.x + Math.sign(this.player.x - at.x) * TILE, y: at.y });
     this.gainCards(SECRET_CARDS, at);
     achieve("secret", `secret:${this.run.stage + 1}`);
   }
@@ -569,14 +571,14 @@ export class PlayScene extends GameScene {
    * Physics steps 60 times per second. On a phone that draws 90, one frame of each three would stand still, so there it
    * follows the screen. Slow frames keep the fixed steps: a long one could cross a floor.
    */
-  private pacePhysics(delta: number): void {
+  private readonly pacePhysics = (_time: number, delta: number): void => {
     const { world } = this.physics;
     const fixed = delta > SMOOTH_MS;
     if (fixed === world.fixedStep) return;
     world.fixedStep = fixed;
     // Following the screen leaves a debt that would hold the first fixed step back.
     Object.assign(world, { _elapsed: 0 });
-  }
+  };
 
   /** Where Sunrev's shadows follow. */
   private leader(): Leader {

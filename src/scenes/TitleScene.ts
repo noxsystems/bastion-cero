@@ -82,7 +82,7 @@ export class TitleScene extends GameScene {
     this.hats?.destroy();
     if (dressed) achieve("gentleman");
     this.showHats();
-    const banner = label(this, 320, 160, dressed ? "MODO CABALLERO: GALERA Y NUEVE VIDAS" : "SIN GALERA", { origin: 0.5, color: INK.ember });
+    const banner = label(this, 320, 160, dressed ? "MODO CABALLERO: SOMBRERO Y NUEVE VIDAS" : "SIN SOMBRERO", { origin: 0.5, color: INK.ember });
     this.tweens.add({ targets: banner, alpha: 0, delay: 1800, duration: 500, onComplete: () => banner.destroy() });
   }
 
