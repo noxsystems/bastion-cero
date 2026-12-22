@@ -1,0 +1,12 @@
+.achievement {
+  position: fixed; z-index: 15; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%);
+  display: grid; justify-items: center; padding: 8px 20px; pointer-events: none;
+  font: clamp(16px, 2vw, 26px) "Jersey 10", sans-serif; color: #f3e6d0;
+  background: #120d18ee; border: 2px solid #ff9a3c;
+  animation: achievement 3.6s ease-out both;
+}
+.achievement strong { font-weight: normal; color: #ff9a3c; }
+@keyframes achievement {
+  0%, 100% { opacity: 0; translate: 0 -20px; }
+  8%, 90% { opacity: 1; translate: 0 0; }
+}

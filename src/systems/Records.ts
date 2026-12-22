@@ -1,3 +1,4 @@
+import { parseFacts, type Fact } from "../core/achievements.ts";
 import { addCards, parseGrowth, type GrowthCards } from "../core/growth.ts";
 import { addRecord, parseRanking, type RankingRecord } from "../core/ranking.ts";
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from "../core/settings.ts";
@@ -9,6 +10,7 @@ const GROWTH = "bastion-cero.growth";
 const MUTED = "bastion-cero.muted";
 const NAME = "bastion-cero.name";
 const SETTINGS = "bastion-cero.settings";
+const FACTS = "bastion-cero.facts";
 
 /** What the browser refused to store. It lasts until the page closes. */
 const unsaved = new Map<string, string>();
@@ -49,6 +51,14 @@ export function loadSettings(): Settings {
 
 export function saveSettings(settings: Settings): void {
   write(SETTINGS, JSON.stringify(settings));
+}
+
+export function loadFacts(): ReadonlySet<Fact> {
+  return parseFacts(read(FACTS));
+}
+
+export function saveFacts(facts: ReadonlySet<Fact>): void {
+  write(FACTS, JSON.stringify([...facts]));
 }
 
 function read(item: string): string | null {

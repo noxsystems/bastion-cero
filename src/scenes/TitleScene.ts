@@ -1,20 +1,28 @@
 import { ART_SCALE } from "../core/art.ts";
 import Phaser from "phaser";
+import { CODE_LENGTH, followCode } from "../core/konami.ts";
+import { achieve } from "../systems/achieve.ts";
 import { GameScene } from "../systems/GameScene.ts";
 import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { hint } from "../systems/device.ts";
+import { Hat } from "../systems/Hat.ts";
 import { Level } from "../systems/Level.ts";
-import { heading, INK, label, Menu, onMenuKey, openOver } from "../systems/ui.ts";
+import { heading, INK, label, Menu, onKey, onMenuKey, openOver } from "../systems/ui.ts";
 
 const FLOOR = [...Array<string>(11).fill(".".repeat(20)), "#".repeat(20)];
 const FEET = 352;
+const STANDING = [{ x: 478, id: "magda-moves" }, { x: 530, id: "sunrev-moves" }, { x: 584, id: "sibila-moves" }] as const;
+const SUN_TAPS = 10;
 
 export class TitleScene extends GameScene {
   menu!: Menu;
   private backdrop!: Backdrop;
   private drone!: Phaser.GameObjects.Sprite;
   private travelled = 0;
+  /** Keys of the secret code already right. */
+  private step = 0;
+  private hats: Phaser.GameObjects.Container | undefined;
 
   constructor() {
     super("title");
@@ -33,19 +41,58 @@ export class TitleScene extends GameScene {
     heading(this, 288, 118, "Cer", 72);
 
     const stand = (x: number, id: string) => this.add.sprite(x, FEET, id, 0).setScale(ART_SCALE).setOrigin(0.5, 1).setFlipX(true);
-    stand(478, "magda-moves");
-    stand(530, "sunrev-moves");
-    stand(584, "sibila-moves");
+    for (const { x, id } of STANDING) stand(x, id);
+    this.showHats();
     this.drone = stand(606, "sibila-drone");
 
-    this.menu = new Menu(this, 320, 196, [
+    this.menu = new Menu(this, 320, 184, [
       { text: "JUGAR", run: () => this.scene.start("select") },
       { text: "CONTROLES", run: () => openOver(this, "title", "controls") },
       { text: "RANKING", run: () => openOver(this, "title", "ranking") },
+      { text: "LOGROS", run: () => openOver(this, "title", "achievements") },
       { text: "AJUSTES", run: () => openOver(this, "title", "settings") },
     ]);
     label(this, 320, 332, hint("Flechas para elegir, Enter para confirmar", "Toca una opción"), { origin: 0.5, color: INK.ash });
-    onMenuKey(this, (action) => this.menu.handle(action));
+    this.listenCode();
+    onMenuKey(this, (action) => {
+      // The last key of the code must not choose an option too.
+      if (this.step < CODE_LENGTH) this.menu.handle(action);
+    });
+  }
+
+  /** The secret code, or a stubborn finger on the sun for those without arrows. */
+  private listenCode(): void {
+    this.step = 0;
+    let taps = 0;
+    onKey(this, ({ code, repeat }) => {
+      if (repeat) return;
+      this.step = followCode(this.step === CODE_LENGTH ? 0 : this.step, code);
+      if (this.step === CODE_LENGTH) this.dressUp();
+    });
+    this.backdrop.sun?.setInteractive().on("pointerup", () => {
+      if (++taps % SUN_TAPS === 0) this.dressUp();
+    });
+  }
+
+  /** Everybody gets a top hat, and as many lives as a gentleman needs. The code again takes them away. */
+  private dressUp(): void {
+    const dressed = !this.registry.get("gentleman");
+    this.registry.set("gentleman", dressed);
+    audio.play(dressed ? "secret" : "move");
+    this.hats?.destroy();
+    if (dressed) achieve("gentleman");
+    this.showHats();
+    const banner = label(this, 320, 160, dressed ? "MODO CABALLERO: GALERA Y NUEVE VIDAS" : "SIN GALERA", { origin: 0.5, color: INK.ember });
+    this.tweens.add({ targets: banner, alpha: 0, delay: 1800, duration: 500, onComplete: () => banner.destroy() });
+  }
+
+  private showHats(): void {
+    if (!this.registry.get("gentleman")) return;
+    this.hats = this.add.container(0, 0, STANDING.map(({ x, id }) => {
+      const hat = new Hat(this);
+      hat.wear(id, 0, x, FEET, -1);
+      return hat.view;
+    }));
   }
 
   override update(time: number, delta: number): void {

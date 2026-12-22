@@ -39,15 +39,19 @@ export class Projectiles {
   private readonly scene: Phaser.Scene;
   private readonly targets: () => readonly Target[];
   private readonly isWall: (x: number, y: number) => boolean;
+  private readonly onWall: (at: Point, blastRadius: number) => void;
 
   constructor(
     scene: Phaser.Scene,
     targets: () => readonly Target[],
     isWall: (x: number, y: number) => boolean,
+    /** Told what ends on a wall: where, and how far it explodes. */
+    onWall: (at: Point, blastRadius: number) => void,
   ) {
     this.scene = scene;
     this.targets = targets;
     this.isWall = isWall;
+    this.onWall = onWall;
   }
 
   get count(): number {
@@ -99,6 +103,7 @@ export class Projectiles {
     if (this.isWall(view.x, view.y)) {
       if (shot.blastRadius > 0) this.explode(view, shot);
       else spark(this.scene, view);
+      this.onWall({ x: view.x, y: view.y }, shot.blastRadius);
       return true;
     }
     const screen = this.scene.cameras.main.worldView;

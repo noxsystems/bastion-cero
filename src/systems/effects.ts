@@ -30,6 +30,17 @@ export function spark(scene: Phaser.Scene, { x, y }: Point): void {
   play(scene, x, y, 0.35, 2);
 }
 
+/** Pieces of a stone that fall and fade. */
+export function rubble(scene: Phaser.Scene, { x, y }: Point): void {
+  audio.play("crumble");
+  for (let i = 0; i < 8; i++) {
+    const [side, low] = [(i % 4) - 1.5, Math.floor(i / 4)];
+    const piece = scene.add.rectangle(x + side * 8, y + low * 12 - 6, 7 - (i % 3), 6, i % 2 ? 0x6b5a5e : 0x4a3f48).setStrokeStyle(1, 0x1c1620);
+    scene.tweens.add({ targets: piece, x: x + side * 26, angle: side * 160, duration: 620 });
+    scene.tweens.add({ targets: piece, y: y + 46 + low * 10, alpha: 0, duration: 620, ease: "Back.easeIn", onComplete: () => piece.destroy() });
+  }
+}
+
 /** Words that rise and fade where something happened. */
 export function floatText(scene: Phaser.Scene, { x, y }: Point, text: string): void {
   const view = label(scene, x, y, text, { origin: 0.5, color: "#ffe9b8" }).setScrollFactor(1);

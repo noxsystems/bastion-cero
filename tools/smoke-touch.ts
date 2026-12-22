@@ -75,18 +75,18 @@ try {
   check("no controls over the menus", !(await page.locator(".touch").isVisible()));
   await page.waitForTimeout(300);
   await shot("title");
-  await tap(320, 236);
+  await tap(320, 224);
   await until("a tap opens the controls", active("controls"));
   await until("the first tap fills the screen", "document.fullscreenElement === document.body");
   await shot("controls");
   await tap(320, 200);
   await until("a tap closes them", active("title"));
-  await tap(320, 296);
+  await tap(320, 314);
   await until("a tap opens the settings", active("settings"));
   await shot("settings");
   await tap(320, 280);
   await until("the last option returns to the title", active("title"));
-  await tap(320, 206);
+  await tap(320, 194);
   await until("a tap goes to the character select", active("select"));
 
   await tap(320, 150);

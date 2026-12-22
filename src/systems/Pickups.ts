@@ -7,8 +7,15 @@ import type { Level } from "./Level.ts";
 
 export type PowerUp = SpecialWeapon | "speed" | "shield" | "life";
 
-/** Map symbol, name shown when taken, and colour of the glow. */
-const POWER_UPS: Record<string, { kind: PowerUp; name: string; glow: number }> = {
+/** Name shown when taken, and colour of the glow. */
+interface Relic {
+  readonly kind: PowerUp;
+  readonly name: string;
+  readonly glow: number;
+}
+
+/** By their map symbol. */
+const POWER_UPS: Record<string, Relic> = {
   S: { kind: "spread", name: "DISPARO MÚLTIPLE", glow: 0xff7a3c },
   L: { kind: "laser", name: "LÁSER", glow: 0x5cc8ff },
   F: { kind: "flame", name: "LANZALLAMAS", glow: 0xff9a3c },
@@ -31,16 +38,22 @@ export class Pickups {
 
   constructor(scene: Phaser.Scene, level: Level) {
     this.scene = scene;
-    this.left = Object.entries(POWER_UPS).flatMap(([symbol, { kind, name, glow }]) =>
-      level.find(symbol).map(({ x, y: feet }) => {
-        const y = feet - 16;
-        const halo = scene.add.circle(0, 0, 19, glow, 0.28);
-        const view = scene.add.container(x, y - 4, [halo, scene.add.image(0, 0, `relic-${kind}`).setScale(ART_SCALE)]);
-        scene.tweens.add({ targets: view, y: y - 10, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-        scene.tweens.add({ targets: halo, scale: 1.25, alpha: 0.12, duration: 700, yoyo: true, repeat: -1 });
-        return { x, y, kind, name, view };
-      }),
-    );
+    this.left = Object.entries(POWER_UPS).flatMap(([symbol, relic]) => level.find(symbol).map(({ x, y: feet }) => this.place(relic, x, feet - 16)));
+  }
+
+  private place({ kind, name, glow }: Relic, x: number, y: number): Pickup {
+    const { scene } = this;
+    const halo = scene.add.circle(0, 0, 19, glow, 0.28);
+    const view = scene.add.container(x, y - 4, [halo, scene.add.image(0, 0, `relic-${kind}`).setScale(ART_SCALE)]);
+    scene.tweens.add({ targets: view, y: y - 10, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    scene.tweens.add({ targets: halo, scale: 1.25, alpha: 0.12, duration: 700, yoyo: true, repeat: -1 });
+    return { x, y, kind, name, view };
+  }
+
+  /** Leaves a relic where a secret was. */
+  drop(kind: PowerUp, { x, y }: Point): void {
+    const relic = Object.values(POWER_UPS).find((one) => one.kind === kind);
+    if (relic) this.left.push(this.place(relic, x, y));
   }
 
   collect(feet: Point, take: (kind: PowerUp) => void): void {

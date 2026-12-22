@@ -28,6 +28,9 @@ const SHADOW_CONTACT = { damage: 4, everyMs: 500 };
 
 const FIRE = { damage: 2, everyMs: 450, color: 0x7dff9a };
 
+/** With its whole reach, the grenade would open every secret on the screen. */
+const STONE_REACH = 110;
+
 /** What Magda's grenade leaves burning. */
 interface Fire {
   readonly area: Phaser.Geom.Circle;
@@ -198,6 +201,7 @@ export class Battle {
     const view = this.scene.add.circle(x, y, radius, FIRE.color, 0.1).setStrokeStyle(2, FIRE.color, 0.6).setScale(0.2);
     this.scene.tweens.add({ targets: view, scale: 1, duration: 180, ease: "Cubic.easeOut" });
     this.fires.push({ area, view, spared: new Set(), leftMs: ms, tickMs: FIRE.everyMs });
+    this.level.crackInside({ x, y }, Math.min(radius, STONE_REACH));
     return this.strike(area, damage);
   }
 

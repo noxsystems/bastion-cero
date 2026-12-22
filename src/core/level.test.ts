@@ -8,7 +8,7 @@ import { isSolid } from "./tiles.ts";
 const SCREEN = 20;
 const GROUND = 9;
 /** Everything that holds a hero, apart from moving platforms. */
-const FOOTING = "#=~<>";
+const FOOTING = "#=~<>%$";
 
 interface Cell {
   readonly x: number;
@@ -93,7 +93,7 @@ describe.each(STAGES.map(({ name, map, gravity }) => ({ name, map, gravity })))(
   });
 
   it("uses only known symbols", () => {
-    expect(map.join("")).toMatch(/^[.#=^PCTSLFRVDUGNeadEBAMWYHQ!~<>|-]+$/);
+    expect(map.join("")).toMatch(/^[.#=^PCTSLFRVDUGNeadEBAMWYHQ!~<>|%$-]+$/);
   });
 
   it("has one start and one boss room, a screen wide, at the end", () => {
@@ -126,6 +126,17 @@ describe.each(STAGES.map(({ name, map, gravity }) => ({ name, map, gravity })))(
   it("lets the hero reach every power-up, checkpoint and the boss room", () => {
     const footing = reachable(map, gravity);
     for (const { symbol, x, y } of find(map, "SLFRVDUCG")) expect(footing.has(`${x},${y}`), `${symbol} at ${x},${y}`).toBe(true);
+  });
+
+  it("can be crossed whether its cracked stones stand or not", () => {
+    const broken = reachable(map.map((row) => row.replace(/[%$]/g, ".")), gravity);
+    for (const { symbol, x, y } of find(map, "CG")) expect(broken.has(`${x},${y}`), `${symbol} at ${x},${y}`).toBe(true);
+  });
+
+  it("hides one secret, and cracked stones that carry nobody", () => {
+    expect(find(map, "$")).toHaveLength(1);
+    expect(find(map, "%").length).toBeGreaterThan(0);
+    for (const { symbol, x, y } of find(map, "%$")) expect("PCSLFRVDUEBMWYHQ^!", `${symbol} at ${x},${y}`).not.toContain(at(x, y - 1));
   });
 
   it("draws each platform once: none under another at the bottom of the map", () => {
@@ -199,7 +210,7 @@ describe.each(STAGES.slice(2))("the later map of $name", ({ map, gravity = 1 }) 
 
   // Moving platforms and low gravity reach farther than this.
   it.skipIf(gravity !== 1 || /[|-]/.test(map.join("")))("lets the hero reach every box, every checkpoint and the boss room", () => {
-    const stands = (x: number, y: number) => "#=~<>".includes(at(x, y + 1)) && !"#=~<>^".includes(at(x, y));
+    const stands = (x: number, y: number) => "#=~<>%$".includes(at(x, y + 1)) && !"#=~<>%$^".includes(at(x, y));
     // Two tiles up, a gap of three across, any drop.
     const start = places("P")[0]!;
     const seen = new Set([`${start.x},${start.y}`]);

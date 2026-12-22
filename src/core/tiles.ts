@@ -14,9 +14,14 @@ export const SOLID_TILES: readonly number[] = [
   ICE, ICE + 1, BELT, BELT + 1,
 ];
 
+/** Stone that shots bring down. */
+export function isBreakable(symbol: string | undefined): boolean {
+  return symbol === "%" || symbol === "$";
+}
+
 /** Stone, ice and belts: whatever stops bodies and shots. */
 export function isSolid(symbol: string | undefined): boolean {
-  return symbol === "#" || symbol === "~" || symbol === "<" || symbol === ">";
+  return symbol === "#" || isBreakable(symbol) || symbol === "~" || symbol === "<" || symbol === ">";
 }
 
 export function isLedge(index: number): boolean {
@@ -37,6 +42,8 @@ export function tileIndex(rows: readonly string[], x: number, y: number): number
     case "<":
     case ">":
       return BELT + side;
+    case "%":
+    case "$":
     case "#": {
       let depth = 0;
       while (isSolid(rows[y - depth - 1]?.[x])) depth++;

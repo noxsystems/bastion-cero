@@ -19,8 +19,8 @@ export interface Run extends Progress {
 
 const NOWHERE = { x: 0, y: 0 };
 
-export function startRun(stage = 0): Run {
-  return { stage, score: 0, lives: newVitals(1, NOWHERE).lives, arsenal: EMPTY_ARSENAL, defeats: 0, gained: 0 };
+export function startRun(stage = 0, lives = newVitals(1, NOWHERE).lives): Run {
+  return { stage, score: 0, lives, arsenal: EMPTY_ARSENAL, defeats: 0, gained: 0 };
 }
 
 /** The run after beating a stage, or nothing when that was the last of `count`. */

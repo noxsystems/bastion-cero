@@ -5,6 +5,8 @@ export const TILE = 32;
  * `C` checkpoint, `T` practice target. Gaps in the floor are a deadly fall.
  * Power-ups: `S` spread, `L` laser, `F` flame, `R` rocket, `V` speed,
  * `D` protection, `U` extra life.
+ * `%` cracked stone and `$` stone that hides a secret: solid until shot, see `Level.crack`.
+ * They are never on the only way: a level must be winnable without breaking any.
  * `G` left edge of the boss room, one screen wide. `N` the same for the nemesis.
  * Ambushes, set off by walking past: `e` squire from behind, `a` raven from
  * behind, `d` squire dropping from above.
@@ -63,7 +65,7 @@ export const CASTLE_LEVEL = joinScreens([
   screen([".............B......", "...........=====....", "......F............."]),
   screen([".........A..........", AIR, AIR, AIR, ".............L..e..."], "######...###########"),
   // Ruined courtyard.
-  screen(["................B...", "......##.......====.", "......##....E..a...V"]),
+  screen(["................B...", "......%%.......====.", "......%%....E..a...V"]),
   screen(["..C........M...e..R."]),
   screen(["......A.......A.....", AIR, AIR, "....=====...........", "D....^^^......^^^.a."], "##########...#######"),
   // Broken aqueduct: a higher road over the gaps, for those who look up.
@@ -71,7 +73,7 @@ export const CASTLE_LEVEL = joinScreens([
   screen(["...A......A.........", AIR, AIR, "......##....##......", "..E...##.B..##..M.e."]),
   // Wall: combined threats, and a hidden life above.
   screen(["................U...", "...............===..", AIR, "...........====.....", AIR, "......====..........", "....E...d....M...e.."]),
-  screen(["......B......B......", "......##.....##.....", "......##a.S..##d.E.."]),
+  screen(["......B......B......", "......##.....##.....", "......##a.S..#$d.E.."]),
   screen(["..........A.........", AIR, AIR, AIR, "..C....E..a...V....."]),
   // Nemesis duel.
   screen(["N..................."]),

@@ -1,19 +1,20 @@
 import Phaser from "phaser";
 import { ART_SCALE } from "../core/art.ts";
 import { GameScene } from "../systems/GameScene.ts";
+import { CROWD } from "../core/achievements.ts";
 import { aim, type Facing } from "../core/aim.ts";
 import { ARENA_WIDTH } from "../core/boss.ts";
 import { EMPTY_ARSENAL, inHand, pickUp, swap, type Arsenal } from "../core/arsenal.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { DIFFICULTIES, type Difficulty } from "../core/difficulty.ts";
-import { BOSS_CARDS, cardDrop, growthOf, levelOf, NEMESIS_CARDS, powerOf } from "../core/growth.ts";
+import { BOSS_CARDS, cardDrop, growthOf, levelOf, MAX_LEVEL, NEMESIS_CARDS, powerOf } from "../core/growth.ts";
 import { TEST_LEVEL, TILE } from "../core/level.ts";
 import { dragged, dropMs, heroSpeed, JUMP, ridesBelts, WALK } from "../core/motion.ts";
 import { nextStage, startRun, vitalsFor, type Run } from "../core/run.ts";
 import type { Leader } from "../core/shadow.ts";
 import { bossSongOf, STAGES, type Stage } from "../core/stages.ts";
 import {
-  addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, reachCheckpoint, withMaxHealth,
+  addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, MAX_LIVES, reachCheckpoint, withMaxHealth,
   type DamageResult, type Point, type Vitals,
 } from "../core/vitals.ts";
 import { bossScore, ENEMY_POINTS, NEMESIS_POINTS, victoryScore } from "../core/score.ts";
@@ -24,7 +25,8 @@ import { Backdrop } from "../systems/Backdrop.ts";
 import { Blades } from "../systems/Blades.ts";
 import { Battle } from "../systems/Battle.ts";
 import type { Duel } from "../systems/Boss.ts";
-import { floatText, flyTo } from "../systems/effects.ts";
+import { achieve } from "../systems/achieve.ts";
+import { floatText, flyTo, rubble } from "../systems/effects.ts";
 import { HeroView } from "../systems/HeroView.ts";
 import { Hud } from "../systems/Hud.ts";
 import { Level } from "../systems/Level.ts";
@@ -47,6 +49,7 @@ const DYING_MS = 900;
 const AWAKE_MARGIN = 64;
 /** Distance from the body to where shots appear. */
 const MUZZLE: Record<Hero, number> = { sunrev: 24, magda: 34, sibila: 20 };
+const SECRET_CARDS = 2;
 const BANNER_MS = { shown: 1400, fade: 500 };
 /** Time to see the end of the fight before the result covers it. */
 const RESULT_DELAY_MS = { won: 700, lost: 1100 };
@@ -98,6 +101,8 @@ export class PlayScene extends GameScene {
   private gained = 0;
   /** Milliseconds played. It stops with the pause, so cooldowns do too. */
   now = 0;
+  /** Nothing has touched the hero since the last duel began. */
+  private unhurt = false;
   private moving = false;
   private shotAt = -Infinity;
   private hurtAt = -Infinity;
@@ -119,7 +124,7 @@ export class PlayScene extends GameScene {
     if (hero) this.hero = hero;
     if (difficulty) this.difficulty = difficulty;
     this.cards = loadGrowth()[this.hero];
-    this.run = this.upcoming ?? startRun();
+    this.run = this.upcoming ?? startRun(0, this.startingLives);
     this.upcoming = undefined;
     const stage = STAGES[this.run.stage];
     if (!stage) throw new Error(`There is no stage ${this.run.stage + 1}`);
@@ -152,9 +157,14 @@ export class PlayScene extends GameScene {
       this.score += points;
       floatText(this, at, String(points));
       this.gainCards(cardDrop(++this.defeats), at);
+      if (this.defeats >= CROWD) achieve("crowd");
       if (this.hero === "sunrev") this.abilities.stored = kind;
     });
-    this.projectiles = new Projectiles(this, () => this.battle.everyTarget, (x, y) => this.level.solid(x, y));
+    this.projectiles = new Projectiles(this, () => this.battle.everyTarget, (x, y) => this.level.solid(x, y), (at, blastRadius) => {
+      if (blastRadius > 0) this.level.crackInside(at, blastRadius);
+      else this.level.crack(at.x, at.y);
+    });
+    this.level.onBreak = (symbol, at) => this.breakStone(symbol, at);
     this.abilities = new Abilities(this, this.battle, this.level, () => powerOf(this.hero, this.cards), () => this.run.stage > 0);
     this.pickups = new Pickups(this, this.level);
     this.view = new HeroView(this);
@@ -219,6 +229,7 @@ export class PlayScene extends GameScene {
         return this.settle(duel);
       } else if (!duel.defeated && this.player.x >= duel.arena.left + 80) {
         duel.awake = true;
+        this.unhurt = true;
         audio.play("warning");
         audio.playSong(duel === this.battle.boss ? bossSongOf(this.stage) : "boss");
         if (duel === this.battle.nemesis) this.battle.dismissEnemies();
@@ -243,6 +254,7 @@ export class PlayScene extends GameScene {
     this.score += points;
     floatText(this, { x: at.x, y: at.y - 40 }, String(points));
     this.gainCards(NEMESIS_CARDS, at);
+    achieve(`nemesis:${this.hero}`);
   }
 
   private get gravity(): number {
@@ -339,6 +351,16 @@ export class PlayScene extends GameScene {
     this.abilities.update(caster, this.pressed("ability"), this.held("ability"), now);
   }
 
+  private breakStone(symbol: string, at: Point): void {
+    rubble(this, at);
+    if (symbol !== "$") return;
+    audio.play("secret");
+    floatText(this, { x: at.x, y: at.y - 50 }, "SECRETO");
+    this.pickups.drop("life", at);
+    this.gainCards(SECRET_CARDS, at);
+    achieve("secret", `secret:${this.run.stage + 1}`);
+  }
+
   /** Cards are saved at once, so losing or leaving keeps them. */
   private gainCards(base: number, from: Point): void {
     const count = base * this.difficulty.cards;
@@ -349,6 +371,7 @@ export class PlayScene extends GameScene {
     this.gained += count;
     const level = levelOf(this.cards);
     audio.play(level > before ? "level" : "card");
+    if (level >= MAX_LEVEL) achieve("mastery");
     flyTo(this, this.add.image(from.x, from.y, "relic-card").setScale(ART_SCALE).setDepth(5), this.target, () => {
       floatText(this, { x: this.target.x, y: this.target.y - 60 }, level > before ? `NIVEL ${level}` : `TARJETA +${count}`);
     });
@@ -359,7 +382,10 @@ export class PlayScene extends GameScene {
     if (kind === "speed") this.boostUntil = now + BOOST_MS;
     else if (kind === "shield") this.vitals = addShield(this.vitals);
     else if (kind === "life") this.vitals = addLife(this.vitals);
-    else this.arsenal = pickUp(kind);
+    else {
+      this.arsenal = pickUp(kind);
+      achieve(`weapon:${kind}`);
+    }
   }
 
   /** Test level only: changes hero without leaving. */
@@ -397,6 +423,7 @@ export class PlayScene extends GameScene {
   }
 
   private apply({ outcome, vitals }: DamageResult, fell = false): void {
+    if (outcome !== "ignored") this.unhurt = false;
     this.vitals = vitals;
     const now = this.now;
     if (outcome === "hurt" || outcome === "blocked") audio.play("hurt");
@@ -443,7 +470,10 @@ export class PlayScene extends GameScene {
     this.won = won;
     if (!won) this.diedAt = this.now;
     this.physics.pause();
-    if (won) this.gainCards(BOSS_CARDS, this.target);
+    if (won) {
+      this.gainCards(BOSS_CARDS, this.target);
+      achieve(...this.feats());
+    }
     const { score, vitals: { lives }, arsenal, defeats, gained } = this;
     const next = won ? nextStage(this.run, { score: bossScore(score, this.difficulty.score), lives, arsenal, defeats, gained }, STAGES.length) : undefined;
     if (next) this.score = next.score;
@@ -460,9 +490,24 @@ export class PlayScene extends GameScene {
     } else this.time.delayedCall(RESULT_DELAY_MS.lost, () => this.scene.launch("result", result));
   }
 
+  private get startingLives(): number | undefined {
+    return this.registry.get("gentleman") ? MAX_LIVES : undefined;
+  }
+
+  /** What beating this boss adds to the achievements. */
+  private feats(): string[] {
+    const last = this.run.stage + 1 === STAGES.length;
+    return [
+      `boss:${this.run.stage + 1}`,
+      ...(last ? [`ending:${this.hero}`] : []),
+      ...(this.unhurt ? ["clean"] : []),
+      ...(this.vitals.lives === 1 ? ["edge"] : []),
+    ];
+  }
+
   /** After a game over: the next start is a new run from the stage where the hero fell. */
   retryStage(): void {
-    this.upcoming = startRun(this.run.stage);
+    this.upcoming = startRun(this.run.stage, this.startingLives);
   }
 
   /** Leaves for the next stage. */

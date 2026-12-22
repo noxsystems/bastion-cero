@@ -1,17 +1,19 @@
 import type Phaser from "phaser";
 import { ART_SCALE } from "../core/art.ts";
 import type { Facing } from "../core/aim.ts";
+import { Hat } from "./Hat.ts";
 import { pickPose, type Motion } from "../core/poses.ts";
 import { HEROES } from "../core/weapons.ts";
 import sprites from "../generated/sprites.json";
-
-type SpriteId = keyof typeof sprites;
 
 /** Draws the hero, and Sibila's drone, over the invisible physics body. */
 export class HeroView {
   private readonly body: Phaser.GameObjects.Sprite;
   private readonly drone: Phaser.GameObjects.Sprite;
   private readonly shield: Phaser.GameObjects.Ellipse;
+
+  /** Only after the secret code. */
+  private readonly hat: Hat | undefined;
 
   static preload(scene: Phaser.Scene): void {
     for (const [id, { frameWidth, frameHeight }] of Object.entries(sprites))
@@ -21,6 +23,7 @@ export class HeroView {
   constructor(scene: Phaser.Scene) {
     this.body = scene.add.sprite(0, 0, `${HEROES[0]}-moves`).setScale(ART_SCALE);
     this.drone = scene.add.sprite(0, 0, "sibila-drone").setScale(ART_SCALE);
+    this.hat = scene.registry.get("gentleman") ? new Hat(scene) : undefined;
     this.shield = scene.add.ellipse(0, 0, 56, 76).setStrokeStyle(2, 0x6fb0ff, 0.8);
   }
 
@@ -31,7 +34,7 @@ export class HeroView {
 
   draw(motion: Motion, x: number, feetY: number, facing: Facing, shielded: boolean, alpha: number): void {
     const { sheet, frame, lift } = pickPose(motion);
-    const id = `${motion.hero}-${sheet}` as SpriteId;
+    const id = `${motion.hero}-${sheet}` as const;
     const { frameWidth, anchorX } = sprites[id];
     const origin = anchorX / frameWidth;
     // Mirroring turns the frame around its middle, so the anchor moves to the other side.
@@ -41,6 +44,8 @@ export class HeroView {
       .setOrigin(facing < 0 ? 1 - origin : origin, 1)
       .setPosition(x, feetY - lift)
       .setAlpha(alpha);
+    this.hat?.wear(id, frame, x, feetY - lift, facing);
+    this.hat?.view.setAlpha(alpha);
     this.shield.setPosition(x, feetY - 32).setVisible(shielded);
   }
 

@@ -3,9 +3,9 @@ import { AIR, joinScreens, screen } from "./level.ts";
 const rows = joinScreens([
   // A platform over firm ground, towards a box. Then the same one over a pit.
   screen(["...............S....", "..............====..", AIR, "......-------.......", "..P................."]),
-  screen(["...............##..."], "####--------########"),
+  screen(["...............%%..."], "####--------########"),
   // Tombs, with a higher road over them.
-  screen(["............R.M.....", "..........=====.....", AIR, "......####.......B..", "..E...####..a.d.####"]),
+  screen(["............R.M.....", "..........=====.....", AIR, "......####.......B..", "..E...###$..a.d.####"]),
   screen(["..........A.........", "........A...........", AIR, AIR, AIR, AIR, ".................C.."], "###-----------######"),
   // Two pits with a pillar between them. The second platform leaves from its top.
   screen([".................A..", AIR, ".............B......", "...........####-----", ".a.........####....."], "#####------####....."),

@@ -10,6 +10,8 @@ export const SHEETS: Record<Hero, Record<Sheet, number>> = {
   sibila: { walk: 7, run: 13, jump: 8, moves: 5, attack: 6, death: 5 },
 };
 
+export type HeroSheet = `${Hero}-${Sheet}`;
+
 export interface Motion {
   readonly hero: Hero;
   readonly now: number;

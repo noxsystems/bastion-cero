@@ -3,7 +3,9 @@ import { audio } from "./systems/Audio.ts";
 import { VIEW, ZOOM } from "./systems/GameScene.ts";
 import { TOUCH } from "./systems/device.ts";
 import { loadSettings } from "./systems/Records.ts";
+import { addGamepads } from "./systems/Gamepads.ts";
 import { addTouchControls } from "./systems/Touch.ts";
+import { AchievementsScene } from "./scenes/AchievementsScene.ts";
 import { BootScene } from "./scenes/BootScene.ts";
 import { ControlsScene } from "./scenes/ControlsScene.ts";
 import { PauseScene } from "./scenes/PauseScene.ts";
@@ -25,10 +27,11 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, fullscreenTarget: document.body },
   physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1100 } } },
   // Later scenes are drawn on top.
-  scene: [BootScene, TitleScene, SelectScene, PlayScene, StoryScene, ResultScene, PauseScene, ControlsScene, SettingsScene, RankingScene],
+  scene: [BootScene, TitleScene, SelectScene, PlayScene, StoryScene, ResultScene, PauseScene, ControlsScene, SettingsScene, RankingScene, AchievementsScene],
 });
 
 addTouchControls(game);
+addGamepads(game);
 // Phones that cannot lock the screen show a notice when upright.
 if (TOUCH) game.scale.on("enterfullscreen", () => void lockLandscape());
 
