@@ -1,0 +1,35 @@
+import Phaser from "phaser";
+import { closeOver, heading, INK, label, onMenuKey, veil } from "../systems/ui.ts";
+
+const CONTROLS: readonly (readonly [string, string])[] = [
+  ["Flechas o WASD", "Moverse y apuntar"],
+  ["Espacio o K", "Saltar"],
+  ["Abajo", "Agacharse"],
+  ["Abajo + Espacio", "Bajar de una plataforma"],
+  ["J o X", "Atacar"],
+  ["L o C", "Habilidad"],
+  ["Q", "Cambiar de arma"],
+  ["Shift", "Caminar"],
+  ["Esc o P", "Pausa"],
+];
+
+export class ControlsScene extends Phaser.Scene {
+  constructor() {
+    super("controls");
+  }
+
+  create({ from }: { from: string }): void {
+    veil(this, 1);
+    heading(this, 320, 36, "Controles");
+    CONTROLS.forEach(([keys, action], i) => {
+      label(this, 300, 72 + i * 24, keys, { origin: 1, color: INK.ember });
+      label(this, 324, 72 + i * 24, action);
+    });
+    label(this, 320, 296, "Vence al Guardián del Portón. Los braseros guardan tu avance.", { origin: 0.5 });
+    label(this, 320, 330, "Enter o Esc para volver", { origin: 0.5, color: INK.ash });
+    onMenuKey(this, (action) => {
+      if (action === "confirm" || action === "back") closeOver(this, from);
+    });
+    this.input.on("pointerup", () => closeOver(this, from));
+  }
+}

@@ -4,6 +4,7 @@ import {
 } from "../core/abilities.ts";
 import type { Facing } from "../core/aim.ts";
 import type { EnemyKind } from "../core/enemies.ts";
+import { HERO_STATS } from "../core/heroes.ts";
 import type { Point } from "../core/vitals.ts";
 import type { Hero } from "../core/weapons.ts";
 import type { Battle } from "./Battle.ts";
@@ -53,11 +54,12 @@ export class Abilities {
     this.readyAt = this.slowUntil = 0;
   }
 
-  status(hero: Hero, now: number): string {
+  /** What the HUD shows. `charge` goes from 0 to 1. */
+  report(hero: Hero, now: number): { name: string; status: string; charge: number } {
     const wait = secondsLeft(this.readyAt, now);
-    const ready = `HABILIDAD ${wait > 0 ? `${wait}s` : "LISTA"}`;
-    if (hero !== "sunrev") return ready;
-    return `${ready}  TECNICA ${this.stored ? TECHNIQUES[this.stored] : "NINGUNA"}`;
+    const name = hero === "sunrev" && this.stored ? TECHNIQUES[this.stored] : HERO_STATS[hero].ability;
+    const idle = hero === "sunrev" && !this.stored ? "SIN COPIA" : "LISTA";
+    return { name, status: wait > 0 ? `${wait}s` : idle, charge: 1 - Math.max(0, this.readyAt - now) / COOLDOWN_MS[hero] };
   }
 
   update(caster: Caster, pressed: boolean, held: boolean, now: number): void {

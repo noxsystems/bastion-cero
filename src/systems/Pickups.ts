@@ -1,18 +1,19 @@
 import type Phaser from "phaser";
 import type { Point } from "../core/vitals.ts";
 import type { SpecialWeapon } from "../core/arsenal.ts";
+import { floatText } from "./effects.ts";
 import type { Level } from "./Level.ts";
 
 export type PowerUp = SpecialWeapon | "speed" | "shield" | "life";
 
 /** Map symbol, name shown when taken, and colour of the glow. */
 const POWER_UPS: Record<string, { kind: PowerUp; name: string; glow: number }> = {
-  S: { kind: "spread", name: "DISPARO MULTIPLE", glow: 0xff7a3c },
-  L: { kind: "laser", name: "LASER", glow: 0x5cc8ff },
+  S: { kind: "spread", name: "DISPARO MÚLTIPLE", glow: 0xff7a3c },
+  L: { kind: "laser", name: "LÁSER", glow: 0x5cc8ff },
   F: { kind: "flame", name: "LANZALLAMAS", glow: 0xff9a3c },
   R: { kind: "rocket", name: "LANZACOHETES", glow: 0xd8b070 },
   V: { kind: "speed", name: "VELOCIDAD", glow: 0x6fe08a },
-  D: { kind: "shield", name: "PROTECCION", glow: 0x6fa8ff },
+  D: { kind: "shield", name: "PROTECCIÓN", glow: 0x6fa8ff },
   U: { kind: "life", name: "VIDA EXTRA", glow: 0xff5a6a },
 };
 
@@ -46,15 +47,9 @@ export class Pickups {
       if (Math.abs(pickup.x - feet.x) >= 24 || Math.abs(pickup.y - (feet.y - 16)) >= 32) return true;
       this.scene.tweens.killTweensOf([pickup.view, ...pickup.view.list]);
       pickup.view.destroy();
-      this.announce(pickup);
+      floatText(this.scene, { x: pickup.x, y: pickup.y - 44 }, pickup.name);
       take(pickup.kind);
       return false;
     });
-  }
-
-  private announce({ x, y, name }: Pickup): void {
-    const style = { fontFamily: "monospace", fontSize: "12px", color: "#ffe9b8", stroke: "#1c1a20", strokeThickness: 3 };
-    const label = this.scene.add.text(x, y - 34, name, style).setOrigin(0.5);
-    this.scene.tweens.add({ targets: label, y: y - 64, alpha: 0, delay: 350, duration: 700, onComplete: () => label.destroy() });
   }
 }

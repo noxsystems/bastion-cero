@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import type { Point } from "../core/vitals.ts";
+import { label } from "./ui.ts";
 
 const IMAGES = [
   ...["spread", "laser", "flame", "rocket", "speed", "shield", "life"].map((name) => `relic-${name}`),
@@ -22,6 +23,12 @@ export function explosion(scene: Phaser.Scene, { x, y }: Point, radius: number):
 /** Small flash where a shot lands. */
 export function spark(scene: Phaser.Scene, { x, y }: Point): void {
   play(scene, x, y, 0.35, 2);
+}
+
+/** Words that rise and fade where something happened. */
+export function floatText(scene: Phaser.Scene, { x, y }: Point, text: string): void {
+  const view = label(scene, x, y, text, { origin: 0.5, color: "#ffe9b8" }).setScrollFactor(1);
+  scene.tweens.add({ targets: view, y: y - 30, alpha: 0, delay: 350, duration: 700, onComplete: () => view.destroy() });
 }
 
 function play(scene: Phaser.Scene, x: number, y: number, scale: number, frames: number): void {

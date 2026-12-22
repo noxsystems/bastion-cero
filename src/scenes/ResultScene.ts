@@ -1,0 +1,90 @@
+import Phaser from "phaser";
+import { erase, moveCursor, newInitials, turnLetter, typeLetter, type Initials } from "../core/initials.ts";
+import { rankFor } from "../core/ranking.ts";
+import { BOSS_POINTS, formatScore, LIFE_BONUS } from "../core/score.ts";
+import type { Hero } from "../core/weapons.ts";
+import { lastName, loadRanking, saveRecord } from "../systems/Records.ts";
+import { heading, INK, label, Menu, onKey, onMenuKey, openOver, veil } from "../systems/ui.ts";
+
+export interface RunResult {
+  readonly won: boolean;
+  readonly score: number;
+  readonly lives: number;
+  readonly hero: Hero;
+}
+
+/** Buttons mashed in the heat of the fight must not skip this screen. */
+const GUARD_MS = 400;
+
+/** Game over and victory. A score that enters the ranking asks for a name first. */
+export class ResultScene extends Phaser.Scene {
+  menu: Menu | undefined;
+  entry: Initials | undefined;
+  private result!: RunResult;
+
+  constructor() {
+    super("result");
+  }
+
+  create(result: RunResult): void {
+    this.result = result;
+    this.menu = this.entry = undefined;
+    const { won, score, lives } = result;
+    veil(this, 0.72);
+    heading(this, 320, 62, won ? "Victoria" : "Game Over", 72);
+    label(this, 320, 102, won ? "El Guardián ha caído. El portón está abierto." : "El castillo sigue en pie.", { origin: 0.5 });
+    label(this, 320, 128, formatScore(score), { size: 40, origin: 0.5, color: INK.ember });
+    if (won)
+      label(this, 320, 170, `Guardián +${BOSS_POINTS}   Vidas ${lives} x ${LIFE_BONUS}`, { origin: 0.5, color: INK.ash });
+
+    const rank = rankFor(loadRanking(), score);
+    this.time.delayedCall(GUARD_MS, () => (rank === undefined ? this.showMenu() : this.askName(rank)));
+  }
+
+  private askName(rank: number): void {
+    const letters = [0, 1, 2].map((i) => label(this, 284 + i * 36, 216, "", { size: 40, origin: 0.5 }));
+    const views = [
+      label(this, 320, 190, `Puesto ${rank} del ranking. Escribe tus iniciales.`, { origin: 0.5 }),
+      label(this, 320, 268, "Letras o flechas, Enter para guardar", { origin: 0.5, color: INK.ash }),
+      ...letters,
+    ];
+    const show = (entry: Initials) => {
+      this.entry = entry;
+      letters.forEach((text, i) => text.setText(entry.letters.charAt(i)).setColor(i === entry.cursor ? INK.ember : INK.bone));
+    };
+    show(newInitials(lastName()));
+    onKey(this, (event) => {
+      const { entry } = this;
+      if (!entry) return;
+      if (event.code === "ArrowLeft") show(moveCursor(entry, -1));
+      else if (event.code === "ArrowRight") show(moveCursor(entry, 1));
+      else if (event.code === "ArrowUp") show(turnLetter(entry, 1));
+      else if (event.code === "ArrowDown") show(turnLetter(entry, -1));
+      else if (event.code === "Backspace") show(erase(entry));
+      else if (!["Enter", "NumpadEnter", "Space"].includes(event.code)) show(typeLetter(entry, event.key));
+      else if (!event.repeat) {
+        const { score, hero, won } = this.result;
+        saveRecord({ name: entry.letters, score, hero, won });
+        this.entry = undefined;
+        for (const view of views) view.destroy();
+        // Later, so the key that saved the name does not also choose an option.
+        this.time.delayedCall(0, () => this.showMenu());
+      }
+    });
+  }
+
+  private showMenu(): void {
+    const leave = (next: string) => {
+      this.scene.stop("play");
+      this.scene.start(next);
+    };
+    const menu = new Menu(this, 320, 200, [
+      { text: this.result.won ? "JUGAR DE NUEVO" : "REINTENTAR", run: () => leave("play") },
+      { text: "CAMBIAR PERSONAJE", run: () => leave("select") },
+      { text: "RANKING", run: () => openOver(this, "result", "ranking") },
+      { text: "INICIO", run: () => leave("title") },
+    ]);
+    this.menu = menu;
+    onMenuKey(this, (action) => menu.handle(action));
+  }
+}

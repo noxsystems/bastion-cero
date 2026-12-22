@@ -30,7 +30,7 @@ try {
     if (message.type() === "error") failures.push(`console: ${message.text()}`);
   });
   await page.goto(`${server.resolvedUrls?.local[0] ?? ""}?level=test`);
-  await page.waitForFunction("window.bastion?.scene.getScene('play')?.vitals");
+  await page.waitForFunction("window.bastion?.scene.getScene('play')?.view");
 
   const state = () =>
     page.evaluate<State>(`(() => {
@@ -198,7 +198,7 @@ try {
       const s = window.bastion.scene.getScene("play");
       return { x: s.player.x, health: s.vitals.health, lives: s.vitals.lives,
         hostile: s.battle.hostile.count, friendly: s.battle.friendly.count, shadows: s.battle.shadows.length,
-        stored: s.abilities.stored ?? null, status: s.abilities.status(s.hero, s.time.now),
+        stored: s.abilities.stored ?? null, status: s.abilities.report(s.hero, s.now).status,
         enemies: s.battle.enemies.map((e) => ({ kind: e.kind, health: e.health, x: e.x })) };
     })()`);
   const untilFight = async (test: (f: Fight) => boolean, ms = 5000) => {
@@ -242,7 +242,7 @@ try {
   await tap("KeyL");
   await wait(100);
   let f = await fight();
-  check("Sunrev without a technique spends nothing", f.friendly === 0 && f.status.includes("LISTA"), f);
+  check("Sunrev without a technique spends nothing", f.friendly === 0 && f.status === "SIN COPIA", f);
   for (const kind of Object.keys(spots)) {
     await freshRun(1);
     await place(700, 320);
@@ -303,10 +303,10 @@ try {
   await place(76.5 * 32 - 260, 320);
   await wait(150);
   const paceOf = async () => {
-    const from = await page.evaluate<number>(`window.bastion.scene.getScene("play").time.now`);
+    const from = await page.evaluate<number>(`window.bastion.scene.getScene("play").now`);
     const before = squireX(await fight());
     await wait(500);
-    const to = await page.evaluate<number>(`window.bastion.scene.getScene("play").time.now`);
+    const to = await page.evaluate<number>(`window.bastion.scene.getScene("play").now`);
     return Math.abs(squireX(await fight()) - before) / (to - from);
   };
   const squireX = (v: Fight) => v.enemies.find((e) => e.kind === "squire")?.x ?? 0;
@@ -367,6 +367,12 @@ try {
   s = await until((v) => v.lives === 0);
   check("the third life ends the run", s.lives === 0 && s.paused, s);
   await shot("game-over");
+  // Points in this run ask for a name before the options.
+  await page.waitForFunction(`(() => { const r = window.bastion.scene.getScene("result"); return r.menu || r.entry; })()`);
+  if (await page.evaluate(`Boolean(window.bastion.scene.getScene("result").entry)`)) {
+    await page.keyboard.press("Enter", { delay: 60 });
+    await page.waitForFunction(`window.bastion.scene.getScene("result").menu`);
+  }
   await page.keyboard.press("Space", { delay: 60 });
   s = await until((v) => v.lives === 3);
   check("jump restarts the run", s.lives === 3 && s.health === 3 && !s.paused, s);

@@ -1,5 +1,12 @@
 import Phaser from "phaser";
+import { BootScene } from "./scenes/BootScene.ts";
+import { ControlsScene } from "./scenes/ControlsScene.ts";
+import { PauseScene } from "./scenes/PauseScene.ts";
 import { PlayScene } from "./scenes/PlayScene.ts";
+import { RankingScene } from "./scenes/RankingScene.ts";
+import { ResultScene } from "./scenes/ResultScene.ts";
+import { SelectScene } from "./scenes/SelectScene.ts";
+import { TitleScene } from "./scenes/TitleScene.ts";
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -10,7 +17,8 @@ const game = new Phaser.Game({
   backgroundColor: "#4a3f58",
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1100 } } },
-  scene: [PlayScene],
+  // Later scenes are drawn on top.
+  scene: [BootScene, TitleScene, SelectScene, PlayScene, ResultScene, PauseScene, ControlsScene, RankingScene],
 });
 
 // For the browser checks only; absent from production builds.

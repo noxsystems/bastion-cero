@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { aim, type Facing } from "../core/aim.ts";
 import { ARENA_WIDTH } from "../core/boss.ts";
-import { EMPTY_ARSENAL, inHand, pickUp, spare, swap, type Arsenal } from "../core/arsenal.ts";
+import { EMPTY_ARSENAL, inHand, pickUp, swap, type Arsenal } from "../core/arsenal.ts";
 import { HERO_STATS } from "../core/heroes.ts";
 import { CASTLE_LEVEL, TEST_LEVEL, TILE } from "../core/level.ts";
 import type { Leader } from "../core/shadow.ts";
@@ -9,15 +9,19 @@ import {
   addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, newVitals, reachCheckpoint, withMaxHealth,
   type DamageResult, type Point, type Vitals,
 } from "../core/vitals.ts";
-import { fire, HEROES, type Hero, type Weapon } from "../core/weapons.ts";
+import { ENEMY_POINTS, victoryScore } from "../core/score.ts";
+import { fire, HEROES, type Hero } from "../core/weapons.ts";
 import { Abilities } from "../systems/Abilities.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { Battle } from "../systems/Battle.ts";
-import { preloadEffects } from "../systems/effects.ts";
+import { floatText } from "../systems/effects.ts";
 import { HeroView } from "../systems/HeroView.ts";
+import { Hud } from "../systems/Hud.ts";
 import { Level } from "../systems/Level.ts";
 import { Pickups, type PowerUp } from "../systems/Pickups.ts";
 import { Projectiles, type Target } from "../systems/Projectiles.ts";
+import { openOver } from "../systems/ui.ts";
+import type { RunResult } from "./ResultScene.ts";
 
 const JUMP = 430;
 const COYOTE_MS = 90;
@@ -31,15 +35,11 @@ const WALK = 0.45;
 const DYING_MS = 900;
 /** Distance from the body to where shots appear. */
 const MUZZLE: Record<Hero, number> = { sunrev: 24, magda: 34, sibila: 20 };
-const WEAPON_NAMES: Record<Weapon, string> = {
-  normal: "PROPIA",
-  spread: "MULTIPLE",
-  laser: "LASER",
-  flame: "FUEGO",
-  rocket: "COHETE",
-};
+const LEVEL_NAME = "NIVEL 1  EL PORTÓN";
+/** Time to see the end of the fight before the result covers it. */
+const RESULT_DELAY_MS = { won: 700, lost: 1100 };
 
-type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk" | "swap";
+type Key = "left" | "right" | "up" | "down" | "jump" | "shoot" | "ability" | "walk" | "swap" | "pause";
 
 export class PlayScene extends Phaser.Scene {
   vitals!: Vitals;
@@ -57,7 +57,7 @@ export class PlayScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Rectangle;
   private body!: Phaser.Physics.Arcade.Body;
   private aimAt: Point = { x: 1, y: 0 };
-  private hud!: Phaser.GameObjects.Text;
+  private hud!: Hud;
   private keys!: Record<Key, Phaser.Input.Keyboard.Key[]>;
   private heroKeys: Phaser.Input.Keyboard.Key[] = [];
   private nextShotAt = 0;
@@ -67,6 +67,9 @@ export class PlayScene extends Phaser.Scene {
   private dropUntil = 0;
   private over = false;
   won = false;
+  score = 0;
+  /** Milliseconds played. It stops with the pause, so cooldowns do too. */
+  now = 0;
   private moving = false;
   private shotAt = -Infinity;
   private hurtAt = -Infinity;
@@ -78,15 +81,10 @@ export class PlayScene extends Phaser.Scene {
     super("play");
   }
 
-  preload(): void {
-    HeroView.preload(this);
-    Backdrop.preload(this);
-    Level.preload(this);
-    preloadEffects(this);
-  }
-
-  create(): void {
+  create({ hero }: { hero?: Hero }): void {
+    if (hero) this.hero = hero;
     this.over = this.won = false;
+    this.score = this.now = 0;
     this.facing = 1;
     this.crouching = false;
     this.groundedAt = this.jumpPressedAt = -Infinity;
@@ -101,7 +99,9 @@ export class PlayScene extends Phaser.Scene {
     this.vitals = newVitals(HERO_STATS[this.hero].health, start);
 
     this.createPlayer(start);
-    this.battle = new Battle(this, this.level, this.asTarget(), (kind) => {
+    this.battle = new Battle(this, this.level, this.asTarget(), (kind, at) => {
+      this.score += ENEMY_POINTS[kind];
+      floatText(this, at, String(ENEMY_POINTS[kind]));
       if (this.hero === "sunrev") this.abilities.stored = kind;
     });
     this.projectiles = new Projectiles(this, () => this.battle.everyTarget, (x, y) => this.level.solid(x, y));
@@ -113,19 +113,15 @@ export class PlayScene extends Phaser.Scene {
     this.body.setCollideWorldBounds(true);
     this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
     this.openLevel();
-    this.hud = this.add
-      .text(12, 10, "", { fontFamily: "monospace", fontSize: "14px", color: "#f3e6d0", stroke: "#1c1a20", strokeThickness: 3 })
-      .setScrollFactor(0);
+    this.hud = new Hud(this, LEVEL_NAME);
+    this.events.off("resume", this.releaseKeys).on("resume", this.releaseKeys);
   }
 
   override update(_time: number, delta: number): void {
-    const now = this.time.now;
+    const now = (this.now += delta);
     this.backdrop.update();
-    if (this.over) {
-      this.drawHero(now);
-      if (this.pressed("jump")) this.scene.restart();
-      return;
-    }
+    if (this.over) return this.drawHero(now);
+    if (this.pressed("pause")) return openOver(this, "play", "pause");
     if (this.diedAt !== undefined) {
       this.battle.update(delta, 1, this.leader());
       if (now - this.diedAt >= DYING_MS) this.respawn(now);
@@ -240,8 +236,9 @@ export class PlayScene extends Phaser.Scene {
     else this.arsenal = pickUp(kind);
   }
 
-  /** Test level only, until the character select screen exists. */
+  /** Test level only: changes hero without leaving. */
   private chooseHero(): void {
+    if (!this.registry.get("testLevel")) return;
     HEROES.forEach((hero, i) => {
       const key = this.heroKeys[i];
       if (!key || !Phaser.Input.Keyboard.JustDown(key)) return;
@@ -274,7 +271,7 @@ export class PlayScene extends Phaser.Scene {
 
   private apply({ outcome, vitals }: DamageResult, fell = false): void {
     this.vitals = vitals;
-    const now = this.time.now;
+    const now = this.now;
     if (outcome === "hurt") {
       this.hurtAt = now;
       this.body.setVelocityY(-JUMP / 2);
@@ -307,32 +304,18 @@ export class PlayScene extends Phaser.Scene {
   private endRun(won: boolean): void {
     this.over = true;
     this.won = won;
-    if (!won) this.diedAt = this.time.now;
+    if (!won) this.diedAt = this.now;
     this.physics.pause();
-    const { centerX, centerY } = this.cameras.main;
-    this.add
-      .text(centerX, centerY, `${won ? "EL GUARDIAN HA CAIDO" : "GAME OVER"}\nSaltar para ${won ? "volver a jugar" : "reintentar"}`, {
-        fontFamily: "monospace",
-        fontSize: "24px",
-        color: "#f3e6d0", stroke: "#1c1a20", strokeThickness: 3,
-        align: "center",
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0);
-    this.draw(this.time.now);
+    if (won) this.score = victoryScore(this.score, this.vitals.lives);
+    this.draw(this.now);
+    const result: RunResult = { won, score: this.score, lives: this.vitals.lives, hero: this.hero };
+    this.time.delayedCall(won ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost, () => this.scene.launch("result", result));
   }
 
   private draw(now: number): void {
     this.drawHero(now);
-    const { lives, health, maxHealth, shield } = this.vitals;
-    const other = spare(this.arsenal);
-    this.hud.setText(
-      `${HERO_STATS[this.hero].name}  VIDAS ${lives}  SALUD ${health}/${maxHealth}  ARMA ${WEAPON_NAMES[inHand(this.arsenal)]}` +
-        (other ? `  [Q] ${WEAPON_NAMES[other]}` : "") +
-        (shield > 0 ? `  ESCUDO ${shield}` : "") +
-        (now < this.boostUntil ? "  VELOZ" : "") +
-        `\n${this.abilities.status(this.hero, now)}`,
-    );
+    const { hero, vitals, arsenal, score } = this;
+    this.hud.draw({ hero, vitals, arsenal, score, fast: now < this.boostUntil, ability: this.abilities.report(hero, now) });
   }
 
   private drawHero(now: number): void {
@@ -366,7 +349,7 @@ export class PlayScene extends Phaser.Scene {
     this.body = this.player.body as Phaser.Physics.Arcade.Body;
     this.body.setMaxVelocityY(620);
     this.physics.add.collider(this.player, this.level.layer, undefined, (_player, tile) => {
-      return !this.level.isPlatform(tile as Phaser.Tilemaps.Tile) || this.time.now >= this.dropUntil;
+      return !this.level.isPlatform(tile as Phaser.Tilemaps.Tile) || this.now >= this.dropUntil;
     });
   }
 
@@ -393,7 +376,7 @@ export class PlayScene extends Phaser.Scene {
         return !scene.over && scene.diedAt === undefined;
       },
       damage: () => {
-        if (this.diedAt === undefined) this.apply(hit(this.vitals, this.time.now));
+        if (this.diedAt === undefined) this.apply(hit(this.vitals, this.now));
       },
     };
   }
@@ -401,7 +384,7 @@ export class PlayScene extends Phaser.Scene {
   private createKeys(): void {
     const keyboard = this.input.keyboard;
     if (!keyboard) throw new Error("Keyboard input is required");
-    const { LEFT, RIGHT, UP, DOWN, A, D, W, S, SPACE, K, J, X, L, C, SHIFT, Q, ONE, TWO, THREE } = Phaser.Input.Keyboard.KeyCodes;
+    const { LEFT, RIGHT, UP, DOWN, A, D, W, S, SPACE, K, J, X, L, C, SHIFT, Q, ESC, P, ONE, TWO, THREE } = Phaser.Input.Keyboard.KeyCodes;
     const add = (...codes: number[]) => codes.map((code) => keyboard.addKey(code));
     this.keys = {
       left: add(LEFT, A),
@@ -413,9 +396,15 @@ export class PlayScene extends Phaser.Scene {
       ability: add(L, C),
       walk: add(SHIFT),
       swap: add(Q),
+      pause: add(ESC, P),
     };
     this.heroKeys = add(ONE, TWO, THREE);
   }
+
+  /** A key released during the pause never reached this scene. */
+  private readonly releaseKeys = (): void => {
+    this.input.keyboard?.resetKeys();
+  };
 
   private held(key: Key): boolean {
     return this.keys[key].some((k) => k.isDown);

@@ -4,6 +4,7 @@ const VIEW = { width: 640, height: 360 };
 
 /** Sky, gear sun, castle and ruins, each moving slower the farther it is. */
 export class Backdrop {
+  readonly sun: Phaser.GameObjects.Image;
   private readonly scene: Phaser.Scene;
   private readonly layers: { view: Phaser.GameObjects.TileSprite; pace: number }[];
 
@@ -19,7 +20,7 @@ export class Backdrop {
       return { view, pace };
     };
     const sky = layer("sky", 0, 0.04);
-    scene.add.image(190, 78, "sun").setScrollFactor(0);
+    this.sun = scene.add.image(190, 78, "sun").setScrollFactor(0);
     const castle = layer("castle", -36, 0.1);
     const ruins = layer("ruins", -42, 0.35);
     // Gaps in the floor open into darkness, not into the sky.
@@ -33,8 +34,7 @@ export class Backdrop {
     this.layers = [sky, castle, ruins];
   }
 
-  update(): void {
-    const { scrollX } = this.scene.cameras.main;
+  update(scrollX = this.scene.cameras.main.scrollX): void {
     for (const { view, pace } of this.layers) view.tilePositionX = Math.round(scrollX * pace);
   }
 }

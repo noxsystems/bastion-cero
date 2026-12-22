@@ -10,6 +10,7 @@ import { Dummy } from "./Dummy.ts";
 import { Enemy } from "./Enemy.ts";
 import type { Level } from "./Level.ts";
 import { touches, type Target } from "./Projectiles.ts";
+import { label } from "./ui.ts";
 
 const SYMBOLS: Record<EnemyKind, string> = { squire: "E", crossbow: "B", raven: "A", bomber: "M" };
 const WAKE_MARGIN = 64;
@@ -35,9 +36,9 @@ export class Battle {
   private readonly scene: Phaser.Scene;
   private readonly level: Level;
   private readonly player: Target;
-  private readonly onDefeat: (kind: EnemyKind) => void;
+  private readonly onDefeat: (kind: EnemyKind, at: Point) => void;
 
-  constructor(scene: Phaser.Scene, level: Level, player: Target, onDefeat: (kind: EnemyKind) => void) {
+  constructor(scene: Phaser.Scene, level: Level, player: Target, onDefeat: (kind: EnemyKind, at: Point) => void) {
     this.scene = scene;
     this.level = level;
     this.player = player;
@@ -81,7 +82,7 @@ export class Battle {
     for (const enemy of this.enemies) {
       if (enemy.alive || this.defeated.has(enemy)) continue;
       this.defeated.add(enemy);
-      this.onDefeat(enemy.kind);
+      this.onDefeat(enemy.kind, { x: enemy.x, y: enemy.y });
     }
   }
 
@@ -106,11 +107,7 @@ export class Battle {
   /** A blinking mark on the side the ambush comes from. */
   private announce(from: "behind" | "above"): void {
     const [x, y] = from === "behind" ? [18, 250] : [420, 70];
-    const mark = this.scene.add
-      .text(x, y, "!", { fontFamily: "monospace", fontSize: "30px", color: "#ff6a3c", stroke: "#1c1a20", strokeThickness: 5 })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(10);
+    const mark = label(this.scene, x, y - 20, "!", { size: 40, origin: 0.5, color: "#ff6a3c" });
     this.scene.tweens.add({
       targets: mark, alpha: 0.2, duration: 130, yoyo: true, repeat: AMBUSH_WARNING_MS / 260, onComplete: () => mark.destroy(),
     });

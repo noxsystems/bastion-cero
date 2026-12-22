@@ -31,7 +31,13 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on("pageerror", (error) => failures.push(`page error: ${error.message}`));
   await page.goto(server.resolvedUrls?.local[0] ?? "");
-  await page.waitForFunction(`window.bastion?.scene.getScene("play")?.vitals`);
+  // Title, then the second hero in the select screen.
+  for (const [screen, keys] of [["title", ["Enter"]], ["select", ["ArrowRight", "Enter"]]] as const) {
+    await page.waitForFunction(`window.bastion?.scene.isActive("${screen}")`);
+    await page.waitForTimeout(100);
+    for (const code of keys) await page.keyboard.press(code, { delay: 60 });
+  }
+  await page.waitForFunction(`window.bastion.scene.getScene("play").vitals`);
 
   // `jump` is what a player would see: a wall, a gap or spikes right ahead.
   const state = () =>
@@ -64,7 +70,6 @@ try {
   };
 
   // The slowest hero must be able to cross. Hits are ignored here: this proves the map, not the fights.
-  await page.keyboard.press("Digit2", { delay: 60 });
   await run("s.vitals = { ...s.vitals, invulnerableUntil: Infinity }");
   await page.keyboard.down("ArrowRight");
   let s = await state();
