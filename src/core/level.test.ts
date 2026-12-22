@@ -7,11 +7,11 @@ const at = (x: number, y: number) => CASTLE_LEVEL[y]?.[x] ?? ".";
 describe("castle level", () => {
   it("is a full grid of twelve rows", () => {
     expect(CASTLE_LEVEL).toHaveLength(12);
-    expect(new Set(CASTLE_LEVEL.map((row) => row.length))).toEqual(new Set([220]));
+    expect(new Set(CASTLE_LEVEL.map((row) => row.length))).toEqual(new Set([300]));
   });
 
-  it("has one start, two checkpoints, one boss room and every box and enemy", () => {
-    expect([count("P"), count("C"), count("G")]).toEqual([1, 2, 1]);
+  it("has one start, three checkpoints, one boss room and every box and enemy", () => {
+    expect([count("P"), count("C"), count("G")]).toEqual([1, 3, 1]);
     for (const symbol of "SLFRVDUEBAM") expect(count(symbol), symbol).toBeGreaterThan(0);
   });
 
@@ -29,7 +29,7 @@ describe("castle level", () => {
   });
 
   it("ends in a boss room one screen wide", () => {
-    expect(CASTLE_LEVEL[9]?.indexOf("G")).toBe(200);
+    expect(CASTLE_LEVEL[9]?.indexOf("G")).toBe(280);
   });
 
   it("puts the nemesis past the middle, in a closed room before the last checkpoint", () => {

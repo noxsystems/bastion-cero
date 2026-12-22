@@ -26,8 +26,11 @@ it("drops a squire from above, ahead of the player and over solid ground", () =>
   expect(world.supports(drop.feet.x, 321)).toBe(true);
 });
 
-it("uses every kind of ambush in the castle, away from the boss room", () => {
+it("uses every kind of ambush in the castle, but none in the duel rooms or the screen before the boss", () => {
   const all = CASTLE_LEVEL.join("");
   for (const symbol of Object.keys(AMBUSHES)) expect(all).toContain(symbol);
-  for (const row of CASTLE_LEVEL) expect(row.slice(160)).not.toMatch(/[ead]/);
+  const ground = CASTLE_LEVEL[9] ?? "";
+  const nemesis = ground.indexOf("N");
+  const boss = ground.indexOf("G");
+  for (const row of CASTLE_LEVEL) expect(row.slice(nemesis, nemesis + 20) + row.slice(boss - 20)).not.toMatch(/[ead]/);
 });
