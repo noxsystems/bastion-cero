@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSheet, removeKey, repaint, strideOf, weave, type Bitmap } from "./sheet.ts";
+import { buildSheet, figuresOf, removeKey, repaint, strideOf, weave, type Bitmap } from "./sheet.ts";
 
 type Rgba = [number, number, number, number];
 const KEY: Rgba = [255, 0, 255, 255];
@@ -27,6 +27,19 @@ describe("removeKey", () => {
     const [r, g, b, a] = pixel(removeKey(paint(1, 1, () => [128, 0, 128, 255])), 0, 0);
     expect([r, g, b]).toEqual([0, 0, 0]);
     expect(a).toBe(127);
+  });
+});
+
+describe("figuresOf", () => {
+  it("cuts between figures wherever they were drawn, keeping the loose pieces of each one", () => {
+    // Three figures that no equal cells would respect. The second one has a piece 2px away.
+    const spans = [[2, 9], [20, 34], [37, 39], [50, 58]] as const;
+    const source = paint(60, 10, (x, y) => (y > 2 && y < 8 && spans.some(([from, to]) => x >= from && x <= to) ? RUST : KEY));
+    expect(figuresOf(source, 3).map(({ width }) => width)).toEqual([8, 20, 9]);
+  });
+
+  it("rejects a sheet with fewer figures than expected", () => {
+    expect(() => figuresOf(paint(20, 4, (x) => (x > 4 && x < 9 ? RUST : KEY)), 2)).toThrow("1 of 2");
   });
 });
 
@@ -117,7 +130,11 @@ describe("buildSheet", () => {
       return [1, 2].map((frame) => {
         const xs: number[] = [];
         const ys: number[] = [];
-        for (let y = 0; y < frameHeight; y++) for (let x = 0; x < frameWidth; x++) if (pixel(sheet, frame * frameWidth + x, y)[3]) (xs.push(x), ys.push(y));
+        for (let y = 0; y < frameHeight; y++) for (let x = 0; x < frameWidth; x++) {
+          if (!pixel(sheet, frame * frameWidth + x, y)[3]) continue;
+          xs.push(x);
+          ys.push(y);
+        }
         return { left: Math.min(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
       });
     };

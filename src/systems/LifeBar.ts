@@ -3,7 +3,7 @@ import { TOUCH } from "./device.ts";
 import { label } from "./ui.ts";
 
 /** Over the floor, or at the top when the thumbs and the weapons take the floor. */
-const BAR = TOUCH ? { x: 230, y: 30, width: 240, height: 8 } : { x: 170, y: 344, width: 300, height: 8 };
+export const BAR = TOUCH ? { x: 230, y: 30, width: 240, height: 8 } : { x: 188, y: 344, width: 280, height: 8 };
 
 /** Name and health of whoever the player is facing in a closed room. */
 export class LifeBar {

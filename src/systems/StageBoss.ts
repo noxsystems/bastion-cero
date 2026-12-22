@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { ART_SCALE } from "../core/art.ts";
+import { HitFlash } from "../core/flash.ts";
 import type { Arena } from "../core/boss.ts";
 import {
   bodiesOf, BOSSES, damageStageBoss, phaseAt, spawnStageBoss, stageBossPose, stepStageBoss, twinPose,
@@ -31,7 +32,7 @@ export class StageBoss implements Duel {
   private readonly bar: LifeBar;
   private clock = 0;
   private fallenMs = 0;
-  private flashMs = 0;
+  private readonly flash = new HitFlash();
 
   constructor(scene: Phaser.Scene, kind: BossKind, arena: Arena, toughness: number, clearRoom: () => void) {
     const { name } = BOSSES[kind];
@@ -85,7 +86,7 @@ export class StageBoss implements Duel {
 
   update(player: Point, deltaMs: number): Attack[] {
     this.clock += deltaMs;
-    this.flashMs = Math.max(0, this.flashMs - deltaMs);
+    this.flash.update(deltaMs);
     if (this.defeated) this.fallenMs += deltaMs;
     const { state, attacks } = stepStageBoss(this.state, player, this.arena, deltaMs);
     this.state = state;
@@ -95,7 +96,7 @@ export class StageBoss implements Duel {
 
   damage(amount: number): void {
     this.state = damageStageBoss(this.state, amount / this.toughness);
-    this.flashMs = 45;
+    this.flash.hit();
     this.draw();
   }
 
@@ -166,7 +167,7 @@ export class StageBoss implements Duel {
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
       .setScale(ART_SCALE * (beast ? splitScale : 1))
       .setPosition(x + facing * artShift, this.arena.floor - lift);
-    if (this.flashMs > 0) view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    if (this.flash.on) view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else view.setTint(warning ? WARNING_TINT : beast ? BEAST_TINT[beast] : 0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
   }
 }

@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { ART_DETAIL, ART_SCALE } from "../core/art.ts";
 import type { Point } from "../core/vitals.ts";
 import { audio } from "./Audio.ts";
+import { VIEW } from "./GameScene.ts";
 import { label } from "./ui.ts";
 
 const IMAGES = [
@@ -22,6 +23,12 @@ export function preloadEffects(scene: Phaser.Scene): void {
 export function explosion(scene: Phaser.Scene, { x, y }: Point, radius: number): void {
   audio.play("explosion");
   play(scene, x, y, radius / BLAST.drawnRadius, BLAST.frames);
+}
+
+/** Tints the whole view for a moment, without hiding it. */
+export function tintView(scene: Phaser.Scene, color: number): void {
+  const view = scene.add.rectangle(0, 0, VIEW.width, VIEW.height, color, 0.35).setOrigin(0).setScrollFactor(0).setDepth(9);
+  scene.tweens.add({ targets: view, alpha: 0, duration: 250, onComplete: () => view.destroy() });
 }
 
 /** Small flash where a shot lands. */

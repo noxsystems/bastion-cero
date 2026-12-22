@@ -2,7 +2,7 @@
 import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
 import { ART_DETAIL } from "../src/core/art.ts";
-import { buildSheet, crop, removeKey, type Bitmap } from "./sheet.ts";
+import { buildSheet, figuresOf, removeKey, type Bitmap } from "./sheet.ts";
 
 const SOURCE = "assets-src/effects";
 const OUTPUT = "public/effects";
@@ -28,6 +28,7 @@ const OBJECTS: { file: string; cells: number; items: Record<number, [name: strin
   { file: "blasts", cells: 8, items: { 5: ["attack-bomb", 20], 6: ["attack-rock", 28], 7: ["attack-wave", 26] } },
 ];
 const BLAST_FRAME = 96 * ART_DETAIL;
+const FAINT = 64;
 
 async function load(file: string): Promise<Bitmap> {
   const { data, info } = await sharp(`${SOURCE}/${file}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -41,21 +42,27 @@ function image({ data, width, height }: Bitmap) {
 await mkdir(OUTPUT, { recursive: true });
 for (const { file, cells, items } of OBJECTS) {
   const art = await load(file);
-  const cell = Math.floor(art.width / cells);
+  const figures = figuresOf(art, cells);
   for (const [index, [name, height]] of Object.entries(items)) {
-    const { sheet } = buildSheet(crop(art, Number(index) * cell, cell), 1, height * ART_DETAIL);
+    const { sheet } = buildSheet(figures[Number(index)]!, 1, height * ART_DETAIL);
     await image(sheet).png().toFile(`${OUTPUT}/${name}.png`);
   }
 }
 
-// The explosion keeps its own growth, so its five cells share one scale and centre.
-const blasts = removeKey(await load("blasts"));
+// The explosion keeps its own growth: its five figures share one scale, each one in the middle of its frame.
+const blasts = await load("blasts");
 const cell = Math.floor(blasts.width / 8);
-await image(blasts)
-  .extract({ left: 0, top: Math.round((blasts.height - cell) / 2), width: cell * 5, height: cell })
-  .resize(BLAST_FRAME * 5, BLAST_FRAME)
-  .png()
-  .toFile(`${OUTPUT}/blast.png`);
+const frames = await Promise.all(figuresOf(blasts, 8).slice(0, 5).map(async (figure, i) => {
+  const clean = removeKey(figure);
+  // The background is not perfectly flat: what is left of it cannot be seen, but would count as drawing.
+  for (let at = 3; at < clean.data.length; at += 4) if (clean.data[at]! < FAINT) clean.data[at] = 0;
+  const { data, info } = await image(clean).trim({ background: "#0000", threshold: 0 }).png().toBuffer({ resolveWithObject: true });
+  const size = Math.round((info.width * BLAST_FRAME) / cell);
+  const input = await sharp(data).resize(size).png().toBuffer({ resolveWithObject: true });
+  const middle = (length: number) => Math.round((BLAST_FRAME - length) / 2);
+  return { input: input.data, left: i * BLAST_FRAME + middle(input.info.width), top: middle(input.info.height) };
+}));
+await sharp({ create: { width: BLAST_FRAME * 5, height: BLAST_FRAME, channels: 4, background: "#0000" } }).composite(frames).png().toFile(`${OUTPUT}/blast.png`);
 const drawn = async (name: string, width: number, height: number, shapes: string) => {
   const svg = `<svg width="${width * ART_DETAIL}" height="${height * ART_DETAIL}" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${shapes}</svg>`;
   await sharp(Buffer.from(svg)).png().toFile(`${OUTPUT}/${name}.png`);

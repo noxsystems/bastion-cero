@@ -120,6 +120,15 @@ try {
   await shot("rubble");
   check("the way is open where it was", !(await run<boolean>("s.level.layer.hasTileAt(" + Math.floor(spot.x / 32) + ", " + (spot.y / 32 - 1) + ") && s.level.layer.hasTileAt(" + Math.floor(spot.x / 32) + ", " + spot.y / 32 + ")")));
 
+  // What the screen tells over the floor. Magda has the longest weapon name.
+  await run(`(s.take(s.players[0], "laser"), 0)`);
+  await wait(150);
+  const written = await run<{ text: string; right: number; status: number }>("({ text: s.hud.other.text, right: s.hud.other.getBounds().right, status: s.hud.status.getBounds().left })");
+  const bar = await page.evaluate<{ x: number; width: number }>(`import("/src/systems/LifeBar.ts").then(({ BAR }) => BAR)`);
+  check("the weapons leave room for the life of the boss", written.text.includes("AMETRALLADORA") && written.right < bar.x && bar.x + bar.width < written.status, { written, bar });
+  await page.keyboard.press("KeyL", { delay: 60 });
+  check("the grenade does not cover the screen with a colour", !(await run("s.cameras.main.flashEffect.isRunning")));
+
   const secret = await run<{ x: number; y: number }>('s.level.find("$")[0]');
   const [lives, cards] = [await run<number>("s.vitals.lives"), await run<number>("s.cards")];
   await run(`(s.vitals = { ...s.vitals, lives: 3 }, s.battle.ambushes.length = 0, s.battle.enemies.forEach((e) => { if (e.alive) { e.health = 0; e.destroy(); s.battle.defeated.add(e); } }), s.body.reset(${secret.x} + 80, ${secret.y} - 2), s.facing = -1, 0)`);

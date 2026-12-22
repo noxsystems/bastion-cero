@@ -10,7 +10,7 @@ import type { Point } from "../core/vitals.ts";
 import type { Hero } from "../core/weapons.ts";
 import { audio } from "./Audio.ts";
 import type { Battle } from "./Battle.ts";
-import { flyTo } from "./effects.ts";
+import { flyTo, tintView } from "./effects.ts";
 import { shake } from "./GameScene.ts";
 import type { Level } from "./Level.ts";
 import type { Target } from "./Projectiles.ts";
@@ -131,7 +131,7 @@ export class Abilities {
       caster.heal();
       if (mastered)
         for (const { x, y } of struck) flyTo(this.scene, this.scene.add.circle(x, y, 5, 0x7dff9a), caster.body, () => caster.heal());
-      this.scene.cameras.main.flash(250, 190, 255, 170);
+      tintView(this.scene, 0xbeffaa);
       shake(this.scene, 180, 0.008);
       return;
     }

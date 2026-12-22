@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { ART_DETAIL, ART_SCALE } from "../core/art.ts";
+import { HitFlash } from "../core/flash.ts";
 import {
   centre, HALF_SCALE, hides, spawnEnemy, specOf, step, type Attack, type EnemyKind, type EnemyState, type World,
 } from "../core/enemies.ts";
@@ -33,7 +34,7 @@ export class Enemy implements Target {
   private readonly window: Phaser.GameObjects.Image | undefined;
   /** Own clock, so the animation slows down with the enemy. */
   private clock = 0;
-  private flashMs = 0;
+  private readonly flash = new HitFlash();
 
   constructor(scene: Phaser.Scene, kind: EnemyKind, feet: Point, shadow = false, toughness = 1, state = spawnEnemy(kind, feet, shadow)) {
     const spec = specOf(state);
@@ -90,13 +91,13 @@ export class Enemy implements Target {
   private show(state: EnemyState, deltaMs: number): void {
     this.state = state;
     this.clock += deltaMs;
-    this.flashMs = Math.max(0, this.flashMs - deltaMs);
+    this.flash.update(deltaMs);
     this.draw();
   }
 
   damage(amount: number): void {
     this.health = Math.max(0, this.health - amount / this.toughness);
-    this.flashMs = 50;
+    this.flash.hit();
     if (!this.alive) this.fall();
   }
 
@@ -125,7 +126,7 @@ export class Enemy implements Target {
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
       .setPosition(x, y + (this.kind === "raven" ? RAVEN_DROP : 0));
     if (this.state.window) this.view.setCrop(0, 0, frameWidth, frameHeight - SILL * ART_DETAIL);
-    if (this.flashMs > 0) this.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    if (this.flash.on) this.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else {
       const tint = this.shadow ? SHADOW_TINT : mode === "windup" ? WARNING_TINT : 0xffffff;
       this.view.setTint(tint).setTintMode(Phaser.TintModes.MULTIPLY);

@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { ART_SCALE } from "../core/art.ts";
+import { HitFlash } from "../core/flash.ts";
 import type { Arena } from "../core/boss.ts";
 import type { Attack } from "../core/enemies.ts";
 import {
@@ -25,7 +26,7 @@ export class Nemesis implements Duel {
   private readonly bar: LifeBar;
   private clock = 0;
   private fallenMs = 0;
-  private flashMs = 0;
+  private readonly flash = new HitFlash();
 
   constructor(scene: Phaser.Scene, hero: Hero, arena: Arena, toughness: number) {
     this.hero = hero;
@@ -74,7 +75,7 @@ export class Nemesis implements Duel {
 
   update(player: Point, deltaMs: number): Attack[] {
     this.clock += deltaMs;
-    this.flashMs = Math.max(0, this.flashMs - deltaMs);
+    this.flash.update(deltaMs);
     if (this.defeated) this.fallenMs += deltaMs;
     const { state, attacks } = stepNemesis(this.state, player, this.arena, deltaMs);
     this.state = state;
@@ -84,7 +85,7 @@ export class Nemesis implements Duel {
 
   damage(amount: number): void {
     this.state = damageNemesis(this.state, amount / this.toughness);
-    this.flashMs = 45;
+    this.flash.hit();
     this.draw();
   }
 
@@ -107,7 +108,7 @@ export class Nemesis implements Duel {
       .setFlipX(facing > 0)
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
       .setPosition(this.x, this.arena.floor);
-    if (this.flashMs > 0) this.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    if (this.flash.on) this.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else this.view.setTint(mode === "windup" ? WARNING_TINT : 0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
     this.bar.draw(this.alive ? health / whole : undefined, health < whole / 2);
   }

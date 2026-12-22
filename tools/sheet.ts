@@ -49,6 +49,29 @@ export function crop({ data, width, height }: Bitmap, left: number, cropWidth: n
   return { data: out, width: cropWidth, height };
 }
 
+/**
+ * Every figure of a row, cut at the empty columns between them. Generated sheets do not respect equal cells.
+ * The widest gaps separate figures; the rest are holes of a figure with loose pieces.
+ */
+export function figuresOf(source: Bitmap, count: number): Bitmap[] {
+  const { data, width, height } = removeKey(source);
+  const drawn = (x: number) => Array.from({ length: height }, (_, y) => data[(y * width + x) * 4 + 3]!).some((alpha) => alpha >= OPAQUE);
+  const spans: { from: number; to: number }[] = [];
+  for (let x = 0; x < width; x++) {
+    if (!drawn(x)) continue;
+    const last = spans.at(-1);
+    if (last?.to === x) last.to++;
+    else spans.push({ from: x, to: x + 1 });
+  }
+  while (spans.length > count) {
+    const gaps = spans.slice(1).map(({ from }, i) => from - spans[i]!.to);
+    const at = gaps.indexOf(Math.min(...gaps));
+    spans.splice(at, 2, { from: spans[at]!.from, to: spans[at + 1]!.to });
+  }
+  if (spans.length < count) throw new Error(`Found ${spans.length} of ${count} figures`);
+  return spans.map(({ from, to }) => crop(source, from, to - from));
+}
+
 interface Box {
   left: number;
   right: number;

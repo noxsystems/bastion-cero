@@ -30,6 +30,9 @@ const RADIUS: Record<Weapon, number> = { normal: 5, spread: 5, laser: 12, flame:
 const SLASH_RADIUS = 14;
 
 const OFF_SCREEN = 40;
+/** Farthest that a shot can be inside a wall: the weapon, and what the fastest one flies in a frame. */
+const DEEPEST = 56;
+const STEP = 4;
 const HOMING_RANGE = 220;
 const TURN_PER_SECOND = 5;
 
@@ -103,7 +106,7 @@ export class Projectiles {
     if (this.isWall(view.x, view.y)) {
       if (shot.blastRadius > 0) this.explode(view, shot);
       else spark(this.scene, view);
-      this.onWall({ x: view.x, y: view.y }, shot.blastRadius);
+      this.onWall(this.entry(view, projectile.velocity), shot.blastRadius);
       return true;
     }
     const screen = this.scene.cameras.main.worldView;
@@ -111,6 +114,15 @@ export class Projectiles {
     // Short attacks fade out instead of vanishing.
     view.setAlpha(Math.min(1, 2.5 * (1 - projectile.travelled / shot.range)));
     return projectile.travelled >= shot.range;
+  }
+
+  /** Where a shot went into the wall. Someone against it shoots from inside, past the first stone. */
+  private entry({ x, y }: Point, velocity: Point): Point {
+    const speed = Math.hypot(velocity.x, velocity.y) || 1;
+    const back = { x: (-velocity.x / speed) * STEP, y: (-velocity.y / speed) * STEP };
+    let at = { x, y };
+    for (let walked = 0; walked < DEEPEST && this.isWall(at.x + back.x, at.y + back.y); walked += STEP) at = { x: at.x + back.x, y: at.y + back.y };
+    return at;
   }
 
   private explode(centre: Point, shot: Shot): void {
