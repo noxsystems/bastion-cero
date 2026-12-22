@@ -32,7 +32,7 @@ try {
     if (message.type() === "error") failures.push(`console: ${message.text()}`);
   });
   await page.goto(`${server.resolvedUrls?.local[0] ?? ""}?level=test`);
-  await page.waitForFunction("window.bastion?.scene.getScene('play')?.view");
+  await page.waitForFunction("window.bastion?.scene.getScene('play')?.now > 0");
 
   const state = () =>
     page.evaluate<State>(`(() => {

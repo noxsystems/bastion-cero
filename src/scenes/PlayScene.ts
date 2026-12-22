@@ -130,7 +130,7 @@ export class PlayScene extends GameScene {
       else this.level.crack(at.x, at.y);
     });
     const { level, platforms, battle, projectiles, gravity } = this;
-    for (const player of this.players) player.enter(this, { level, platforms, battle, projectiles, gravity, bossBeaten: this.run.stage > 0 });
+    for (const player of this.players) player.enter(this, { level, platforms, battle, projectiles, gravity, bossBeaten: () => this.run.stage > 0 });
     this.pickups = new Pickups(this, this.level);
     const { ONE, TWO, THREE } = Phaser.Input.Keyboard.KeyCodes;
     this.heroKeys = [ONE, TWO, THREE].map((code) => this.input.keyboard!.addKey(code));

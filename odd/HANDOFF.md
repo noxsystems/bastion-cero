@@ -16,6 +16,41 @@ Todo guardado en git; no queda trabajo a medias ni procesos corriendo. Última c
 - ¿Qué nivel o jefe se siente demasiado fácil o demasiado difícil? ¿Le gustan las canciones nuevas y los volúmenes?
 - ¿Se hace la revisión de Gentle AI? Ver más abajo.
 - ¿Quiere arte propio para el león y la cabra de la Quimera?
+
+## Siguiente paso
+
+1. **Que el usuario lo juegue entero.** Ninguna prueba mide si la dificultad es justa: los recorridos automáticos van con el personaje invulnerable y los jefes caen por daño directo. Tampoco escuchó nadie las canciones nuevas (`depths`, `iron`, `king`).
+2. Ajustar lo que diga. Los números de cada jefe están en `src/core/bosses/specs.ts` y `attacks.ts`; los de los enemigos, en `src/core/enemies.ts`; los mapas, uno por archivo en `src/core/`.
+3. Publicado. Falta compartir la entrega de la jam con los datos de `README.md`.
+4. Puntos extra: están todos menos los niveles ocultos.
+
+## Celular
+
+Hecho (S31): mismo juego y mismo enlace, con controles táctiles en `src/systems/Touch.ts`. Prueba: `pnpm smoke:touch /tmp/salida`. Falta probarlo en teléfonos reales.
+
+## Extras (S32 a S37)
+
+- Correr usa 12 cuadros: `run.png` más `run-between.png`, entrelazados y con la misma paleta por `tools/sheet.ts`.
+- `src/core/controls.ts` tiene las teclas de cada jugador. Los botones táctiles y el joystick aprietan esas teclas (`VirtualKeys`).
+- `src/systems/Player.ts` es quien maneja a un personaje; `PlayScene` tiene uno o dos. Lo que la escena expone como `vitals`, `body`, etc. es el primer jugador, para las pruebas de navegador.
+- Mapas: `%` piedra agrietada y `# Relevo: Bastión Cero
+
+Run & gun para la Gentleman Game Jam. **El juego está completo**: 10 niveles, 10 jefes, historia y tres finales.
+Entrega en 3 días o menos desde el 2026-12-21. Publicado con permiso del usuario (L62): https://noxsystems.github.io/bastion-cero/
+
+Leer antes: `odd/tasks/bastion-cero-pilot.md` (especificación `S#`, tareas `T#`, pedidos textuales `L#`). Consignas de la jam: `/mnt/c/Users/Jesus/Downloads/contra.txt`.
+
+Repositorio: https://github.com/noxsystems/bastion-cero. Cada push a `main` prueba, construye y publica (`.github/workflows/pages.yml`). `main` y `feat/pilot` parten del mismo commit.
+
+## Estado
+
+Todo guardado en git; no queda trabajo a medias ni procesos corriendo. Última comprobación, 2026-12-22 a las 02:38: 658 pruebas de reglas y 20 pruebas de navegador (662 comprobaciones) pasan.
+
+## Preguntas abiertas para el usuario
+
+- ¿Qué nivel o jefe se siente demasiado fácil o demasiado difícil? ¿Le gustan las canciones nuevas y los volúmenes?
+- ¿Se hace la revisión de Gentle AI? Ver más abajo.
+- ¿Quiere arte propio para el león y la cabra de la Quimera?
 - ¿Quiere algún punto extra: joystick, código Konami, cambiar las teclas?
 
 ## Siguiente paso
@@ -28,6 +63,10 @@ Todo guardado en git; no queda trabajo a medias ni procesos corriendo. Última c
 ## Celular
 
 Hecho (S31): mismo juego y mismo enlace, con controles táctiles en `src/systems/Touch.ts`. Prueba: `pnpm smoke:touch /tmp/salida`. Falta probarlo en teléfonos reales.
+
+ secreto. `level.test.ts` exige un secreto por nivel, y que se pueda terminar rompiendo las piedras o sin romperlas.
+- **Sumar un logro:** una fila en `src/core/achievements.ts` y un `achieve("hecho")` donde ocurre.
+- Pruebas: `pnpm smoke:extras` y `pnpm smoke:coop`.
 
 ## Historia
 

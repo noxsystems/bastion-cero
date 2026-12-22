@@ -36,7 +36,7 @@ export interface Ground {
   /** Part of the usual gravity. */
   readonly gravity: number;
   /** The gatekeeper has already fallen in this campaign. */
-  readonly bossBeaten: boolean;
+  readonly bossBeaten: () => boolean;
 }
 
 /** Whoever holds the controls of one hero: the body, what it carries and what it does. */
@@ -109,7 +109,7 @@ export class Player {
     scene.physics.add.collider(this.shape, level.layer, undefined, (_shape, tile) => {
       return !level.isPlatform(tile as Phaser.Tilemaps.Tile) || !this.dropping;
     });
-    this.abilities = new Abilities(scene, battle, level, () => powerOf(this.hero, this.cards), () => ground.bossBeaten);
+    this.abilities = new Abilities(scene, battle, level, () => powerOf(this.hero, this.cards), ground.bossBeaten);
   }
 
   get dropping(): boolean {

@@ -96,7 +96,7 @@ try {
     "({ stage: s.run.stage, score: s.score, lives: s.vitals.lives, health: s.vitals.health, special: s.arsenal.special, x: Math.round(s.target.x), song: window.bastionAudio.songName })",
   );
 
-  await play(`(s.score = 700, s.take("laser", s.now), s.vitals = { ...s.vitals, lives: 2, health: 1 }, 0)`);
+  await play(`(s.score = 700, s.take(s.players[0], "laser"), s.vitals = { ...s.vitals, lives: 2, health: 1 }, 0)`);
   await win();
   await passStory();
   check("beating the first boss leads to the second stage", await reached(1), await state());

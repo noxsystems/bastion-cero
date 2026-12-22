@@ -99,7 +99,7 @@ try {
   const reloaded = await gains();
   check("and are heard from the start", Math.abs(reloaded.music / before.music - 0.8) < 0.02 && reloaded.effects < 0.001, reloaded);
   // Magda's grenade shakes the view.
-  await play(`(s.hero = "magda", s.abilities.readyAt = 0, 0)`);
+  await play(`(s.players[0].hero = "magda", s.abilities.readyAt = 0, 0)`);
   await tap("KeyL");
   check("without shaking the grenade keeps the view still", !(await play<boolean>("s.cameras.main.shakeEffect.isRunning")), null);
   await tap("Escape");

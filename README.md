@@ -27,6 +27,24 @@ El mismo enlace, con el teléfono acostado. El pulgar izquierdo mueve y apunta; 
 
 Al perder las tres vidas se continúa desde el nivel donde caíste, con el puntaje en cero.
 
+### De a dos
+
+En la computadora, **2 JUGADORES** en el menú. Cada uno lleva sus vidas y su arma; la granada de Magda cura a los dos.
+
+| | Moverse | Atacar | Saltar | Habilidad | Cambiar de arma |
+|---|---|---|---|---|---|
+| Jugador 1 | WASD | F | G o Espacio | H | R |
+| Jugador 2 | Flechas | J | K | L | U |
+
+### Con joystick
+
+A salta, X ataca, B usa la habilidad, Y cambia de arma y Start pausa. De a dos, el único joystick es del jugador 2; con dos, hay uno para cada uno.
+
+### Secretos
+
+- Las piedras agrietadas se rompen a golpes. En cada nivel hay una, más difícil de ver, que esconde algo.
+- Hay 14 logros, y un código secreto que los de la vieja escuela ya conocen. En el celular, el sol del título es muy cosquilloso.
+
 ## Personajes
 
 | | Arma | Habilidad |
@@ -52,7 +70,7 @@ Cada uno enfrenta a su propia némesis en el primer nivel, crece con tarjetas qu
 | 9 | Observatorio | Gravedad reducida | El Astrónomo |
 | 10 | Sala del trono | Combate final, en tres fases | El Rey Máquina |
 
-Cinco armas, tres potenciadores, ocho tipos de enemigos, tres dificultades y ranking local.
+Cinco armas, tres potenciadores, ocho tipos de enemigos, tres dificultades, logros y ranking local.
 
 ## Tecnologías
 

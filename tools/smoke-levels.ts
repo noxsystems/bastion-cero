@@ -148,7 +148,7 @@ try {
   };
   const state = () => play<State>(`({
     now: s.now, x: s.body.center.x, y: s.body.bottom, vy: s.body.velocity.y, grounded: s.body.blocked.down && s.body.velocity.y >= 0,
-    riding: s.platforms.all.indexOf(s.platforms.ridden), platforms: s.platforms.all.map(({ at }) => ({ x: at.x, y: at.y })),
+    riding: s.platforms.all.indexOf(s.platforms.riders[0].on), platforms: s.platforms.all.map(({ at }) => ({ x: at.x, y: at.y })),
     lives: s.vitals.lives, awake: b.awake, checkpointX: s.vitals.checkpoint.x })`);
 
   await page.goto(server.resolvedUrls?.local[0] ?? "");
