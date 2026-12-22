@@ -12,7 +12,7 @@ describe("shadow", () => {
   it("moves the way the player moves and faces the same side", () => {
     for (const kind of ENEMY_KINDS) {
       for (const facing of [1, -1] as const) {
-        const trail = follow(spawnEnemy(kind, { x: 500, y: 320 }), (t) => ({ x: 500 + facing * 0.225 * t, y: 320, facing }), 1500);
+        const trail = follow(spawnEnemy(kind, { x: 500, y: 320 }), (t) => ({ x: 500 + facing * 0.252 * t, y: 320, facing }), 1500);
         const last = trail.at(-1)!;
         expect((last.x - 500) * facing, `${kind} ${facing}`).toBeGreaterThan(200);
         expect(last.facing).toBe(facing);
@@ -24,7 +24,7 @@ describe("shadow", () => {
 
   it("never moves against the player when they turn around", () => {
     const beside = follow(spawnEnemy("squire", { x: 456, y: 320 }), () => ({ x: 500, y: 320, facing: 1 }), 500).at(-1)!;
-    const turning = follow(beside, (t) => ({ x: 500 - 0.195 * t, y: 320, facing: -1 }), 600);
+    const turning = follow(beside, (t) => ({ x: 500 - 0.22 * t, y: 320, facing: -1 }), 600);
     expect(turning.every((s, i) => i === 0 || s.x <= turning[i - 1]!.x)).toBe(true);
   });
 

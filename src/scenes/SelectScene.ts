@@ -10,7 +10,10 @@ import { heading, INK, label, onMenuKey, veil } from "../systems/ui.ts";
 
 const COLUMNS = [120, 320, 520];
 const FEET = 200;
-const TOP = { health: 5, speed: 225 };
+const TOP = {
+  health: Math.max(...Object.values(HERO_STATS).map((hero) => hero.health)),
+  speed: Math.max(...Object.values(HERO_STATS).map((hero) => hero.speed)),
+};
 
 export class SelectScene extends Phaser.Scene {
   /** Remembered between runs. */
