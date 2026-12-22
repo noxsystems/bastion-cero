@@ -7,6 +7,18 @@ Leer antes: `odd/tasks/bastion-cero-pilot.md` (especificación `S#`, tareas `T#`
 
 Rama `feat/pilot`, sin remoto. `main` todavía no tiene commits.
 
+## Estado
+
+Todo guardado en git; no queda trabajo a medias ni procesos corriendo. Última comprobación, 2026-12-22 a las 02:38: 658 pruebas de reglas y 20 pruebas de navegador (662 comprobaciones) pasan.
+
+## Preguntas abiertas para el usuario
+
+- ¿Qué nivel o jefe se siente demasiado fácil o demasiado difícil? ¿Le gustan las canciones nuevas y los volúmenes?
+- ¿Se publica? ¿Con qué cuenta de GitHub, y repositorio público?
+- ¿Se hace la revisión de Gentle AI? Ver más abajo.
+- ¿Quiere arte propio para el león y la cabra de la Quimera?
+- ¿Quiere algún punto extra: joystick, código Konami, cambiar las teclas?
+
 ## Siguiente paso
 
 1. **Que el usuario lo juegue entero.** Ninguna prueba mide si la dificultad es justa: los recorridos automáticos van con el personaje invulnerable y los jefes caen por daño directo. Tampoco escuchó nadie las canciones nuevas (`depths`, `iron`, `king`).
@@ -71,7 +83,7 @@ Las demás están en `package.json`: `smoke`, `castle`, `suburb`, `campaign`, `s
 
 ## Revisión de Gentle AI
 
-Aprobada hasta ba70b92. El rango posterior no se revisó: es muy grande para una sola revisión y necesita el permiso del usuario.
+Aprobada hasta ba70b92. El rango `ba70b92..HEAD` figura como pendiente (unas 6.700 líneas) y no se hizo: espera la decisión del usuario, porque gasta tokens de sus cuentas. Completo supera el límite de tamaño y reintentar no sirve: se revisa por partes, un commit por vez, en un `git worktree` temporal. Conviene después de los ajustes que pida al jugar.
 
 ## Detalles menores pendientes
 

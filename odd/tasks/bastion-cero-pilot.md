@@ -217,3 +217,4 @@ Estado: juego completo; falta que lo juegue una persona y publicarlo. Entrega en
 - **L56 (2026-12-21, usuario)** "solo cuida el pico de ram por el server de wsl". Las pruebas pesadas corren de a una, con `flock`.
 - **L57 (2026-12-22)** T27 y T28 unidas: 215 pruebas unitarias; `smoke:screens` (29), `smoke:story` (42) y `smoke:suburb` (19) pasan juntas.
 - **L58 (2026-12-22, 02:38)** Juego completo. El pedido L55 llegó a las 23:52; la campaña se ganó entera por primera vez a las 02:12 (2 h 20 min) y la pasada final terminó cerca de las 02:38. 658 pruebas unitarias y 662 comprobaciones de navegador en 20 pruebas pasan: campaña completa con los tres personajes y recorrido de los niveles 2 a 10 con teclas reales. No está probado: la dificultad con una persona jugando ni cómo suena la música nueva.
+- **L59 (2026-12-22, 08:20, usuario)** "dale prepara relevo". Relevo en `odd/HANDOFF.md`.
