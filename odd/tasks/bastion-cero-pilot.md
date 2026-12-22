@@ -53,11 +53,15 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
   - Al derrotarlo se gana el nivel. Al perder una vida, el jefe conserva su salud.
 - **S17 Mapa del nivel 1.** Desierto de entrada, patio en ruinas, muralla con pozos y sala del jefe. Cada enemigo aparece primero solo y después combinado. Las cuatro cajas de arma y los tres potenciadores aparecen al menos una vez, con dos checkpoints; el segundo, antes del jefe.
 - **S18 Némesis.** Usuario: "hacer nemesis para cada uno de nuestros personajes". Eligió: aparece a mitad del nivel, en un duelo antes del segundo checkpoint; suelta varias tarjetas y el Guardián sigue siendo el jefe final. Cada personaje enfrenta a la suya. Los diseños se muestran al usuario antes de animarlos.
+  - Cenit contra Sunrev: embiste a ras del suelo y llama rayos de luz. Doctor Férula contra Magda: sierra, frascos que explotan y se cura al lanzarlos. Argos contra Sibila: abanico de flechas y reaparece del otro lado. Tras el ataque especial quedan agotados y reciben el doble.
 - **S19 Tarjetas de crecimiento.** Usuario: "que su habilidad especial dure mas tiempo", "cad vez va a ser mas dificil aumentar el timpo una vez que se llegue al max es decir tenemos estadistica por encima de un max". Eligió: se guardan por personaje entre partidas, aunque pierda.
   - Sunrev al máximo: "invocar a un jefe por cierto tiempo".
   - Magda al máximo: "le permite absorber vitalidad para recuperarse y el rango de esplosion aumenta".
   - Sibila al máximo: "le permite apuntar a multiples eenemigos".
+  - Reglas (decisión del agente, ajustables): una tarjeta cada 4 enemigos, 5 de la némesis y 3 del Guardián. Cuestan 3, 4, 5, 6 y 7 hasta el nivel 5, que es el máximo; después 12 y un 40 % más cada vez. Por nivel, la sombra suma 1 s, el fuego de la granada 0,4 s y 30 px, y el tiempo lento 0,3 s; por encima del máximo suman la mitad de tiempo.
+  - La granada alcanza 280 px alrededor de Magda y deja fuego 1 s. Reemplaza el "todos los enemigos visibles" de S14, para que el rango pueda crecer.
 - **S20 Dificultad.** Usuario: "conforme aumenta hagamos una opcion para aumentar la dificultad". Eligió: la elige el jugador junto al personaje; los niveles más duros se abren al crecer y dan más tarjetas y más puntos.
+  - Peregrino (siempre), Penitente (nivel 2: salud x1,5, ritmo x1,12, puntos x1,5, tarjetas x2) y Eclipse (nivel 5: x2,2, x1,25, x2, x3).
 
 ## Tasks
 
@@ -70,8 +74,8 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - [x] T6 Nivel del castillo, arte de enemigos y jefe (S1, S2) | inline + Codex | commit: 31e9074, 18ee29a, 5f2d815, 6937818, 714fe3d, f1daf6e
 - [x] T7 Pantallas, HUD y ranking local (S8) | inline | commit: 80ca979, 5ea7cbc
 - [ ] T8 Música y efectos (S9) | inline | commit: -
-- [ ] T10 Tarjetas de crecimiento y habilidades al máximo (S19) | inline | commit: -
-- [ ] T11 Dificultad elegible (S20) | inline | commit: -
+- [x] T10 Tarjetas de crecimiento y habilidades al máximo (S19) | inline | commit: cc5795a
+- [x] T11 Dificultad elegible (S20) | inline | commit: cc5795a
 - [ ] T12 Némesis de los tres personajes (S18) | inline + Codex | commit: -
 - [ ] T9 Partida completa en navegador, de inicio a victoria y a Game Over (S1-S10) | inline | commit: -
 
@@ -106,3 +110,5 @@ Estado: diseño. Lo marcado **(propuesto)** todavía no lo confirmó el usuario.
 - **L27 (2026-12-21, usuario)** "unos ajustes a realizar, 1 vamos a hacer nemesis para cada uno de nuestros personajes, y darles tarjetas de crecimiento, para que van a servir para que su habilidad especial dure mas tiempo, la habilidad especial de sunrev una vez que este maxeado para invocar sobra es invocar a un jefe por cierto tiempo cad vez va a ser mas dificil aumentar el timpo una vez que se llegue al max es decir tenemos estadistica por encima de un max, para la curandera su max le permite absorber vitalidad para recuperarse y el rango de esplosion aumenta, y para el personaje que puede ver movimientos adelante su max le permite apuntar a multiples eenemigos, conforme aumenta hagamos una opcion para aumentar la dificultad"
 - **L28 (2026-12-21, usuario)** Eligió: tarjetas guardadas por personaje; némesis a mitad del nivel; dificultad elegida por el jugador.
 - **L29 (2026-12-21)** T7: 108 pruebas unitarias, `pnpm smoke:screens` (27), `pnpm smoke` (83) y `pnpm smoke:castle` (11) pasan. Lámina `nemesis-v1.png` (Cenit, Doctor Férula y Argos) espera el visto bueno del usuario.
+- **L30 (2026-12-21, usuario)** Sobre `nemesis-v1.png`: "Sí, las tres así". Aprobadas.
+- **L31 (2026-12-21)** T10 y T11: 127 pruebas unitarias, `smoke:growth` (12), `smoke:screens` (27), `smoke:castle` (11) y `smoke` (83) pasan.
