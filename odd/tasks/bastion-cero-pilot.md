@@ -112,6 +112,19 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
   - Las líneas aparecen de a una. Una tecla o un clic las muestra todas; otra, sigue. Escape la saltea. Una tecla mantenida desde el combate no la saltea.
   - No se repite al continuar después de perder ni al reiniciar.
 
+- **S29 Jefes 3 a 10 (decisión del agente, ajustable).** Todos usan el motor de S26: avisan, tienen un especial que los deja agotados y siempre se pueden esquivar. Cada uno se enfrenta de una manera distinta.
+  - El Osario (3): aplasta con una mano donde está el jugador, marcada antes por su sombra en el suelo; especial: las dos manos caen a los lados y se cierran hacia el centro, y se saltan.
+  - El Maestro Armero (4): cambia de arma en cada turno: hachazo con onda, cañón de balas en arco y abanico de virotes. Agotado solo tras el cañón.
+  - El Justador (5): carga con la lanza de punta a punta de la sala; se lo salta. Especial: dos cargas seguidas y queda agotado contra la pared.
+  - La Dama de Escarcha (6): alabarda con onda; especial: estalactitas que caen del techo, avisadas por una marca, con espacio entre ellas.
+  - El Herrero (7): martillazo con ondas a los dos lados; especial: vuelca metal que deja charcos ardientes un rato en el suelo, con lugares libres entre ellos.
+  - La Quimera (8): salta sobre el jugador y embiste; por debajo de la mitad se divide en dos cuerpos más chicos, león y cabra, que atacan por turnos y comparten la barra de salud.
+  - El Astrónomo (9): esferas que giran a su alrededor y se abren; especial: las lanza de a una hacia el jugador.
+  - El Rey Máquina (10): tres fases. Primera, cetro con onda y virotes. Segunda, abre el horno: abanicos de fuego y rayos que caen. Tercera, el ente mueve su cuerpo: más rápido, mezcla todo, y solo recibe daño normal con el horno abierto; el resto del tiempo, la mitad.
+- **S30 Niveles 3 a 10 (decisión del agente, ajustable).** De 10 a 12 pantallas cada uno, cada vez un poco más difíciles, sin némesis, con su fondo (S26), su color de suelo, su mecánica (S22) y su jefe (S29). La mecánica aparece primero sola y sin peligro, y después combinada. Todos tienen al menos dos puntos de control, el último antes del jefe.
+  - 3 Catacumbas: plataformas que se mueven y llevan al jugador. 4 Armería: Gárgola torreta y cuchillas que salen del suelo a intervalos. 5 Campo de justas: Jinete a vapor. 6 Torre helada: hielo, donde cuesta frenar. 7 Gran Forja: cintas que arrastran. 8 Cripta: Engendro, que al morir se parte en dos más chicos. 9 Observatorio: gravedad reducida, saltos más altos y lentos. 10 Sala del trono: corto, con todos los enemigos, y el Rey.
+  - Música: al menos dos canciones nuevas para los niveles y una para el Rey.
+
 ## Tasks
 
 - [x] T1 Lámina de concepto de los 3 personajes, aprobada por el usuario (S3-S5, S11) | inline + Codex | commit: 477bb01
@@ -137,9 +150,10 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
 - [ ] T27 Historia: textos antes de cada nivel y un final por personaje (S24, S28, L47, L49) | inline
 - [ ] T15 Mecánicas y enemigos nuevos (S21-S23)
 - [ ] T28 Vigía de ventana y nivel 2 (S22, S23, S27)
-- [ ] T16 Niveles 3 y 4 con jefe (S22)
-- [ ] T17 Niveles 5 a 7 con jefe (S22)
-- [ ] T18 Niveles 8 a 10 con jefe, y Rey Máquina de 3 fases (S22)
+- [ ] T29 Jefes 3 a 10 en el motor (S29)
+- [ ] T16 Niveles 3 y 4 con jefe (S22, S30)
+- [ ] T17 Niveles 5 a 7 con jefe (S22, S30)
+- [ ] T18 Niveles 8 a 10 con jefe, y Rey Máquina de 3 fases (S22, S30)
 - [ ] T19 Campaña completa en navegador, de inicio a victoria (S21)
 - [ ] T20 README con los datos de entrega, sin publicar (S1)
 
@@ -199,3 +213,4 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
 - **L52 (2026-12-21)** Lo pendiente de la sesión anterior, guardado: nivel 1 de 15 pantallas (4042d2e) y T23 a T25 (e1ecce5). Antes de los textos de la historia pasaban 159 pruebas unitarias; build y las siete pruebas de navegador también pasan. Los textos de S24 están en `src/core/story.ts` y todavía no se ven en el juego.
 - **L53 (2026-12-21)** T26 en 643eeb1: 179 pruebas unitarias, build y `smoke:campaign` (22), `castle` (12), `nemesis` (42) y `screens` (28) pasan. Los nueve fondos, en ae620eb.
 - **L54 (2026-12-21)** Revisión externa de ae2d609..ba70b92 aprobada, con una corrección: la pantalla completa ahora se recuerda (ba70b92). También se corrigió el final de Magda, que decidía el destino del ente. Quedan pendientes: una prueba corta con el lienzo a tamaño real (`ZOOM` 3) y una comprobación del temblor que no dependa de la velocidad de la máquina.
+- **L55 (2026-12-21, 23:52, usuario)** "dale termina todo el juego y toma e tiempo aprox que tardas". Desde esta hora se cuenta el tiempo.
