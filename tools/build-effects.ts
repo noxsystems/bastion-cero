@@ -56,12 +56,6 @@ await image(blasts)
   .resize(BLAST_FRAME * 5, BLAST_FRAME)
   .png()
   .toFile(`${OUTPUT}/blast.png`);
-// One note of a sound ring: an arc that opens to the right, bright inside a dark edge.
-const arc = (colour: string, width: number) =>
-  `<path d="M4 3 Q13 12 4 21" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round"/>`;
-const note = `<svg width="${14 * ART_DETAIL}" height="${24 * ART_DETAIL}" viewBox="0 0 14 24">${arc("#2a1420", 6)}${arc("#ffb03c", 4)}${arc("#fff3c4", 1.8)}</svg>`;
-await sharp(Buffer.from(note)).png().toFile(`${OUTPUT}/attack-sound.png`);
-
 const drawn = async (name: string, width: number, height: number, shapes: string) => {
   const svg = `<svg width="${width * ART_DETAIL}" height="${height * ART_DETAIL}" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${shapes}</svg>`;
   await sharp(Buffer.from(svg)).png().toFile(`${OUTPUT}/${name}.png`);
@@ -101,4 +95,49 @@ await drawn("window", HOUSE.width, HOUSE.height, [
   rect(8, sill - 1, 68, 8, "#24141c"), rect(9, sill, 66, 6, "#a8683c"), rect(9, sill, 66, 2, "#e0a868"),
   rect(14, sill + 7, 4, 5, "#5c3826"), rect(66, sill + 7, 4, 5, "#5c3826"),
 ].join(""));
+
+/** Simple shapes, drawn here. Each one: its size in game pixels and its content. */
+const OUTLINE = "#2a1420";
+const line = (d: string, colour: string, width: number) =>
+  `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const shape = (d: string, colour: string, outline = 0) =>
+  `<path d="${d}" fill="${colour}" stroke="${OUTLINE}" stroke-width="${outline}" stroke-linejoin="round"/>`;
+const arc = "M4 3 Q13 12 4 21";
+/** Bones of an open hand that falls palm down: wrist, back and fingers. */
+const bones = ["M20 3 V13", "M9 17 L4 26 L6 35", "M15 18 L13 28 L14 37", "M21 18 L22 29 L21 38", "M27 17 L31 27 L29 36", "M30 14 L37 20 L37 28"];
+const palm = "M12 11 Q20 7 29 11 L31 18 Q20 23 9 19 Z";
+const flames = "M2 13 Q4 6 8 10 Q10 1 15 9 Q19 3 23 9 Q27 0 31 8 Q36 3 38 10 Q42 6 44 13 Z";
+const SHAPES: Record<string, { width: number; height: number; content: string }> = {
+  // One note of a sound ring: an arc that opens to the right, bright inside a dark edge.
+  sound: { width: 14, height: 24, content: line(arc, "#2a1420", 6) + line(arc, "#ffb03c", 4) + line(arc, "#fff3c4", 1.8) },
+  hand: {
+    width: 42, height: 42,
+    content: bones.map((d) => line(d, OUTLINE, 7)).join("") + shape(palm, "#d8c08c", 2)
+      + bones.map((d) => line(d, "#d8c08c", 4) + line(d, "#fff0c8", 1.4)).join("") + line("M14 14 H27", "#b8863c", 3),
+  },
+  icicle: {
+    width: 18, height: 40,
+    content: shape("M2 2 H16 L13 17 L9 38 L5 16 Z", "#8fd4f4", 2) + shape("M5 4 H9 L9 30 L7 15 Z", "#effcff"),
+  },
+  // Flies to the right, with its tail behind.
+  ember: {
+    width: 24, height: 16,
+    content: shape("M1 8 Q9 1 16 2 A6 6 0 0 1 16 14 Q9 15 1 8 Z", "#e8481c", 1.6) + shape("M7 8 Q12 4 16 4.5 A3.5 3.5 0 0 1 16 11.5 Q12 12 7 8 Z", "#ffb03c")
+      + `<circle cx="17" cy="8" r="2.2" fill="#fff3c4"/>`,
+  },
+  puddle: {
+    width: 46, height: 18,
+    content: shape(flames, "#e8481c", 1.4) + shape("M8 13 Q11 7 15 12 Q19 7 23 12 Q27 5 31 11 Q35 8 38 13 Z", "#ffb03c")
+      + `<ellipse cx="23" cy="14" rx="22" ry="3.4" fill="#ffb03c" stroke="${OUTLINE}" stroke-width="1"/><ellipse cx="23" cy="13.6" rx="15" ry="1.6" fill="#fff3c4"/>`,
+  },
+  sphere: {
+    width: 20, height: 20,
+    content: `<circle cx="10" cy="10" r="8.6" fill="#b8782c" stroke="${OUTLINE}" stroke-width="2"/><circle cx="8.6" cy="8.4" r="5.4" fill="#f0b850"/>
+      <circle cx="7" cy="6.8" r="2.2" fill="#fff3c4"/>${line("M2.5 12 Q10 17 17.5 12", "#6a3c1c", 1.4)}`,
+  },
+};
+for (const [name, { width, height, content }] of Object.entries(SHAPES)) {
+  const drawing = `<svg width="${width * ART_DETAIL}" height="${height * ART_DETAIL}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
+  await sharp(Buffer.from(drawing)).png().toFile(`${OUTPUT}/attack-${name}.png`);
+}
 console.log("Effects built");

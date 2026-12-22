@@ -79,10 +79,11 @@ export class Battle {
     this.dummies = level.find("T").map((feet) => new Dummy(scene, feet));
     const room = level.find("G")[0];
     const arena = room && { left: room.x - TILE / 2, floor: room.y };
-    if (arena) this.boss = bossKind === "gatekeeper" ? new Boss(scene, arena, difficulty.health) : new StageBoss(scene, bossKind, arena, difficulty.health);
+    if (arena) this.boss = bossKind === "gatekeeper" ? new Boss(scene, arena, difficulty.health) : new StageBoss(scene, bossKind, arena, difficulty.health, () => this.hostile.clearInside({ contains: () => true }));
     const ring = level.find("N")[0];
     this.nemesis = ring && new Nemesis(scene, hero, { left: ring.x - TILE / 2, floor: ring.y }, difficulty.health);
     this.targets = [...this.enemies, ...this.dummies, ...this.duels];
+    if (this.boss instanceof StageBoss) this.targets.push(this.boss.twin);
     this.ambushes = Object.keys(AMBUSHES).flatMap((symbol) => level.find(symbol).map(({ x }) => ({ symbol, x })));
     const isWall = (x: number, y: number) => level.solid(x, y);
     this.hostile = new Attacks(scene, () => [player], isWall);
@@ -223,6 +224,7 @@ export class Battle {
   /** Draws the path of every attack, announced or in flight. */
   trace(graphics: Phaser.GameObjects.Graphics): void {
     this.hostile.trace(graphics);
+    if (this.boss instanceof StageBoss) this.boss.trace(graphics);
     for (const { x, y, warning } of this.enemies) if (warning) graphics.lineBetween(x, y, warning.x, warning.y);
   }
 

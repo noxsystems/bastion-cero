@@ -1,31 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ARENA_WIDTH } from "./boss.ts";
+import { BOSSES, damageStageBoss, marginOf, phaseAt, spawnStageBoss, stageBossPose, stepStageBoss } from "./bosses.ts";
 import {
-  BOSSES, damageStageBoss, phaseAt, spawnStageBoss, stageBossPose, stepStageBoss, type BossKind, type StageBossState,
-} from "./bosses.ts";
-import type { Attack } from "./enemies.ts";
+  arena, changes, COLUMNS, danger, fight, flyAll, HERO, JUMP, KINDS, LEFT, moves, phaseHealths, STEP_MS, type Flying, type Moment,
+} from "./bosses/testing.ts";
 
-const STEP_MS = 32;
-const arena = { left: 1000, floor: 320 };
-const KINDS = Object.keys(BOSSES) as BossKind[];
 const HALF = BOSSES.bellringer.health / 2;
-
-/** One fight against a player who stands still. */
-function fight(kind: BossKind, playerX: number, ms: number, from: Partial<StageBossState> = {}) {
-  let state: StageBossState = { ...spawnStageBoss(kind, arena), ...from };
-  const trail: { state: StageBossState; attacks: Attack[] }[] = [];
-  for (let t = 0; t < ms; t += STEP_MS) {
-    const next = stepStageBoss(state, { x: playerX, y: 292 }, arena, STEP_MS);
-    state = next.state;
-    trail.push(next);
-  }
-  return trail;
-}
-
-/** Each mode the boss goes through, once. */
-function changes(trail: ReturnType<typeof fight>): StageBossState[] {
-  return trail.map(({ state }) => state).filter((state, i, all) => state.mode !== all[i - 1]?.mode);
-}
 
 describe.each(KINDS)("stage boss %s", (kind) => {
   it("announces every attack", () => {
@@ -36,9 +16,10 @@ describe.each(KINDS)("stage boss %s", (kind) => {
     });
   });
 
-  it("throws nothing while it announces", () => {
+  it("only throws or lunges when it strikes", () => {
     const trail = fight(kind, 1200, 15_000);
-    expect(trail.some(({ attacks }) => attacks.length > 0)).toBe(true);
+    expect(trail.some(({ attacks, state }) => attacks.length > 0 || state.lunge)).toBe(true);
+    expect(trail.filter(({ state }) => state.mode !== "strike").every(({ state }) => !state.lunge && state.lift === 0)).toBe(true);
     expect(trail.filter(({ state }) => state.mode !== "strike").every(({ attacks }) => attacks.length === 0)).toBe(true);
   });
 
@@ -48,7 +29,14 @@ describe.each(KINDS)("stage boss %s", (kind) => {
       expect(trail.every(({ state: { x } }) => x > arena.left && x < arena.left + ARENA_WIDTH)).toBe(true);
     }
     const { distance } = BOSSES[kind];
-    expect(Math.abs(Math.abs(fight(kind, 1040, 15_000).at(-1)!.state.x - 1040) - distance)).toBeLessThan(16);
+    // The room ends before the distance some of them would like.
+    const wanted = Math.min(distance, ARENA_WIDTH - marginOf({ kind }) - 40);
+    const trail = fight(kind, 1040, 40_000).map(({ state }) => ({ ...state, error: Math.abs(Math.abs(state.x - 1040) - wanted) }));
+    trail.slice(1).forEach(({ mode, moved, error }, i) => {
+      if (mode === "idle" && moved !== 0) expect(error).toBeLessThan(trail[i]!.error);
+    });
+    // Those that lunge leave their place with every attack.
+    if (!trail.some(({ lunge }) => lunge)) expect(trail.at(-1)!.error).toBeLessThan(16);
   });
 
   it("takes double damage only when exhausted, and falls for good", () => {
@@ -124,59 +112,30 @@ describe("La Campanera", () => {
   });
 });
 
-/** The slowest hero, as PlayScene moves it. Radii as in Attacks. */
-const HERO = { width: 24, height: 56, stride: (188 * STEP_MS) / 1000, up: 430, gravity: 1100 };
-const RADIUS: Partial<Record<Attack["look"], number>> = { wave: 12, sound: 8 };
-const COLUMNS = Math.floor((ARENA_WIDTH - HERO.width) / HERO.stride);
-/** Height of the feet in each step of a full jump. The first one is standing. */
-const JUMP = Array.from({ length: Math.ceil((2 * HERO.up) / HERO.gravity / (STEP_MS / 1000)) }, (_, i) => {
-  const t = (i * STEP_MS) / 1000;
-  return HERO.up * t - (HERO.gravity * t * t) / 2;
-});
-
-/** Room to spare: nobody dodges to the exact pixel. */
-const SPARE = 4;
-
 /**
  * Follows every place the hero can be, walking and jumping, and forgets those that touch
  * the boss or an attack. `idle` never moves. Returns whether someone reaches the end unhurt.
  */
-function survives(trail: ReturnType<typeof fight>, startX: number, kind: BossKind, idle = false): boolean {
-  const { size } = BOSSES[kind];
-  const left = arena.left + HERO.width / 2;
-  const seconds = STEP_MS / 1000;
-  const highest = arena.floor - Math.max(...JUMP) - HERO.height;
+function survives(trail: readonly Moment[], startX: number, idle = false): boolean {
   let places = new Uint8Array((COLUMNS + 1) * JUMP.length);
-  places[Math.round((startX - left) / HERO.stride) * JUMP.length] = 1;
-  let flying: { attack: Attack; x: number; y: number; travelled: number }[] = [];
+  places[Math.round((startX - LEFT) / HERO.stride) * JUMP.length] = 1;
+  let flying: Flying[] = [];
   for (const { state, attacks } of trail) {
-    flying = [...flying, ...attacks.map((attack) => ({ attack, x: attack.x, y: attack.y, travelled: 0 }))]
-      .map(({ attack, x, y, travelled }) => ({
-        attack, x: x + attack.vx * seconds, y: y + attack.vy * seconds, travelled: travelled + Math.hypot(attack.vx, attack.vy) * seconds,
-      }))
-      .filter(({ attack, y, travelled }) => y < arena.floor && travelled < attack.range);
-    const near = flying.filter(({ y }) => y > highest - 20);
-    const hurt = (x: number, feet: number) =>
-      (Math.abs(x - state.x) < (HERO.width + size.width) / 2 && feet > arena.floor - size.height) ||
-      near.some((f) => {
-        const dx = Math.max(Math.abs(f.x - x) - HERO.width / 2, 0);
-        const dy = Math.max(Math.abs(f.y - (feet - HERO.height / 2)) - HERO.height / 2, 0);
-        return Math.hypot(dx, dy) <= RADIUS[f.attack.look]! + SPARE;
-      });
+    flying = flyAll(flying, attacks);
+    const hurt = danger(state, flying);
     const next = new Uint8Array(places.length);
+    const seen = new Uint8Array(places.length);
     let someone = false;
     for (let place = 0; place < places.length; place++) {
       if (!places[place]) continue;
       const column = Math.floor(place / JUMP.length);
-      const air = place % JUMP.length;
-      for (const walk of idle ? [0] : [-1, 0, 1]) {
-        if (column + walk < 0 || column + walk > COLUMNS) continue;
-        for (const step of air > 0 ? [(air + 1) % JUMP.length] : idle ? [0] : [0, 1]) {
-          const to = (column + walk) * JUMP.length + step;
-          if (next[to] || hurt(left + (column + walk) * HERO.stride, arena.floor - JUMP[step]!)) continue;
-          next[to] = 1;
-          someone = true;
-        }
+      for (const [to, step] of idle ? [[column, 0] as const] : moves(column, place % JUMP.length)) {
+        const index = to * JUMP.length + step;
+        if (seen[index]) continue;
+        seen[index] = 1;
+        if (hurt(LEFT + to * HERO.stride, arena.floor - JUMP[step]!)) continue;
+        next[index] = 1;
+        someone = true;
       }
     }
     if (!someone) return false;
@@ -187,14 +146,14 @@ function survives(trail: ReturnType<typeof fight>, startX: number, kind: BossKin
 
 describe.each(KINDS)("the attacks of %s", (kind) => {
   const starts = [1030, 1100, 1200, 1300, 1400, 1600];
-  const phases = BOSSES[kind].phases.map(({ below }) => ({ below, health: BOSSES[kind].health * below - 1 }));
+  const phases = phaseHealths(kind);
 
   it.each(phases)("can always be dodged under $below of the health", ({ health }) => {
     // Long enough for a whole pattern and the start of the next one.
-    expect(starts.filter((x) => !survives(fight(kind, x, 11_000, { health }), x, kind))).toEqual([]);
+    expect(starts.filter((x) => !survives(fight(kind, x, 11_000, { health }), x))).toEqual([]);
   }, 30_000);
 
   it.each(phases)("hurt who stands still under $below of the health", ({ health }) => {
-    expect(starts.filter((x) => survives(fight(kind, x, 11_000, { health }), x, kind, true))).toEqual([]);
+    expect(starts.filter((x) => survives(fight(kind, x, 11_000, { health }), x, true))).toEqual([]);
   });
 });

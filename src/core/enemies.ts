@@ -13,7 +13,7 @@ export interface World {
 
 /** Something thrown by an enemy, or by one of Sunrev's shadows. */
 export interface Attack {
-  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound" | "axe";
+  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound" | "axe" | "hand" | "icicle" | "ember" | "puddle" | "sphere";
   readonly x: number;
   readonly y: number;
   readonly vx: number;
@@ -24,6 +24,66 @@ export interface Attack {
   readonly range: number;
   readonly blastRadius: number;
   readonly pierces: boolean;
+  /** Hangs out of sight for a while, over a mark on the floor that tells where it will fall. */
+  readonly mark?: { readonly ms: number; readonly floor: number };
+  /** Instead of breaking on the floor it stays there, still or sliding. */
+  readonly landing?: { readonly look: Attack["look"]; readonly y: number; readonly vx: number; readonly ms: number };
+  /** Turns around a point while it moves away from it. `flat` squashes the ring; `range` is how far it opens. */
+  readonly orbit?: { readonly x: number; readonly y: number; readonly angle: number; readonly spin: number; readonly open: number; readonly flat: number };
+}
+
+/** Hit radius of each attack, whatever its picture measures. */
+export const ATTACK_RADIUS: Record<Attack["look"], number> = {
+  bolt: 2, feather: 3, bomb: 6, charge: 14, wave: 12, rock: 11, ray: 8, flask: 7, arrow: 3, sound: 8, axe: 8,
+  hand: 16, icicle: 8, ember: 6, puddle: 20, sphere: 8,
+};
+
+/** Where an attack is on its way. */
+export interface Flight {
+  readonly x: number;
+  readonly y: number;
+  readonly vx: number;
+  readonly vy: number;
+  readonly travelled: number;
+  readonly ms: number;
+  /** When it reached the floor, if it stays there. */
+  readonly landedAt?: number;
+}
+
+export function takeOff({ x, y, vx, vy }: Attack): Flight {
+  return { x, y, vx, vy, travelled: 0, ms: 0 };
+}
+
+/** Still over its mark. */
+export function isHanging({ mark }: Attack, { ms }: Flight): boolean {
+  return mark !== undefined && ms <= mark.ms;
+}
+
+export function lookOf({ look, landing }: Attack, { landedAt }: Flight): Attack["look"] {
+  return landing && landedAt !== undefined ? landing.look : look;
+}
+
+export function isSpent({ range, landing }: Attack, { travelled, ms, landedAt }: Flight): boolean {
+  return landing && landedAt !== undefined ? ms - landedAt >= landing.ms : travelled >= range;
+}
+
+/** Advances an attack. Walls and whoever it hits are up to the caller. */
+export function fly(attack: Attack, flight: Flight, seconds: number): Flight {
+  const { landing, orbit } = attack;
+  const ms = flight.ms + seconds * 1000;
+  if (isHanging(attack, { ...flight, ms })) return { ...flight, ms };
+  if (orbit) {
+    const travelled = flight.travelled + orbit.open * seconds;
+    const angle = orbit.angle + (orbit.spin * ms) / 1000;
+    return { ...flight, ms, travelled, x: orbit.x + Math.cos(angle) * travelled, y: orbit.y + Math.sin(angle) * travelled * orbit.flat };
+  }
+  if (landing && flight.landedAt !== undefined) return { ...flight, ms, x: flight.x + landing.vx * seconds };
+  const vy = flight.vy + attack.gravity * seconds;
+  const next = {
+    x: flight.x + flight.vx * seconds, y: flight.y + vy * seconds, vx: flight.vx, vy,
+    travelled: flight.travelled + Math.hypot(flight.vx, vy) * seconds, ms,
+  };
+  return landing && vy > 0 && next.y >= landing.y ? { ...next, y: landing.y, vx: landing.vx, vy: 0, landedAt: ms } : next;
 }
 
 export interface EnemyState {
