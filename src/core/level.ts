@@ -8,7 +8,8 @@ export const TILE = 32;
  * `G` left edge of the boss room, one screen wide. `N` the same for the nemesis.
  * Ambushes, set off by walking past: `e` squire from behind, `a` raven from
  * behind, `d` squire dropping from above.
- * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber, `W` lookout in its window.
+ * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber, `W` lookout in its window,
+ * `Y` gargoyle, `H` rider, `Q` spawn.
  */
 export const TEST_LEVEL = [
   "....................................................................................................................................",

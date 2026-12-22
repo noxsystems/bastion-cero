@@ -1,8 +1,10 @@
 import type { Facing } from "./aim.ts";
+import { stepRider } from "./enemies/rider.ts";
+import { stepSpawn } from "./enemies/spawn.ts";
 import { TILE } from "./level.ts";
 import type { Point } from "./vitals.ts";
 
-export const ENEMY_KINDS = ["squire", "crossbow", "raven", "bomber", "lookout"] as const;
+export const ENEMY_KINDS = ["squire", "crossbow", "raven", "bomber", "lookout", "gargoyle", "rider", "spawn"] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
 export interface World {
@@ -13,7 +15,7 @@ export interface World {
 
 /** Something thrown by an enemy, or by one of Sunrev's shadows. */
 export interface Attack {
-  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound" | "axe";
+  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound" | "axe" | "orb" | "ride" | "swipe";
   readonly x: number;
   readonly y: number;
   readonly vx: number;
@@ -33,12 +35,13 @@ export interface EnemyState {
   readonly y: number;
   readonly homeY: number;
   readonly facing: Facing;
-  readonly mode: "idle" | "windup" | "attack" | "recover";
+  /** `born` is only for the halves of a spawn, jumping out of its body. */
+  readonly mode: "idle" | "windup" | "attack" | "recover" | "born";
   /** Milliseconds left in the current mode, or before the next attack when idle. */
   readonly timer: number;
-  /** Where the player was when the attack was announced. */
+  /** Where the player was when the attack was announced, or where a half comes down. */
   readonly aim: Point;
-  /** Fall speed. Only squires leave the ground. */
+  /** Fall speed. Only squires and the halves of a spawn leave the ground. */
   readonly vy: number;
   /** Horizontal pixels moved in the last step. */
   readonly moved: number;
@@ -46,6 +49,10 @@ export interface EnemyState {
   readonly side: Facing;
   /** It fights from a window and ducks behind it between attacks. */
   readonly window: boolean;
+  /** One of the two smaller spawns left by a big one. */
+  readonly half: boolean;
+  /** Fights for Sunrev. */
+  readonly summoned: boolean;
 }
 
 interface EnemySpec {
@@ -64,11 +71,20 @@ export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> & { readonly lookout: { r
   raven: { width: 34, height: 24, health: 5, sight: 180, windupMs: 250, restMs: 1200 },
   bomber: { width: 34, height: 56, health: 10, sight: 300, windupMs: 500, restMs: 2200 },
   lookout: { width: 28, height: 52, health: 6, sight: 300, windupMs: 600, restMs: 1300, exposedMs: 900 },
+  gargoyle: { width: 40, height: 54, health: 14, sight: 340, windupMs: 800, restMs: 2200 },
+  // Lower than its drawing: only the horse hits, so a jump clears it.
+  rider: { width: 56, height: 48, health: 14, sight: 320, windupMs: 600, restMs: 900 },
+  spawn: { width: 34, height: 58, health: 14, sight: 68, windupMs: 600, restMs: 900 },
 };
+/** Its drawing is the one of the spawn at this scale. */
+export const HALF_SCALE = 0.62;
+export const HALF_SPAWN: EnemySpec = { width: 22, height: 40, health: 5, sight: 46, windupMs: 500, restMs: 700 };
+/** Shadows leave Sunrev only for someone near. A spawn needs more than the reach of its arm to be of any use. */
+const SHADOW_SIGHT: Partial<Record<EnemyKind, number>> = { rider: 170, spawn: 120 };
 
 const SAME_HEIGHT = 48;
 /** Distance at which enemies start following the player, before attacking. */
-const NOTICE = 420;
+export const NOTICE = 420;
 const CHASE = 100;
 const LEAP = { speed: 155, up: 430, gravity: 1100 };
 const HOVER = { offset: 120, speed: 150 };
@@ -84,6 +100,9 @@ const DIVE = 300;
 const DIVE_MS = 900;
 const CLIMB = 120;
 const BOLT_SPEED = 320;
+const ORB_SPEED = 240;
+/** The mouth of the cannon, from the middle of the base. */
+export const CANNON = { x: 26, y: 36 };
 const THROW_GRAVITY = 700;
 const BOMB_FLIGHT = 0.9;
 const AXE_FLIGHT = 0.8;
@@ -92,16 +111,25 @@ const IN_FRONT = 44;
 
 export function spawnEnemy(kind: EnemyKind, feet: Point, summoned = false): EnemyState {
   const window = kind === "lookout" && !summoned;
-  return { window, kind, x: feet.x, y: feet.y, homeY: feet.y, facing: -1, mode: "idle", timer: 0, aim: feet, vy: 0, moved: 0, side: 1 };
+  return { window, summoned, half: false, kind, x: feet.x, y: feet.y, homeY: feet.y, facing: -1, mode: "idle", timer: 0, aim: feet, vy: 0, moved: 0, side: 1 };
 }
 
-/** Behind its window it is out of the fight: nothing hits it, aims at it or is hurt by it. */
+/** Behind its window, or still jumping out of a spawn, it is out of the fight: nothing hits it, aims at it or is hurt by it. */
 export function hides(state: EnemyState): boolean {
-  return state.window && state.mode === "idle";
+  return state.mode === "born" || (state.window && state.mode === "idle");
+}
+
+/** The price of a spawn already covers its halves: they give no points, cards or technique. */
+export function rewards(state: EnemyState): boolean {
+  return !state.half;
+}
+
+export function specOf(state: EnemyState): EnemySpec {
+  return state.half ? HALF_SPAWN : ENEMY_SPECS[state.kind];
 }
 
 export function centre(state: EnemyState): Point {
-  return { x: state.x, y: state.y - ENEMY_SPECS[state.kind].height / 2 };
+  return { x: state.x, y: state.y - specOf(state).height / 2 };
 }
 
 /** Advances one enemy. `target` is the centre of whoever it fights. */
@@ -115,12 +143,16 @@ export function step(
   const timer = Math.max(0, state.timer - deltaMs);
   const seconds = deltaMs / 1000;
   if (state.kind === "squire" && !grounded(state, world)) return only(airborne({ ...state, timer }, seconds, world));
+  if (state.kind === "rider") return only(stepRider({ ...state, timer }, target, world, seconds));
+  if (state.kind === "spawn") return stepSpawn({ ...state, timer }, target, world, seconds);
 
   switch (state.mode) {
     case "idle": {
       if (timer === 0 && target && sees(state, target)) {
         const facing = target.x < state.x ? -1 : 1;
-        return only({ ...state, facing, mode: "windup", timer: spec.windupMs, aim: target });
+        // The game passes the player itself, who keeps moving: only a copy remembers the place.
+        const aim = state.kind === "gargoyle" ? { x: target.x, y: target.y } : target;
+        return only({ ...state, facing, mode: "windup", timer: spec.windupMs, aim });
       }
       return only(roam({ ...state, timer, moved: 0 }, target, seconds, world));
     }
@@ -140,6 +172,8 @@ export function step(
       if (state.window && timer === 0) return only({ ...state, mode: "idle", timer: spec.restMs });
       return only(timer === 0 || state.kind === "raven" ? { ...state, mode: "idle", timer: state.kind === "raven" ? spec.restMs : 0, side: state.side === 1 ? -1 : 1 } : { ...state, timer });
     }
+    case "born":
+      return only(state);
   }
 }
 
@@ -150,9 +184,9 @@ function only(state: EnemyState) {
 /** Whether the target is close enough, and at the right height, to attack it. */
 export function sees(state: EnemyState, target: Point): boolean {
   const { x, y } = centre(state);
-  if (Math.abs(target.x - x) > ENEMY_SPECS[state.kind].sight) return false;
+  if (Math.abs(target.x - x) > ((state.summoned && SHADOW_SIGHT[state.kind]) || specOf(state).sight)) return false;
   if (state.window && Math.abs(target.x - x) < IN_FRONT && Math.abs(target.y - y) < SAME_HEIGHT) return false;
-  if (state.kind === "squire") return Math.abs(target.y - y) < SAME_HEIGHT;
+  if (["squire", "rider", "spawn"].includes(state.kind)) return Math.abs(target.y - y) < SAME_HEIGHT;
   return state.kind !== "raven" || target.y > y;
 }
 
@@ -161,6 +195,9 @@ function attack(state: EnemyState): { state: EnemyState; attacks: Attack[] } {
   const from = centre(state);
   if (state.kind === "crossbow") return { state: rested, attacks: [bolt(from, state.aim)] };
   if (state.kind === "bomber") return { state: rested, attacks: [bomb({ x: from.x, y: from.y - 24 }, state.aim)] };
+  if (state.kind === "gargoyle") {
+    return { state: rested, attacks: [orb({ x: state.x + state.facing * CANNON.x, y: state.y - CANNON.y }, state.aim)] };
+  }
   if (state.kind === "lookout") {
     return { state: { ...state, mode: "recover", timer: ENEMY_SPECS.lookout.exposedMs }, attacks: [axe({ x: from.x, y: from.y - 20 }, state.aim)] };
   }
@@ -214,9 +251,9 @@ function airborne(state: EnemyState, seconds: number, world: World): EnemyState 
 }
 
 /** Moves along the floor. Turns back instead of entering a wall or a gap. */
-function walk(state: EnemyState, distance: number, world: World): { state: EnemyState; blocked: boolean } {
+export function walk(state: EnemyState, distance: number, world: World): { state: EnemyState; blocked: boolean } {
   const x = state.x + state.facing * distance;
-  const front = x + (state.facing * ENEMY_SPECS[state.kind].width) / 2;
+  const front = x + (state.facing * specOf(state).width) / 2;
   const blocked = world.solid(front, state.y - 8) || !world.supports(front, state.y + 2);
   return blocked
     ? { state: { ...state, facing: state.facing === 1 ? -1 : 1 }, blocked }
@@ -233,12 +270,19 @@ function dive(state: EnemyState, seconds: number, world: World): EnemyState {
   return done ? { ...state, mode: "recover", timer: 0 } : { ...state, x, y };
 }
 
-export function bolt(from: Point, to: Point): Attack {
+/** A straight shot. */
+function aimed(from: Point, to: Point, speed: number) {
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
-  return {
-    look: "bolt", x: from.x, y: from.y, vx: Math.cos(angle) * BOLT_SPEED, vy: Math.sin(angle) * BOLT_SPEED,
-    gravity: 0, damage: 4, range: 800, blastRadius: 0, pierces: false,
-  };
+  return { x: from.x, y: from.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, gravity: 0, range: 800, blastRadius: 0, pierces: false };
+}
+
+export function bolt(from: Point, to: Point): Attack {
+  return { look: "bolt", ...aimed(from, to, BOLT_SPEED), damage: 4 };
+}
+
+/** The energy a gargoyle spits: slower than a bolt, and heavier. */
+export function orb(from: Point, to: Point): Attack {
+  return { look: "orb", ...aimed(from, to, ORB_SPEED), damage: 9 };
 }
 
 /** Solves the throw so it reaches `to` after a fixed flight. */

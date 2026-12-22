@@ -77,6 +77,18 @@ await drawn("attack-axe", 24, 24, [
   `<path d="M10 3 Q19 4 21 13" fill="none" stroke="#ffffff" stroke-width="1.5"/>`,
 ].join(""));
 
+// The energy of the gargoyle, flying to the right with a short tail.
+await drawn("attack-orb", 26, 14, [
+  `<path d="M1 7 L15 1 L15 13 Z" fill="#1d6f9c"/>`, `<path d="M6 7 L16 3 L16 11 Z" fill="#4fd8ff"/>`,
+  `<circle cx="18" cy="7" r="6.5" fill="#123047"/>`, `<circle cx="18" cy="7" r="5.5" fill="#4fd8ff"/>`, `<circle cx="19" cy="6" r="3" fill="#f2ffff"/>`,
+].join(""));
+
+// The sweep of the big arm of the spawn: a crescent that opens to the right.
+await drawn("attack-swipe", 22, 40, [
+  `<path d="M3 1 Q30 20 3 39 Q14 20 3 1 Z" fill="#c8e86a" stroke="#2c3a18" stroke-width="1.5"/>`,
+  `<path d="M8 6 Q24 20 8 34 Q18 20 8 6 Z" fill="#f8ffd8"/>`,
+].join(""));
+
 // What is left of a house wall around a window. The sill is 24 px above the ground, as in Enemy.ts.
 const HOUSE = { width: 84, height: 88 };
 const COURSE = 8;

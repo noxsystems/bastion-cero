@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ENEMY_KINDS } from "./enemies.ts";
+import { ENEMY_KINDS, rewards, spawnEnemy } from "./enemies.ts";
 import { BOSS_POINTS, ENEMY_POINTS, formatScore, LIFE_BONUS, victoryScore } from "./score.ts";
 
 describe("score", () => {
@@ -8,6 +8,17 @@ describe("score", () => {
       expect(ENEMY_POINTS[kind]).toBeGreaterThan(0);
       expect(BOSS_POINTS).toBeGreaterThan(ENEMY_POINTS[kind]);
     }
+  });
+
+  it("pays more for the enemies of the later stages", () => {
+    const early = Math.max(...(["squire", "crossbow", "raven", "bomber", "lookout"] as const).map((kind) => ENEMY_POINTS[kind]));
+    for (const kind of ["gargoyle", "rider", "spawn"] as const) expect(ENEMY_POINTS[kind]).toBeGreaterThan(early);
+  });
+
+  it("pays a spawn once: its price already covers both halves", () => {
+    const spawn = spawnEnemy("spawn", { x: 0, y: 0 });
+    expect(rewards(spawn)).toBe(true);
+    expect(rewards({ ...spawn, half: true })).toBe(false);
   });
 
   it("adds the boss and every life left on victory", () => {

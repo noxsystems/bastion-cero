@@ -21,7 +21,7 @@ const STAGE_BOSS_HEIGHTS: Record<BossKind, number> = { bellringer: 130 };
 const NEMESIS_HEIGHT = 74;
 /** Argos walks with the bow drawn, higher than the hood. */
 const BOW_HEIGHT = 82;
-const ENEMY_HEIGHTS: Record<EnemyKind, number> = { squire: 60, crossbow: 64, raven: 46, bomber: 72, lookout: 60 };
+const ENEMY_HEIGHTS: Record<EnemyKind, number> = { squire: 60, crossbow: 64, raven: 46, bomber: 72, lookout: 60, gargoyle: 60, rider: 84, spawn: 68 };
 
 const sheets: { folder: string; sheet: string; frames: number; height: number; id?: string; flying?: boolean }[] = [
   ...Object.entries(SHEETS).flatMap(([hero, list]) =>

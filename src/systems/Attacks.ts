@@ -14,9 +14,12 @@ interface Flying {
 }
 
 /** Hit radius of each attack, whatever its picture measures. */
-const RADIUS: Record<Attack["look"], number> = { bolt: 2, feather: 3, bomb: 6, charge: 14, wave: 12, rock: 11, ray: 8, flask: 7, arrow: 3, sound: 8, axe: 8 };
-/** The shadow charge is a squire in mid-lunge. */
-const CHARGE_FRAME = 6;
+const RADIUS: Record<Attack["look"], number> = { bolt: 2, feather: 3, bomb: 6, charge: 14, wave: 12, rock: 11, ray: 8, flask: 7, arrow: 3, sound: 8, axe: 8, orb: 6, ride: 18, swipe: 12 };
+/** The shadow charges are the enemy itself: a squire in mid-lunge, a rider in full gallop. */
+const BODIES: Partial<Record<Attack["look"], { sheet: string; frame: number }>> = {
+  charge: { sheet: "enemy-squire", frame: 6 },
+  ride: { sheet: "enemy-rider", frame: 2 },
+};
 const SHADOW_TINT = 0x6a5666;
 
 /** Attacks thrown by one side: the enemies, or Sunrev's shadows. */
@@ -45,14 +48,15 @@ export class Attacks {
 
   launch(attacks: readonly Attack[]): void {
     for (const attack of attacks) {
+      const body = BODIES[attack.look];
       const view =
-        attack.look === "charge"
-          ? this.scene.add.image(attack.x, attack.y, "enemy-squire", CHARGE_FRAME).setScale(ART_SCALE)
+        body
+          ? this.scene.add.image(attack.x, attack.y, body.sheet, body.frame).setScale(ART_SCALE)
           : this.scene.add.image(attack.x, attack.y, `attack-${attack.look}`).setScale(ART_SCALE);
       if (this.alpha < 1) view.setAlpha(this.alpha).setTint(SHADOW_TINT);
-      // The squire is drawn facing left, everything else facing right.
-      if (attack.look === "charge") view.setFlipX(attack.vx > 0);
-      else if (attack.look === "wave") view.setFlipX(attack.vx < 0);
+      // The bodies are drawn facing left, everything else facing right.
+      if (body) view.setFlipX(attack.vx > 0);
+      else if (attack.look === "wave" || attack.look === "swipe") view.setFlipX(attack.vx < 0);
       this.flying.push({ attack, view, velocity: { x: attack.vx, y: attack.vy }, travelled: 0, struck: new Set() });
     }
   }
@@ -96,7 +100,7 @@ export class Attacks {
     flying.velocity = velocity;
     view.setPosition(view.x + velocity.x * seconds, view.y + velocity.y * seconds);
     if (["bomb", "rock", "flask", "axe"].includes(attack.look)) view.rotation += 4 * seconds;
-    else if (["bolt", "feather", "ray", "arrow", "sound"].includes(attack.look)) view.setRotation(Math.atan2(velocity.y, velocity.x));
+    else if (["bolt", "feather", "ray", "arrow", "sound", "orb"].includes(attack.look)) view.setRotation(Math.atan2(velocity.y, velocity.x));
     flying.travelled += Math.hypot(velocity.x, velocity.y) * seconds;
 
     const reach = RADIUS[attack.look];

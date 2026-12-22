@@ -32,7 +32,7 @@ describe("blink", () => {
 describe("technique", () => {
   it("copies each enemy with its own attack, forward from the player", () => {
     const looks = ENEMY_KINDS.map((kind) => technique(kind, { x: 100, y: 320 }, 1).map((a) => a.look));
-    expect(looks).toEqual([["charge"], ["bolt", "bolt", "bolt"], ["feather", "feather", "feather"], ["bomb"], ["axe"]]);
+    expect(looks).toEqual([["charge"], ["bolt", "bolt", "bolt"], ["feather", "feather", "feather"], ["bomb"], ["axe"], ["orb"], ["ride"], ["swipe"]]);
     for (const kind of ENEMY_KINDS) {
       expect(technique(kind, { x: 100, y: 320 }, 1).every((a) => a.vx > 0 || a.x > 100)).toBe(true);
       expect(technique(kind, { x: 100, y: 320 }, -1).every((a) => a.vx < 0 || a.x < 100)).toBe(true);
@@ -43,6 +43,20 @@ describe("technique", () => {
     const [axe] = technique("lookout", { x: 100, y: 320 }, 1);
     expect(axe!.vy).toBeLessThan(0);
     expect(axe!.gravity).toBeGreaterThan(0);
+  });
+
+  it("shoots the orb straight, and runs through everyone farther than the squire", () => {
+    const one = (kind: "gargoyle" | "rider" | "spawn" | "squire") => technique(kind, { x: 100, y: 320 }, 1)[0]!;
+    expect(one("gargoyle")).toMatchObject({ vy: 0, gravity: 0 });
+    expect(one("rider").pierces).toBe(true);
+    expect(one("rider").range).toBeGreaterThan(one("squire").range);
+  });
+
+  it("swings the arm of the spawn close, but harder than any other copy", () => {
+    const [swipe] = technique("spawn", { x: 100, y: 320 }, 1);
+    expect(swipe!.range).toBeLessThan(150);
+    const others = ENEMY_KINDS.filter((kind) => kind !== "spawn").flatMap((kind) => technique(kind, { x: 100, y: 320 }, 1));
+    expect(swipe!.damage).toBeGreaterThan(Math.max(...others.map(({ damage }) => damage)));
   });
 });
 

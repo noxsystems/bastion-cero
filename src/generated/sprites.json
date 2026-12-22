@@ -119,6 +119,21 @@
     "frameHeight": 125,
     "anchorX": 71
   },
+  "enemy-gargoyle": {
+    "frameWidth": 131,
+    "frameHeight": 139,
+    "anchorX": 65
+  },
+  "enemy-rider": {
+    "frameWidth": 214,
+    "frameHeight": 168,
+    "anchorX": 107
+  },
+  "enemy-spawn": {
+    "frameWidth": 142,
+    "frameHeight": 136,
+    "anchorX": 71
+  },
   "enemy-crossbow-walk": {
     "frameWidth": 118,
     "frameHeight": 128,
