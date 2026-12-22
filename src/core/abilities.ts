@@ -1,5 +1,5 @@
 import type { Facing } from "./aim.ts";
-import { bolt, bomb, type Attack, type EnemyKind, type World } from "./enemies.ts";
+import { axe, bolt, bomb, type Attack, type EnemyKind, type World } from "./enemies.ts";
 import type { Point } from "./vitals.ts";
 import type { Hero } from "./weapons.ts";
 
@@ -59,6 +59,8 @@ export function technique(kind: EnemyKind, feet: Point, facing: Facing): Attack[
       }));
     case "bomber":
       return [bomb({ x: feet.x, y: feet.y - 48 }, ahead(150, -20))];
+    case "lookout":
+      return [axe({ x: feet.x, y: feet.y - 48 }, ahead(190, -20))];
   }
 }
 

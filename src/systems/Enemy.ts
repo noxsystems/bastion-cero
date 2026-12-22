@@ -1,7 +1,7 @@
 import Phaser from "phaser";
-import { ART_SCALE } from "../core/art.ts";
+import { ART_DETAIL, ART_SCALE } from "../core/art.ts";
 import {
-  centre, ENEMY_SPECS, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World,
+  centre, ENEMY_SPECS, hides, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World,
 } from "../core/enemies.ts";
 import { DEFEATED_FRAME, enemyPose } from "../core/enemyPoses.ts";
 import { followPlayer, wantsToFight, type Leader } from "../core/shadow.ts";
@@ -15,6 +15,8 @@ const WARNING_TINT = 0xffb8a0;
 const ABYSS = 460;
 /** The raven frames leave room below for the lowered wings. */
 const RAVEN_DROP = 21;
+/** Height of the window sill, which covers the legs of a lookout. */
+const SILL = 24;
 
 /** An enemy, or the shadow of one fighting for Sunrev. */
 export class Enemy implements Target {
@@ -27,6 +29,8 @@ export class Enemy implements Target {
   private readonly shadow: boolean;
   private readonly toughness: number;
   private readonly view: Phaser.GameObjects.Sprite;
+  /** The house wall a lookout leans out of. It stays when the lookout falls. */
+  private readonly window: Phaser.GameObjects.Image | undefined;
   /** Own clock, so the animation slows down with the enemy. */
   private clock = 0;
   private flashMs = 0;
@@ -37,10 +41,11 @@ export class Enemy implements Target {
     this.width = spec.width;
     this.height = spec.height;
     this.health = spec.health;
-    this.state = spawnEnemy(kind, feet);
+    this.state = spawnEnemy(kind, feet, shadow);
     this.scene = scene;
     this.shadow = shadow;
     this.toughness = toughness;
+    if (this.state.window) this.window = scene.add.image(feet.x, feet.y, "window").setOrigin(0.5, 1).setScale(ART_SCALE);
     this.view = scene.add.sprite(0, 0, `enemy-${kind}`).setScale(ART_SCALE);
     this.draw();
   }
@@ -55,6 +60,11 @@ export class Enemy implements Target {
 
   get alive(): boolean {
     return this.health > 0;
+  }
+
+  /** Behind its window, where nothing reaches it. */
+  get hidden(): boolean {
+    return this.alive && hides(this.state);
   }
 
   /** The announced attack, while there is still time to dodge it. */
@@ -91,11 +101,14 @@ export class Enemy implements Target {
   }
 
   destroy(): void {
+    this.window?.destroy();
     this.view.destroy();
   }
 
   private fall(): void {
     this.view.clearTint().setTintMode(Phaser.TintModes.MULTIPLY).setTexture(`enemy-${this.kind}`, DEFEATED_FRAME[this.kind]);
+    // A beaten lookout is left hanging over the sill.
+    if (this.state.window) this.view.setCrop().setY(this.view.y - SILL + 4);
     this.scene.tweens.add({ targets: this.view, alpha: 0, delay: 500, duration: 500 });
   }
 
@@ -103,7 +116,7 @@ export class Enemy implements Target {
     const { facing, mode, x, y } = this.state;
     const { sheet, frame } = enemyPose(this.state, this.clock);
     const id = (sheet === "walk" ? `enemy-${this.kind}-walk` : `enemy-${this.kind}`) as keyof typeof sprites;
-    const { frameWidth, anchorX } = sprites[id];
+    const { frameWidth, frameHeight, anchorX } = sprites[id];
     const origin = anchorX / frameWidth;
     // The art faces left.
     this.view
@@ -111,6 +124,7 @@ export class Enemy implements Target {
       .setFlipX(facing > 0)
       .setOrigin(facing > 0 ? 1 - origin : origin, 1)
       .setPosition(Math.round(x), Math.round(y + (this.kind === "raven" ? RAVEN_DROP : 0)));
+    if (this.state.window) this.view.setCrop(0, 0, frameWidth, frameHeight - SILL * ART_DETAIL);
     if (this.flashMs > 0) this.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else {
       const tint = this.shadow ? SHADOW_TINT : mode === "windup" ? WARNING_TINT : 0xffffff;

@@ -114,6 +114,11 @@
     "frameHeight": 163,
     "anchorX": 88
   },
+  "enemy-lookout": {
+    "frameWidth": 142,
+    "frameHeight": 125,
+    "anchorX": 71
+  },
   "enemy-crossbow-walk": {
     "frameWidth": 118,
     "frameHeight": 128,

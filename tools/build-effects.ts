@@ -61,4 +61,44 @@ const arc = (colour: string, width: number) =>
   `<path d="M4 3 Q13 12 4 21" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round"/>`;
 const note = `<svg width="${14 * ART_DETAIL}" height="${24 * ART_DETAIL}" viewBox="0 0 14 24">${arc("#2a1420", 6)}${arc("#ffb03c", 4)}${arc("#fff3c4", 1.8)}</svg>`;
 await sharp(Buffer.from(note)).png().toFile(`${OUTPUT}/attack-sound.png`);
+
+const drawn = async (name: string, width: number, height: number, shapes: string) => {
+  const svg = `<svg width="${width * ART_DETAIL}" height="${height * ART_DETAIL}" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${shapes}</svg>`;
+  await sharp(Buffer.from(svg)).png().toFile(`${OUTPUT}/${name}.png`);
+};
+const rect = (x: number, y: number, width: number, height: number, colour: string) =>
+  `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${colour}"/>`;
+
+// The axe of the lookout: a crescent blade on a wooden handle, turning around its middle.
+await drawn("attack-axe", 24, 24, [
+  `<path d="M4 22 L15 7" stroke="#24141c" stroke-width="5" stroke-linecap="round"/>`,
+  `<path d="M4 22 L15 7" stroke="#a8683c" stroke-width="2.5" stroke-linecap="round"/>`,
+  `<path d="M8 2 Q21 1 22 16 Q17 12 14 11 Q10 8 8 2 Z" fill="#c9ccd8" stroke="#24141c" stroke-width="1.5"/>`,
+  `<path d="M10 3 Q19 4 21 13" fill="none" stroke="#ffffff" stroke-width="1.5"/>`,
+].join(""));
+
+// What is left of a house wall around a window. The sill is 24 px above the ground, as in Enemy.ts.
+const HOUSE = { width: 84, height: 88 };
+const COURSE = 8;
+const stones = Array.from({ length: HOUSE.height / COURSE }, (_, row) => {
+  // The top courses are broken, each one shorter than the one below.
+  const missing = [26, 14, 5][row] ?? 0;
+  const left = row === 1 ? 6 : missing;
+  const right = HOUSE.width - missing;
+  const y = row * COURSE;
+  const joints = Array.from({ length: 7 }, (_, i) => i * 14 + (row % 2) * 7).filter((x) => x > left + 3 && x < right - 3);
+  const lights = [left, ...joints].map((x, i) => rect(x + 1, y + 1, 9, 1, (row + i) % 3 === 0 ? "#8a6f7c" : "#715a69"));
+  return rect(left, y, right - left, COURSE, "#574455") + rect(left, y + COURSE - 1, right - left, 1, "#33263a") +
+    joints.map((x) => rect(x, y, 1, COURSE, "#33263a")).join("") + lights.join("") +
+    rect(left, y, 1, COURSE, "#241a2a") + rect(right - 1, y, 1, COURSE, "#241a2a");
+}).join("");
+const sill = HOUSE.height - 24;
+await drawn("window", HOUSE.width, HOUSE.height, [
+  stones,
+  rect(12, 13, 60, sill - 13, "#24141c"),
+  rect(13, 14, 58, sill - 14, "#8f5a36"), rect(13, 14, 58, 1, "#d09458"), rect(13, 14, 1, sill - 14, "#d09458"),
+  rect(17, 18, 50, sill - 18, "#24141c"), rect(18, 19, 48, sill - 19, "#120c18"),
+  rect(8, sill - 1, 68, 8, "#24141c"), rect(9, sill, 66, 6, "#a8683c"), rect(9, sill, 66, 2, "#e0a868"),
+  rect(14, sill + 7, 4, 5, "#5c3826"), rect(66, sill + 7, 4, 5, "#5c3826"),
+].join(""));
 console.log("Effects built");

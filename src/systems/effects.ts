@@ -7,7 +7,8 @@ import { label } from "./ui.ts";
 const IMAGES = [
   ...["spread", "laser", "flame", "rocket", "speed", "shield", "life", "card"].map((name) => `relic-${name}`),
   ...["normal", "spread", "laser", "flame", "rocket", "slash"].map((name) => `shot-${name}`),
-  ...["bolt", "feather", "bomb", "rock", "wave", "ray", "flask", "arrow", "sound"].map((name) => `attack-${name}`),
+  ...["bolt", "feather", "bomb", "rock", "wave", "ray", "flask", "arrow", "sound", "axe"].map((name) => `attack-${name}`),
+  "window",
 ];
 const BLAST = { size: 96, frames: 5, drawnRadius: 42 };
 

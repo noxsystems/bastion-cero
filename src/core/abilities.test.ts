@@ -32,11 +32,17 @@ describe("blink", () => {
 describe("technique", () => {
   it("copies each enemy with its own attack, forward from the player", () => {
     const looks = ENEMY_KINDS.map((kind) => technique(kind, { x: 100, y: 320 }, 1).map((a) => a.look));
-    expect(looks).toEqual([["charge"], ["bolt", "bolt", "bolt"], ["feather", "feather", "feather"], ["bomb"]]);
+    expect(looks).toEqual([["charge"], ["bolt", "bolt", "bolt"], ["feather", "feather", "feather"], ["bomb"], ["axe"]]);
     for (const kind of ENEMY_KINDS) {
       expect(technique(kind, { x: 100, y: 320 }, 1).every((a) => a.vx > 0 || a.x > 100)).toBe(true);
       expect(technique(kind, { x: 100, y: 320 }, -1).every((a) => a.vx < 0 || a.x < 100)).toBe(true);
     }
+  });
+
+  it("throws the axe of the lookout in an arc", () => {
+    const [axe] = technique("lookout", { x: 100, y: 320 }, 1);
+    expect(axe!.vy).toBeLessThan(0);
+    expect(axe!.gravity).toBeGreaterThan(0);
   });
 });
 

@@ -21,6 +21,7 @@ const TECHNIQUES: Record<EnemyKind, string> = {
   crossbow: "VIROTES",
   raven: "PLUMAS",
   bomber: "BOMBA",
+  lookout: "HACHA",
 };
 
 export interface Caster {

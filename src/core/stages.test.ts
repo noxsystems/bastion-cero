@@ -6,6 +6,11 @@ describe("stages", () => {
     expect(STAGES[0]).toMatchObject({ backdrop: "castle", floorTint: 0xffffff, boss: "gatekeeper" });
   });
 
+  it("follows with the ruined suburb and the Bell Ringer", () => {
+    expect(STAGES[1]).toMatchObject({ name: "Arrabal en ruinas", song: "castle", backdrop: "suburb", boss: "bellringer" });
+    expect(STAGES[1]!.victory).not.toBe("");
+  });
+
   it("knows a single image for each stage from the second to the tenth", () => {
     expect(BACKDROPS).toEqual(["suburb", "catacombs", "armory", "joust", "tower", "forge", "crypt", "observatory", "throne"]);
   });

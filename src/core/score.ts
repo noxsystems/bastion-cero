@@ -1,6 +1,6 @@
 import type { EnemyKind } from "./enemies.ts";
 
-export const ENEMY_POINTS: Record<EnemyKind, number> = { squire: 100, crossbow: 150, raven: 150, bomber: 200 };
+export const ENEMY_POINTS: Record<EnemyKind, number> = { squire: 100, crossbow: 150, raven: 150, bomber: 200, lookout: 150 };
 export const BOSS_POINTS = 2000;
 export const NEMESIS_POINTS = 1000;
 export const LIFE_BONUS = 500;

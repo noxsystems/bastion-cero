@@ -1,12 +1,14 @@
-import { ENEMY_SPECS, type EnemyKind, type EnemyState } from "./enemies.ts";
+import { ENEMY_SPECS, hides, type EnemyKind, type EnemyState } from "./enemies.ts";
 
 /** Frames in each enemy sheet. Frame 0 is the standing pose, the last one the defeat. */
-export const ENEMY_FRAMES: Record<EnemyKind, number> = { squire: 8, crossbow: 6, raven: 7, bomber: 6 };
+export const ENEMY_FRAMES: Record<EnemyKind, number> = { squire: 8, crossbow: 6, raven: 7, bomber: 6, lookout: 5 };
 
-export const DEFEATED_FRAME: Record<EnemyKind, number> = { squire: 7, crossbow: 5, raven: 6, bomber: 5 };
+export const DEFEATED_FRAME: Record<EnemyKind, number> = { squire: 7, crossbow: 5, raven: 6, bomber: 5, lookout: 4 };
 
 const FIRED_MS = 180;
 const RELOAD_MS = 700;
+/** How long a lookout keeps the open hand of its throw. */
+const THROWN_MS = 350;
 
 export interface EnemyPose {
   /** `walk` exists only for the shooters. The others walk or fly in `base`. */
@@ -24,7 +26,8 @@ export function enemyPose(state: EnemyState, now: number): EnemyPose {
   return { sheet: "base", frame: baseFrame(state, now) };
 }
 
-function baseFrame({ kind, mode, timer, vy }: EnemyState, now: number): number {
+function baseFrame(state: EnemyState, now: number): number {
+  const { kind, mode, timer, vy } = state;
   const loop = (first: number, count: number, frameMs: number) => first + (Math.floor(now / frameMs) % count);
   switch (kind) {
     case "squire":
@@ -34,6 +37,10 @@ function baseFrame({ kind, mode, timer, vy }: EnemyState, now: number): number {
     case "raven":
       if (mode === "windup") return 4;
       return mode === "attack" ? 5 : loop(0, 4, 90);
+    case "lookout":
+      if (hides(state)) return 3;
+      if (mode === "windup") return 1;
+      return mode === "recover" && ENEMY_SPECS.lookout.exposedMs - timer < THROWN_MS ? 2 : 0;
     case "crossbow":
     case "bomber": {
       if (mode === "windup") return 2;

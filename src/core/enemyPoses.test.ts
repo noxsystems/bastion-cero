@@ -43,3 +43,12 @@ it("walks the shooters with their own sheet, backwards when they back off", () =
     expect(enemyPose(state(kind, { timer: 0 }), 0).sheet).toBe("base");
   }
 });
+
+it("ducks a lookout in its window, but never a summoned one", () => {
+  const poses = (summoned: boolean) => {
+    const lookout = spawnEnemy("lookout", { x: 0, y: 0 }, summoned);
+    return (["idle", "windup", "recover"] as const).map((mode) => enemyPose({ ...lookout, mode, timer: ENEMY_SPECS.lookout.exposedMs }, 0).frame);
+  };
+  expect(poses(false)).toEqual([3, 1, 2]);
+  expect(poses(true)).toEqual([0, 1, 2]);
+});

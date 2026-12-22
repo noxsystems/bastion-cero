@@ -14,6 +14,7 @@
     "smoke:nemesis": "node tools/smoke-nemesis.ts",
     "smoke:campaign": "node tools/smoke-campaign.ts",
     "smoke:settings": "node tools/smoke-settings.ts",
+    "smoke:suburb": "node tools/smoke-suburb.ts",
     "smoke:castle": "node tools/smoke-castle.ts",
     "sprites:build": "node tools/build-sprites.ts",
     "effects:build": "node tools/build-effects.ts",

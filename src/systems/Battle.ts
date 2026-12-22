@@ -21,7 +21,7 @@ import { touches, type Target } from "./Projectiles.ts";
 import { StageBoss } from "./StageBoss.ts";
 import { label } from "./ui.ts";
 
-const SYMBOLS: Record<EnemyKind, string> = { squire: "E", crossbow: "B", raven: "A", bomber: "M" };
+const SYMBOLS: Record<EnemyKind, string> = { squire: "E", crossbow: "B", raven: "A", bomber: "M", lookout: "W" };
 const WAKE_MARGIN = 64;
 const SHADOW_CONTACT = { damage: 4, everyMs: 500 };
 
@@ -86,7 +86,7 @@ export class Battle {
     this.ambushes = Object.keys(AMBUSHES).flatMap((symbol) => level.find(symbol).map(({ x }) => ({ symbol, x })));
     const isWall = (x: number, y: number) => level.solid(x, y);
     this.hostile = new Attacks(scene, () => [player], isWall);
-    this.friendly = new Attacks(scene, () => this.targets, isWall, 0.6);
+    this.friendly = new Attacks(scene, () => this.everyTarget, isWall, 0.6);
   }
 
   /** Closed-room fights, in the order they happen. */
@@ -94,8 +94,9 @@ export class Battle {
     return [this.nemesis, this.boss].filter((duel) => duel !== undefined);
   }
 
+  /** Everyone who can be hit or aimed at. Shots go past a lookout hidden in its window. */
   get everyTarget(): readonly Target[] {
-    return this.targets;
+    return this.targets.filter((target) => !(target instanceof Enemy && target.hidden));
   }
 
   summon(kind: EnemyKind, feet: Point, ms: number): void {
@@ -117,7 +118,7 @@ export class Battle {
     for (const enemy of this.enemies) {
       if (!enemy.alive || enemy.x < view.left - WAKE_MARGIN || enemy.x > view.right + WAKE_MARGIN) continue;
       this.hostile.launch(enemy.update(this.player, this.level, deltaMs * enemyPace));
-      if (touches(enemy, Math.min(enemy.width, enemy.height) / 2, this.player)) this.player.damage(1);
+      if (!enemy.hidden && touches(enemy, Math.min(enemy.width, enemy.height) / 2, this.player)) this.player.damage(1);
     }
     for (const duel of [this.nemesis, this.boss]) {
       if (!duel?.awake) continue;
@@ -186,7 +187,7 @@ export class Battle {
   }
 
   private strike(area: Phaser.Geom.Circle, damage: number): Point[] {
-    const struck = this.targets.filter((target) => target.alive && area.contains(target.x, target.y));
+    const struck = this.everyTarget.filter((target) => target.alive && area.contains(target.x, target.y));
     const places = struck.map((target) => ({ x: target.x, y: target.y }));
     for (const target of struck) target.damage(damage);
     this.hostile.clearInside(area);
@@ -213,7 +214,7 @@ export class Battle {
   closest(from: Point, limit: number): Target[] {
     const view = this.scene.cameras.main.worldView;
     const distance = (t: Point) => Math.hypot(t.x - from.x, t.y - from.y);
-    return this.targets
+    return this.everyTarget
       .filter((t) => t.alive && view.contains(t.x, t.y))
       .sort((a, b) => distance(a) - distance(b))
       .slice(0, limit);
@@ -245,7 +246,7 @@ export class Battle {
       }
       this.friendly.launch(body.accompany(leader, this.nearest(body), this.level, deltaMs));
       shadow.contactMs -= deltaMs;
-      const struck = this.targets.find((t) => t.alive && touches(body, Math.min(body.width, body.height) / 2, t));
+      const struck = this.everyTarget.find((t) => t.alive && touches(body, Math.min(body.width, body.height) / 2, t));
       if (struck && shadow.contactMs <= 0) {
         struck.damage(SHADOW_CONTACT.damage);
         shadow.contactMs = SHADOW_CONTACT.everyMs;
@@ -255,6 +256,6 @@ export class Battle {
 
   private nearest(from: Point): Target | undefined {
     const distance = (t: Point) => Math.hypot(t.x - from.x, t.y - from.y);
-    return this.targets.filter((t) => t.alive).sort((a, b) => distance(a) - distance(b))[0];
+    return this.everyTarget.filter((t) => t.alive).sort((a, b) => distance(a) - distance(b))[0];
   }
 }
