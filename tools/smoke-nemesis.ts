@@ -9,7 +9,11 @@ import { createServer } from "vite";
 const shots = process.argv[2];
 const server = await createServer({ server: { port: 0 }, logLevel: "error" });
 await server.listen();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+// Without a real sound device: the one in WSL stalls after a while and freezes the audio clock.
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  env: { ...process.env, PULSE_SERVER: "unix:/nonexistent" },
+});
 const failures: string[] = [];
 
 try {
@@ -161,16 +165,23 @@ try {
     }
     return Math.max(...peaks);
   };
-  const loud = await level();
+  // The device can play late, so wait for the change to be heard; silence must then last a whole reading.
+  const settle = async (heard: (peak: number) => boolean) => {
+    let peak = await level();
+    for (const end = Date.now() + 3000; !heard(peak) && Date.now() < end; ) peak = await level();
+    return peak;
+  };
+  const isLoud = (peak: number) => peak > 0.01;
+  const isSilent = (peak: number) => peak < 0.001;
+  const before = await settle(isLoud);
   await sound("(a.playSong(undefined), 0)");
-  await wait(80);
-  const stopped = await level();
-  check("a stopped song leaves no notes behind", stopped < 0.001, stopped);
+  const stopped = await settle(isSilent);
+  check("a stopped song leaves no notes behind", isLoud(before) && isSilent(stopped), { before, stopped });
   await sound(`(a.playSong("castle"), 0)`);
+  const loud = await settle(isLoud);
   await tap("KeyM");
-  await wait(250);
-  const silent = await level();
-  check("M silences everything", loud > 0.01 && silent < 0.001 && (await sound<boolean>("a.muted")), { loud, silent });
+  const silent = await settle(isSilent);
+  check("M silences everything", isLoud(loud) && isSilent(silent) && (await sound<boolean>("a.muted")), { loud, silent });
   await page.reload();
   await page.waitForFunction(`window.bastion?.scene.isActive("title")`);
   check("the silence is remembered", await sound<boolean>("a.muted"), null);
