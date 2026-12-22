@@ -54,7 +54,7 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
   - Punto débil: después de cada ataque queda agotado con el núcleo abierto y recibe el doble de daño; con el núcleo cerrado recibe la mitad.
   - Al derrotarlo se gana el nivel. Al perder una vida, el jefe conserva su salud.
 - **S17 Mapa del nivel 1.** Desierto de entrada, patio en ruinas, muralla con pozos y sala del jefe. Cada enemigo aparece primero solo y después combinado. Las cuatro cajas de arma y los tres potenciadores aparecen al menos una vez, con cuatro puntos de control contando el inicio; el último, antes del jefe. Son 15 pantallas (eran 11; L47).
-- **S18 Némesis.** Usuario: "hacer nemesis para cada uno de nuestros personajes". Eligió: aparece a mitad del nivel, en un duelo antes del segundo checkpoint; suelta varias tarjetas y el Guardián sigue siendo el jefe final. Cada personaje enfrenta a la suya. Los diseños se muestran al usuario antes de animarlos.
+- **S18 Némesis.** Usuario: "hacer nemesis para cada uno de nuestros personajes". Eligió: aparece a mitad del nivel, en un duelo antes del último checkpoint (era el segundo; al alargar el nivel hay uno más, L47); suelta varias tarjetas y el Guardián sigue siendo el jefe final. Cada personaje enfrenta a la suya. Los diseños se muestran al usuario antes de animarlos.
   - Cenit contra Sunrev: embiste a ras del suelo y llama rayos de luz. Doctor Férula contra Magda: sierra, frascos que explotan y se cura al lanzarlos. Argos contra Sibila: abanico de flechas y reaparece del otro lado. Tras el ataque especial quedan agotados y reciben el doble.
 - **S19 Tarjetas de crecimiento.** Usuario: "que su habilidad especial dure mas tiempo", "cad vez va a ser mas dificil aumentar el timpo una vez que se llegue al max es decir tenemos estadistica por encima de un max". Eligió: se guardan por personaje entre partidas, aunque pierda.
   - Sunrev al máximo: "invocar a un jefe por cierto tiempo". Solo tras vencer al Guardián en esa campaña, y con 20 s de espera después de que se va (L44).
@@ -97,6 +97,21 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
   - Se cuenta con textos breves: dos o tres líneas antes de cada nivel y al final, con el arte que ya existe.
 - **S25 Fondos.** Eligió "Una imagen por nivel" para los niveles 2 a 10: 9 imágenes, y el suelo actual recoloreado.
 
+- **S26 Temas y jefe genérico (decisión del agente, ajustable).**
+  - Tema: cada `Stage` dice su fondo y el color que tiñe el suelo. El nivel 1, el inicio y la selección se ven igual que hoy. Los demás usan una sola imagen de `assets-src/backgrounds/`, que se repite y se mueve más lento que el suelo. Los huecos del suelo siguen abriéndose a la oscuridad.
+  - Nombres de fondo, niveles 2 a 10: `suburb`, `catacombs`, `armory`, `joust`, `tower`, `forge`, `crypt`, `observatory`, `throne`.
+  - Jefe: cada `Stage` dice su jefe. El Guardián no cambia: Sunrev usa sus poses. Los otros nueve comparten reglas y dibujo, y cada uno se describe con datos: nombre, salud, tamaño, velocidad, distancia que busca y fases. Una fase empieza por debajo de cierta parte de la salud y trae su ritmo y su lista de ataques.
+  - Reglas comunes: avisa antes de cada ataque; tras el especial queda agotado y recibe el doble; al perder una vida conserva su salud; se puede esquivar siempre.
+  - La Campanera: 200 de salud. Golpe: badajo contra el suelo y una onda baja que se esquiva saltando. Especial: tañido, anillos de sonido que se abren desde la campana y se cruzan por los espacios entre ellos. Por debajo de la mitad: más rápida y con dos tañidos seguidos.
+- **S27 Nivel 2, Arrabal en ruinas (decisión del agente, ajustable).**
+  - Unas 12 pantallas entre las casas del arrabal, con al menos dos puntos de control además del inicio; el último, antes de La Campanera. Sin némesis: cada personaje la enfrenta una sola vez, en el nivel 1. Un poco más difícil que el nivel 1.
+  - Vigía de ventana (S23): está siempre en su ventana. Escondido no se lo puede dañar. Se asoma cuando el jugador está cerca, avisa, tira un hacha en arco hacia donde estaba y se vuelve a esconder. Aparece primero solo y después combinado, a distintas alturas.
+  - Técnica que copia Sunrev: un hacha en arco hacia adelante. Invocado, acompaña a Sunrev como los demás.
+- **S28 Cómo se cuenta la historia (decisión del agente, ajustable).**
+  - Los textos de `src/core/story.ts`. Antes de cada nivel aparece una pantalla con el número y el nombre del nivel y sus líneas, sobre el fondo de ese nivel. El último jefe vencido lleva al final del personaje y después al resultado.
+  - Las líneas aparecen de a una. Una tecla o un clic las muestra todas; otra, sigue. Escape la saltea. Una tecla mantenida desde el combate no la saltea.
+  - No se repite al continuar después de perder ni al reiniciar.
+
 ## Tasks
 
 - [x] T1 Lámina de concepto de los 3 personajes, aprobada por el usuario (S3-S5, S11) | inline + Codex | commit: 477bb01
@@ -118,10 +133,11 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
 - [x] T23 Nitidez: lienzo de 1920x1080, letras y arte con más detalle (L45) | inline | commit: e1ecce5
 - [x] T24 Pantalla de ajustes: volumen de música y de efectos, pantalla completa y temblor (L46) | inline | commit: e1ecce5
 - [x] T25 Invocar al Guardián solo tras vencerlo, con 20 s más de espera (L44) | inline | commit: e1ecce5
-- [ ] T26 Fondo, suelo y jefe propios por nivel: temas y jefe genérico (S21, S22, S25) | inline + Codex
-- [ ] T27 Historia: textos antes de cada nivel y un final por personaje (S24, L47, L49) | inline
+- [x] T26 Fondo, suelo y jefe propios por nivel: temas y jefe genérico, con La Campanera (S21, S22, S25, S26) | inline + Codex | commit: ae620eb, 643eeb1
+- [ ] T27 Historia: textos antes de cada nivel y un final por personaje (S24, S28, L47, L49) | inline
 - [ ] T15 Mecánicas y enemigos nuevos (S21-S23)
-- [ ] T16 Niveles 2 a 4 con jefe (S22)
+- [ ] T28 Vigía de ventana y nivel 2 (S22, S23, S27)
+- [ ] T16 Niveles 3 y 4 con jefe (S22)
 - [ ] T17 Niveles 5 a 7 con jefe (S22)
 - [ ] T18 Niveles 8 a 10 con jefe, y Rey Máquina de 3 fases (S22)
 - [ ] T19 Campaña completa en navegador, de inicio a victoria (S21)
@@ -181,3 +197,5 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
 - **L50 (2026-12-21, usuario)** "en la historia el rey maquina fue consumido por un ente y esta sometiendo a la humanidad". Cambia el Rey Máquina de S24.
 - **L51 (2026-12-21, usuario)** Sobre el nombre y el aspecto del ente: "desconociodo dejamos abierto para continuar la historia".
 - **L52 (2026-12-21)** Lo pendiente de la sesión anterior, guardado: nivel 1 de 15 pantallas (4042d2e) y T23 a T25 (e1ecce5). Antes de los textos de la historia pasaban 159 pruebas unitarias; build y las siete pruebas de navegador también pasan. Los textos de S24 están en `src/core/story.ts` y todavía no se ven en el juego.
+- **L53 (2026-12-21)** T26 en 643eeb1: 179 pruebas unitarias, build y `smoke:campaign` (22), `castle` (12), `nemesis` (42) y `screens` (28) pasan. Los nueve fondos, en ae620eb.
+- **L54 (2026-12-21)** Revisión externa de ae2d609..ba70b92 aprobada, con una corrección: la pantalla completa ahora se recuerda (ba70b92). También se corrigió el final de Magda, que decidía el destino del ente. Quedan pendientes: una prueba corta con el lienzo a tamaño real (`ZOOM` 3) y una comprobación del temblor que no dependa de la velocidad de la máquina.
