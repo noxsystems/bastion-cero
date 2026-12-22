@@ -62,6 +62,8 @@ try {
 
   await page.goto(server.resolvedUrls?.local[0] ?? "");
   await at("the game opens on the title", "title");
+  // A campaign of one stage: beating the Gatekeeper wins it. The page imports the same module as the game.
+  await page.evaluate(`import("/src/core/stages.ts").then(({ STAGES }) => { STAGES.length = 1; })`);
   await wait(300);
   await shot("title");
   await tap("ArrowDown", "Enter");
