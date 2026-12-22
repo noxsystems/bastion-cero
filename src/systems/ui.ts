@@ -92,7 +92,10 @@ export class Menu {
       label(scene, x, y + i * 24, read(text), { origin: 0.5 })
         .setInteractive({ useHandCursor: true })
         .on("pointerover", () => this.choose(i))
-        .on("pointerup", () => this.handle("confirm")),
+        .on("pointerup", () => {
+          this.choose(i);
+          this.handle("confirm");
+        }),
     );
     this.ring = scene.add.circle(0, 0, 5, 0x120d18).setStrokeStyle(2, 0xff9a3c).setScrollFactor(0).setDepth(10);
     this.choose(0);

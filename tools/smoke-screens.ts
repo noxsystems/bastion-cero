@@ -111,6 +111,16 @@ try {
   check("a pause does not recharge the ability", thawed.charge - frozen.charge < 0.06, { frozen, thawed });
   check("a key released during the pause does not stay down", thawed.x - frozen.x < 8, { frozen, thawed });
 
+  // Hovering, moving with the keyboard and clicking in place runs what was clicked.
+  await tap("Escape");
+  await reach("play* pause");
+  await page.mouse.move(640, 324);
+  await wait(100);
+  await tap("ArrowUp");
+  await page.mouse.click(640, 324);
+  await at("a click runs the option under the pointer, not the chosen one", "play");
+  await page.mouse.move(5, 5);
+
   await tap("Escape");
   await reach("play* pause");
   await tap("ArrowUp", "Enter");
