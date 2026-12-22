@@ -177,7 +177,7 @@ Estado: juego completo; publicado; falta que lo juegue una persona. Entrega en 3
 - [x] T36 Paredes que se rompen y secretos (S36) | inline | commit: 0faa7e4, 89572d2
 - [x] T37 Cooperativo de dos jugadores (S37) | inline | commit: 09fef00
 - [x] T38 Errores de los videos del bot: dibujos cortados, texto sobre la barra del jefe, pantalla verde y jefe en blanco (S6, S8) | inline | commit: 13b68a5
-- [ ] T39 Tráiler de un minuto y capturas en el README (L68) | inline | commit: pendiente
+- [x] T39 Tráiler de un minuto y capturas en el README (L68) | inline | commit: 75c2add
 
 ## Log
 
