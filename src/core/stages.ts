@@ -17,6 +17,14 @@ export interface Stage {
   readonly boss: "gatekeeper" | BossKind;
   /** Told when its boss falls. */
   readonly victory: string;
+  /** Song of the boss fight, `boss` when missing. */
+  readonly bossSong?: SongName;
+  /** Part of the usual gravity the hero feels, 1 when missing. See the limits in `level.ts`. */
+  readonly gravity?: number;
+}
+
+export function bossSongOf({ bossSong }: Stage): SongName {
+  return bossSong ?? "boss";
 }
 
 /** The campaign, in order. */

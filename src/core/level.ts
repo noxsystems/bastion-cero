@@ -9,6 +9,24 @@ export const TILE = 32;
  * Ambushes, set off by walking past: `e` squire from behind, `a` raven from
  * behind, `d` squire dropping from above.
  * Enemies: `E` squire, `B` crossbow, `A` raven, `M` bomber.
+ *
+ * Mechanics, for level builders. A jump rises 2 tiles and crosses 3 (`motion.ts`).
+ * - `~` ice, in place of a floor `#`. Heroes need up to 3.5 tiles to stop (6.5
+ *   with the speed power-up): leave 4 before a gap or spikes.
+ * - `<` `>` belt, in place of a floor `#`. Drags 90 px/s that way. The slowest hero
+ *   still runs at 98 px/s against it; walking with Shift may not be enough.
+ *   Enemies stop at its end instead of falling. No checkpoint on one.
+ * - `----` rail of a platform that goes from the left end to the right one and
+ *   back: 4 marks or more, 3 tiles wide platform, its top on the top of the
+ *   row. `|` in a column does the same up and down, starting above: 2 marks or
+ *   more, with the columns at both sides free of walls. 60 px/s, and 0.6 s of
+ *   wait at each end. Two rails need a cell between them. Heroes reach it from
+ *   2 tiles below and 3 tiles away. Under a low ceiling it leaves them behind.
+ * - `!` blade, on the cell above the floor like `^`. Hidden 1.4 s, announced
+ *   0.6 s, out 0.9 s, all at once. Up to 8 in a row can be crossed running, and
+ *   up to 3 jumped while they are out.
+ * - Low gravity is `gravity` in the stage, only for the hero. With 0.5 a jump
+ *   rises 5 tiles, so ask for 4, and crosses 9, so ask for 7.
  */
 export const TEST_LEVEL = [
   "....................................................................................................................................",

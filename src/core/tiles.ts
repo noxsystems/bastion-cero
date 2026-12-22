@@ -5,10 +5,19 @@ const WALL = 2;
 const GEAR = 4;
 const LEDGE = 6;
 const SPIKES = 8;
+/** On the third row, a tile high. */
+const ICE = 2 * COLUMNS;
+const BELT = 2 * COLUMNS + 2;
 
-export const SOLID_TILES: readonly number[] = [FLOOR, WALL, GEAR].flatMap((column) => [
-  column, column + 1, column + COLUMNS, column + COLUMNS + 1,
-]);
+export const SOLID_TILES: readonly number[] = [
+  ...[FLOOR, WALL, GEAR].flatMap((column) => [column, column + 1, column + COLUMNS, column + COLUMNS + 1]),
+  ICE, ICE + 1, BELT, BELT + 1,
+];
+
+/** Stone, ice and belts: whatever stops bodies and shots. */
+export function isSolid(symbol: string | undefined): boolean {
+  return symbol === "#" || symbol === "~" || symbol === "<" || symbol === ">";
+}
 
 export function isLedge(index: number): boolean {
   return index === LEDGE || index === LEDGE + 1;
@@ -22,9 +31,15 @@ export function tileIndex(rows: readonly string[], x: number, y: number): number
       return LEDGE + side;
     case "^":
       return SPIKES + side;
+    case "~":
+      return ICE + side;
+    // The way it moves is drawn over it.
+    case "<":
+    case ">":
+      return BELT + side;
     case "#": {
       let depth = 0;
-      while (rows[y - depth - 1]?.[x] === "#") depth++;
+      while (isSolid(rows[y - depth - 1]?.[x])) depth++;
       const below = (depth % 2) * COLUMNS;
       if (depth < 2) return FLOOR + side + below;
       // A gear now and then breaks the repetition of the wall.

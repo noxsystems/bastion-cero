@@ -8,9 +8,10 @@ import { HERO_STATS } from "../core/heroes.ts";
 import { DIFFICULTIES, type Difficulty } from "../core/difficulty.ts";
 import { BOSS_CARDS, cardDrop, growthOf, levelOf, NEMESIS_CARDS, powerOf } from "../core/growth.ts";
 import { TEST_LEVEL, TILE } from "../core/level.ts";
+import { dragged, dropMs, heroSpeed, JUMP, ridesBelts, WALK } from "../core/motion.ts";
 import { nextStage, startRun, vitalsFor, type Run } from "../core/run.ts";
 import type { Leader } from "../core/shadow.ts";
-import { STAGES, type Stage } from "../core/stages.ts";
+import { bossSongOf, STAGES, type Stage } from "../core/stages.ts";
 import {
   addLife, addShield, fall, heal, hit, INVULNERABLE_MS, isInvulnerable, reachCheckpoint, withMaxHealth,
   type DamageResult, type Point, type Vitals,
@@ -20,6 +21,7 @@ import { fire, HEROES, type Hero } from "../core/weapons.ts";
 import { Abilities } from "../systems/Abilities.ts";
 import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
+import { Blades } from "../systems/Blades.ts";
 import { Battle } from "../systems/Battle.ts";
 import type { Duel } from "../systems/Boss.ts";
 import { floatText, flyTo } from "../systems/effects.ts";
@@ -27,22 +29,22 @@ import { HeroView } from "../systems/HeroView.ts";
 import { Hud } from "../systems/Hud.ts";
 import { Level } from "../systems/Level.ts";
 import { Pickups, type PowerUp } from "../systems/Pickups.ts";
+import { Platforms } from "../systems/Platforms.ts";
 import { Projectiles, type Target } from "../systems/Projectiles.ts";
 import { loadGrowth, saveCards } from "../systems/Records.ts";
 import { heading, openOver } from "../systems/ui.ts";
 import type { RunResult } from "./ResultScene.ts";
 import type { Story } from "./StoryScene.ts";
 
-const JUMP = 430;
 const COYOTE_MS = 90;
 const JUMP_BUFFER_MS = 110;
-const DROP_MS = 220;
 const BOOST = 1.4;
 const BOOST_MS = 8000;
 const BODY = { width: 24, stand: 56, crouch: 34 };
 
-const WALK = 0.45;
 const DYING_MS = 900;
+/** Belts move the enemies this close to the view, the same that are awake. */
+const AWAKE_MARGIN = 64;
 /** Distance from the body to where shots appear. */
 const MUZZLE: Record<Hero, number> = { sunrev: 24, magda: 34, sibila: 20 };
 const BANNER_MS = { shown: 1400, fade: 500 };
@@ -64,6 +66,8 @@ export class PlayScene extends GameScene {
   view!: HeroView;
   private backdrop!: Backdrop;
   private level!: Level;
+  private platforms!: Platforms;
+  private blades!: Blades;
   private pickups!: Pickups;
   private player!: Phaser.GameObjects.Rectangle;
   private body!: Phaser.Physics.Arcade.Body;
@@ -136,6 +140,9 @@ export class PlayScene extends GameScene {
     this.vitals = vitalsFor(this.run, HERO_STATS[this.hero].health, start);
 
     this.createPlayer(start);
+    this.body.setGravityY(this.physics.world.gravity.y * (this.gravity - 1));
+    this.platforms = new Platforms(this, this.level, this.body, () => this.now < this.dropUntil);
+    this.blades = new Blades(this, this.level);
     this.target = this.createTarget();
     this.battle = new Battle(this, this.level, this.target, this.hero, this.difficulty, stage.boss, (kind, at) => {
       const points = ENEMY_POINTS[kind] * this.difficulty.score;
@@ -163,21 +170,24 @@ export class PlayScene extends GameScene {
   override update(_time: number, delta: number): void {
     const now = (this.now += delta);
     this.backdrop.update();
+    this.platforms.draw();
     if (this.over) return this.drawHero(now);
     if (this.pressed("mute")) audio.toggle();
     if (this.pressed("pause")) return openOver(this, "play", "pause");
     if (this.diedAt !== undefined) {
       this.battle.update(delta, 1, this.leader());
+      this.moveFloor(delta, 1);
       if (now - this.diedAt >= DYING_MS) this.respawn(now);
       this.draw(now);
       return;
     }
     this.chooseHero();
-    this.move(now);
+    this.move(now, delta);
     this.shoot(now);
     this.useAbility(now);
     this.projectiles.update(delta);
     this.battle.update(delta, this.abilities.enemyPace(now), this.leader());
+    this.moveFloor(delta, this.abilities.enemyPace(now));
     this.pickups.collect(this.player, (kind) => this.take(kind, now));
     this.checkHazards(now);
     this.checkDuels();
@@ -206,7 +216,7 @@ export class PlayScene extends GameScene {
       } else if (!duel.defeated && this.player.x >= duel.arena.left + 80) {
         duel.awake = true;
         audio.play("warning");
-        audio.playSong("boss");
+        audio.playSong(duel === this.battle.boss ? bossSongOf(this.stage) : "boss");
         if (duel === this.battle.nemesis) this.battle.dismissEnemies();
         this.physics.world.setBounds(duel.arena.left, -200, ARENA_WIDTH, this.level.height + 600);
         this.cameras.main.stopFollow();
@@ -231,7 +241,24 @@ export class PlayScene extends GameScene {
     this.gainCards(NEMESIS_CARDS, at);
   }
 
-  private move(now: number): void {
+  private get gravity(): number {
+    return this.stage.gravity ?? 1;
+  }
+
+  /** Belts and blades. Only the blades follow the slow time. */
+  private moveFloor(delta: number, pace: number): void {
+    this.level.update(delta);
+    this.blades.update(delta * pace);
+    const { left, right } = this.cameras.main.worldView;
+    for (const enemy of this.battle.enemies) {
+      const { state, width } = enemy;
+      if (!enemy.alive || !ridesBelts(state.kind) || state.x < left - AWAKE_MARGIN || state.x > right + AWAKE_MARGIN) continue;
+      const surface = this.level.surface(state.x, state.y, width);
+      enemy.state = { ...state, x: dragged({ x: state.x, y: state.y, width }, surface, delta / 1000, this.level) };
+    }
+  }
+
+  private move(now: number, delta: number): void {
     const input = {
       left: this.held("left"),
       right: this.held("right"),
@@ -246,7 +273,8 @@ export class PlayScene extends GameScene {
     this.setCrouch(grounded && input.down && direction === 0);
     this.moving = direction !== 0;
     const pace = (now < this.boostUntil ? BOOST : 1) * (this.held("walk") ? WALK : 1);
-    this.body.setVelocityX(direction * HERO_STATS[this.hero].speed * pace);
+    const surface = !grounded ? undefined : this.platforms.riding ? "plain" : this.level.surface(this.body.center.x, this.body.bottom, BODY.width);
+    this.body.setVelocityX(heroSpeed(this.body.velocity.x, direction * HERO_STATS[this.hero].speed * pace, surface, delta / 1000));
     if (!grounded) this.leftGroundAt ??= now;
     else if (this.leftGroundAt !== undefined) {
       this.landedAt = now;
@@ -255,7 +283,7 @@ export class PlayScene extends GameScene {
     }
 
     if (this.pressed("jump")) {
-      if (this.crouching && this.standsOnPlatform()) this.dropUntil = now + DROP_MS;
+      if (this.crouching && this.standsOnPlatform()) this.dropUntil = now + dropMs(this.gravity);
       else this.jumpPressedAt = now;
     }
     if (now - this.jumpPressedAt <= JUMP_BUFFER_MS && now - this.groundedAt <= COYOTE_MS) {
@@ -361,7 +389,7 @@ export class PlayScene extends GameScene {
       if (Math.abs(point.x - this.player.x) < TILE) this.vitals = reachCheckpoint(this.vitals, point);
 
     if (this.player.y > this.level.height + 80) this.apply(fall(this.vitals, now), true);
-    else if (this.level.spikes(this.player.x, this.player.y - 4)) this.apply(hit(this.vitals, now));
+    else if (this.level.spikes(this.player.x, this.player.y - 4) || this.blades.hurt(this.player.x, this.player.y - 4)) this.apply(hit(this.vitals, now));
   }
 
   private apply({ outcome, vitals }: DamageResult, fell = false): void {

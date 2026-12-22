@@ -44,3 +44,23 @@ it("gives the boss a faster song of his own", () => {
   expect(SONGS.boss.bpm).toBeGreaterThan(SONGS.castle.bpm);
   expect(SONGS.boss.lead).not.toBe(SONGS.castle.lead);
 });
+
+describe("campaign songs", () => {
+  const hits = (track: string) => notesOf(track).length / track.trim().split(/\s+/).length;
+
+  it("have a slow and sparse one for the underground", () => {
+    expect(SONGS.depths.bpm).toBeLessThan(SONGS.castle.bpm * 0.75);
+    expect(hits(SONGS.depths.drums)).toBeLessThan(hits(SONGS.castle.drums) / 2);
+  });
+
+  it("have a driving one for iron and ice", () => {
+    expect(SONGS.iron.bpm).toBeGreaterThan(SONGS.castle.bpm);
+    expect(hits(SONGS.iron.bass)).toBeGreaterThan(0.6);
+  });
+
+  it("save the fastest and densest one for the king", () => {
+    expect(SONGS.king.bpm).toBeGreaterThan(SONGS.boss.bpm);
+    expect(hits(SONGS.king.bass)).toBeGreaterThan(hits(SONGS.boss.bass));
+    expect(notesOf(SONGS.king.lead).length).toBeGreaterThan(notesOf(SONGS.boss.lead).length);
+  });
+});

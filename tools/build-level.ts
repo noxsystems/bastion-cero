@@ -75,9 +75,59 @@ const strip = await Promise.all(
     top,
   })),
 );
-await sharp({ create: { width: block * 5, height: block, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-  .composite(strip)
+// Ice is the stone of the floor, frozen: only its light is kept, under a bright, smooth edge.
+function freeze(bitmap: Bitmap): Bitmap {
+  const [deep, bright] = [[38, 84, 128], [226, 248, 255]];
+  const data = bitmap.data.map((_, i, all) => {
+    // The art fades at the sides, and ice would show a seam there.
+    if (i % 4 === 3) return 255;
+    const pixel = i - (i % 4);
+    const row = Math.floor(pixel / 4 / bitmap.width);
+    if (row < 5 * ART_DETAIL) return [240, 253, 255][i % 4]! - row * 4;
+    const light = Math.min(1, ((all[pixel]! + all[pixel + 1]! + all[pixel + 2]!) / 3 / 255) * 1.7);
+    return deep[i % 4]! + (bright[i % 4]! - deep[i % 4]!) * light;
+  });
+  return { ...bitmap, data };
+}
+const svg = (width: number, height: number, shapes: string) =>
+  Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" shape-rendering="crispEdges">${shapes}</svg>`);
+const floorArt = await image(scaled(0, block)).resize(block, block, { fit: "fill", kernel: "nearest" }).raw().toBuffer();
+const frozen = freeze({ data: new Uint8ClampedArray(floorArt), width: block, height: block });
+const shine = svg(block, TILE, [[10, 26], [16, 32], [74, 40], [104, 22]]
+  .map(([x, y]) => `<path d="M${x} ${y! + 14}l12 -14h4l-12 14z" fill="#fff" opacity="0.75"/>`).join(""));
+const ice = await sharp(await image(frozen).extract({ left: 0, top: 0, width: block, height: TILE }).png().toBuffer())
+  .composite([{ input: shine }]).png().toBuffer();
+/** The housing of a belt, with a roller in each half tile. The band is drawn over it, moving. */
+const rollers = Array.from({ length: 4 }, (_, i) => i * 32 + 16)
+  .map((x) => `<circle cx="${x}" cy="40" r="11" fill="#6d6470"/><circle cx="${x}" cy="40" r="7" fill="#3a333f"/><circle cx="${x}" cy="40" r="3" fill="#a89a94"/>`);
+const belt = svg(block, TILE, `<path d="M0 0h${block}v${TILE}h-${block}z" fill="#29232d"/>${rollers.join("")}` +
+  `<path d="M0 56h${block}v8h-${block}z" fill="#574c55"/>`);
+await sharp({ create: { width: block * 5, height: block + TILE, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+  .composite([...strip, { input: ice, left: 0, top: block }, { input: belt, left: block, top: block }])
   .png()
   .toFile(`${OUTPUT}/tiles.png`);
+
+const band = sharp(svg(TILE, 24, `<path d="M0 0h${TILE}v24h-${TILE}z" fill="#4a4048"/><path d="M0 0h${TILE}v3h-${TILE}z" fill="#8d7f80"/>` +
+  `<path d="M14 5h12l12 8l-12 8h-12l12 -8z" fill="#ffb347"/>`));
+await band.clone().png().toFile(`${OUTPUT}/belt-right.png`);
+await band.clone().flop().png().toFile(`${OUTPUT}/belt-left.png`);
+
+/** Three tall steel blades, one tile wide. */
+const blade = (x: number) => `<path d="M${x} 0l9 18v42h-18v-42z" fill="#8fa0ad"/><path d="M${x} 0v60h-9v-42z" fill="#e9f3f8"/><path d="M${x - 1} 14h2v46h-2z" fill="#5a6873"/>`;
+await sharp(svg(TILE, 60, [11, 32, 53].map(blade).join(""))).png().toFile(`${OUTPUT}/blade.png`);
+
+// A platform is a ledge in an iron frame, so nobody takes it for one that stays still.
+const width = TILE * 3;
+const stone = strip[3]!.input;
+const frame = [8, width / 2, width - 8].map((x) => `<circle cx="${x}" cy="15" r="4" fill="#ffb347"/>`).join("");
+await sharp({ create: { width: width + TILE, height: 48, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+  .composite([
+    { input: stone, left: 0, top: 0 },
+    { input: stone, left: block, top: 0 },
+    { input: svg(width, 48, `<path d="M0 8h${width}v14h-${width}z" fill="#3b3540"/><path d="M0 8h${width}v2h-${width}z" fill="#8b8794"/>${frame}`), left: 0, top: 0 },
+  ])
+  .png()
+  .toBuffer()
+  .then((wide) => sharp(wide).extract({ left: 0, top: 0, width, height: 48 }).png().toFile(`${OUTPUT}/platform.png`));
 await image(scaled(5, 48 * ART_DETAIL)).png().toFile(`${OUTPUT}/brazier.png`);
 console.log("Level art built");
