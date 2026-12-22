@@ -9,6 +9,7 @@ import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { loadGrowth } from "../systems/Records.ts";
 import { heading, INK, label, onMenuKey, veil } from "../systems/ui.ts";
+import type { Story } from "./StoryScene.ts";
 
 const COLUMNS = [120, 320, 520];
 const FEET = 200;
@@ -127,6 +128,7 @@ export class SelectScene extends GameScene {
   private play(): void {
     audio.play(this.open ? "confirm" : "hurt");
     if (!this.open) return void shake(this, 120, 0.004);
-    this.scene.start("play", { hero: this.hero, difficulty: DIFFICULTIES[this.chosen] });
+    const story: Story = { stage: 0, entrance: { hero: this.hero, difficulty: DIFFICULTIES[this.chosen] } };
+    this.scene.start("story", story);
   }
 }

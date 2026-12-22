@@ -39,6 +39,8 @@ try {
     await page.waitForTimeout(100);
     for (const code of keys) await page.keyboard.press(code, { delay: 60 });
   }
+  await page.waitForFunction(`window.bastion.scene.isActive("story") && window.bastion.scene.getScene("story").ready`);
+  await page.keyboard.press("Escape", { delay: 60 });
   await page.waitForFunction(`window.bastion.scene.getScene("play").vitals`);
 
   // `jump` is what a player would see: a wall, a gap or spikes right ahead.

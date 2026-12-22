@@ -31,6 +31,11 @@ try {
   };
   const play = <T>(code: string) => page.evaluate<T>(`(() => { const s = window.bastion.scene.getScene("play"); return ${code} })()`);
   const active = (name: string) => page.waitForFunction(`window.bastion?.scene.isActive("${name}")`);
+  /** Leaves the story once it listens to the keys. */
+  const passStory = async () => {
+    await page.waitForFunction(`(() => { const s = window.bastion.scene.getScene("story"); return s.sys.isActive() && s.ready && !s.left; })()`);
+    await tap("Escape");
+  };
   const until = async (code: string, ms = 4000) => {
     for (const end = Date.now() + ms; Date.now() < end; await wait(16)) if (await play<boolean>(code)) return true;
     return false;
@@ -64,6 +69,7 @@ try {
   await wait(200);
   check("a closed difficulty does not start", await page.evaluate<boolean>(`window.bastion.scene.isActive("select")`), null);
   await tap("ArrowDown", "Enter");
+  await passStory();
   await active("play");
   await wait(200);
   await play(`(${immortal}, s.battle.enemies.slice(0, 4).forEach((e) => e.damage(999)))`);
@@ -80,6 +86,7 @@ try {
   await tap("ArrowDown");
   await shot("select-open");
   await tap("Enter");
+  await passStory();
   await active("play");
   await wait(200);
   await play("s.battle.enemies.find((e) => e.kind === 'squire').damage(4)");

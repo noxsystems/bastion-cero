@@ -7,6 +7,7 @@ import type { Hero } from "../core/weapons.ts";
 import { audio } from "../systems/Audio.ts";
 import { lastName, loadRanking, saveRecord } from "../systems/Records.ts";
 import type { PlayScene } from "./PlayScene.ts";
+import type { Story } from "./StoryScene.ts";
 import { heading, INK, label, Menu, onKey, onMenuKey, openOver, veil } from "../systems/ui.ts";
 
 export interface RunResult {
@@ -87,9 +88,9 @@ export class ResultScene extends GameScene {
   }
 
   private showMenu(): void {
-    const leave = (next: string) => {
+    const leave = (next: string, data?: Story) => {
       this.scene.stop("play");
-      this.scene.start(next);
+      this.scene.start(next, data);
     };
     const { won, stage } = this.result;
     const retry = () => {
@@ -97,7 +98,7 @@ export class ResultScene extends GameScene {
       leave("play");
     };
     const again = won
-      ? { text: "JUGAR DE NUEVO", run: () => leave("play") }
+      ? { text: "JUGAR DE NUEVO", run: () => leave("story", { stage: 0 }) }
       : { text: stage === 0 ? "REINTENTAR" : `CONTINUAR EN EL NIVEL ${stage + 1}`, run: retry };
     const menu = new Menu(this, 320, 200, [
       again,
