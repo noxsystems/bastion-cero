@@ -26,7 +26,7 @@ export class ControlsScene extends GameScene {
       label(this, 300, 66 + i * 23, keys, { origin: 1, color: INK.ember });
       label(this, 324, 66 + i * 23, action);
     });
-    label(this, 320, 300, "Vence al Guardián del Portón. Los braseros guardan tu avance.", { origin: 0.5 });
+    label(this, 320, 300, "Vence al jefe de cada nivel. Los braseros guardan tu avance.", { origin: 0.5 });
     label(this, 320, 330, "Enter o Esc para volver", { origin: 0.5, color: INK.ash });
     onMenuKey(this, (action) => {
       if (action === "confirm" || action === "back") closeOver(this, from);

@@ -147,9 +147,9 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
 - [x] T24 Pantalla de ajustes: volumen de música y de efectos, pantalla completa y temblor (L46) | inline | commit: e1ecce5
 - [x] T25 Invocar al Guardián solo tras vencerlo, con 20 s más de espera (L44) | inline | commit: e1ecce5
 - [x] T26 Fondo, suelo y jefe propios por nivel: temas y jefe genérico, con La Campanera (S21, S22, S25, S26) | inline + Codex | commit: ae620eb, 643eeb1
-- [ ] T27 Historia: textos antes de cada nivel y un final por personaje (S24, S28, L47, L49) | inline
+- [x] T27 Historia: textos antes de cada nivel y un final por personaje (S24, S28, L47, L49) | inline | commit: 5cd76a8
 - [ ] T15 Mecánicas y enemigos nuevos (S21-S23)
-- [ ] T28 Vigía de ventana y nivel 2 (S22, S23, S27)
+- [x] T28 Vigía de ventana y nivel 2 (S22, S23, S27) | commit: b5ce871
 - [ ] T29 Jefes 3 a 10 en el motor (S29)
 - [ ] T16 Niveles 3 y 4 con jefe (S22, S30)
 - [ ] T17 Niveles 5 a 7 con jefe (S22, S30)
@@ -214,3 +214,5 @@ Estado: piloto completo; campaña de 10 niveles en planificación. Entrega en 3 
 - **L53 (2026-12-21)** T26 en 643eeb1: 179 pruebas unitarias, build y `smoke:campaign` (22), `castle` (12), `nemesis` (42) y `screens` (28) pasan. Los nueve fondos, en ae620eb.
 - **L54 (2026-12-21)** Revisión externa de ae2d609..ba70b92 aprobada, con una corrección: la pantalla completa ahora se recuerda (ba70b92). También se corrigió el final de Magda, que decidía el destino del ente. Quedan pendientes: una prueba corta con el lienzo a tamaño real (`ZOOM` 3) y una comprobación del temblor que no dependa de la velocidad de la máquina.
 - **L55 (2026-12-21, 23:52, usuario)** "dale termina todo el juego y toma e tiempo aprox que tardas". Desde esta hora se cuenta el tiempo.
+- **L56 (2026-12-21, usuario)** "solo cuida el pico de ram por el server de wsl". Las pruebas pesadas corren de a una, con `flock`.
+- **L57 (2026-12-22)** T27 y T28 unidas: 215 pruebas unitarias; `smoke:screens` (29), `smoke:story` (42) y `smoke:suburb` (19) pasan juntas.
