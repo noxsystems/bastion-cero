@@ -17,6 +17,7 @@
     "smoke:settings": "node tools/smoke-settings.ts",
     "smoke:story": "node tools/smoke-story.ts",
     "smoke:suburb": "node tools/smoke-suburb.ts",
+    "smoke:levels": "node tools/smoke-levels.ts",
     "smoke:levels-b": "node tools/smoke-levels-b.ts",
     "smoke:mechanics": "node tools/smoke-mechanics.ts",
     "smoke:enemies": "node tools/smoke-enemies.ts",

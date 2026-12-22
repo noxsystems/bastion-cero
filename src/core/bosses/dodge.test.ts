@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOSSES, spawnStageBoss, stepStageBoss, type BossKind, type StageBossState } from "../bosses.ts";
-import { arena, danger, flyAll, HERO, JUMP, KINDS, LEFT, moves, phaseHealths, STEP_MS, type Flying } from "./testing.ts";
+import { STAGES } from "../stages.ts";
+import { arena, danger, flyAll, HERO, jumpArc, KINDS, LEFT, moves, phaseHealths, STEP_MS, type Flying } from "./testing.ts";
 
 /** One way the fight can go: where the hero is, and the boss answering to that hero. */
 interface Course {
@@ -17,20 +18,20 @@ const COURSES = 150;
  * The boss aims at a hero who moves, not at one who stands still. Each course is a whole
  * fight that really happens, so a single one that ends unhurt proves there is a way.
  */
-function canWin(kind: BossKind, startX: number, health: number, pace: number, ms: number): boolean {
+function canWin(kind: BossKind, startX: number, health: number, pace: number, ms: number, arc: readonly number[]): boolean {
   let courses: Course[] = [
     { column: Math.round((startX - LEFT) / HERO.stride), air: 0, state: { ...spawnStageBoss(kind, arena), health }, flying: [] },
   ];
   for (let t = 0; t < ms; t += STEP_MS) {
     const next = new Map<number, Course>();
     for (const { column, air, state, flying } of courses) {
-      const player = { x: LEFT + column * HERO.stride, y: arena.floor - JUMP[air]! - HERO.height / 2 };
+      const player = { x: LEFT + column * HERO.stride, y: arena.floor - arc[air]! - HERO.height / 2 };
       const { state: after, attacks } = stepStageBoss(state, player, arena, STEP_MS * pace);
       const around = flyAll(flying, attacks, STEP_MS * pace);
       const hurt = danger(after, around);
-      for (const [to, step] of moves(column, air)) {
-        const place = to * JUMP.length + step;
-        if (next.has(place) || hurt(LEFT + to * HERO.stride, arena.floor - JUMP[step]!)) continue;
+      for (const [to, step] of moves(column, air, arc)) {
+        const place = to * arc.length + step;
+        if (next.has(place) || hurt(LEFT + to * HERO.stride, arena.floor - arc[step]!)) continue;
         next.set(place, { column: to, air: step, state: after, flying: around });
       }
     }
@@ -42,13 +43,21 @@ function canWin(kind: BossKind, startX: number, health: number, pace: number, ms
   return true;
 }
 
-describe.each(KINDS)("a hero on the move against %s", (kind) => {
+/** The usual gravity, and the one of the stage where the boss waits when it has its own. */
+const FIGHTS = KINDS.flatMap((kind) => [...new Set([1, STAGES.find(({ boss }) => boss === kind)?.gravity ?? 1])].map((gravity) => ({ kind, gravity })));
+
+it("proves the astronomer with the gravity of the observatory", () => {
+  expect(FIGHTS).toContainEqual({ kind: "astronomer", gravity: 0.5 });
+});
+
+describe.each(FIGHTS)("a hero on the move against $kind with gravity $gravity", ({ kind, gravity }) => {
+  const arc = jumpArc(gravity);
   // The first and the hardest difficulty.
   it.each(phaseHealths(kind).flatMap((phase) => [1, 1.25].map((pace) => ({ ...phase, pace }))))(
     "gets away unhurt under $below of the health at pace $pace",
     ({ health, pace }) => {
       expect(BOSSES[kind].health).toBeGreaterThan(health);
-      expect([1030, 1200, 1400].filter((x) => !canWin(kind, x, health, pace, 16_000))).toEqual([]);
+      expect([1030, 1200, 1400].filter((x) => !canWin(kind, x, health, pace, 16_000, arc))).toEqual([]);
     },
     60_000,
   );
