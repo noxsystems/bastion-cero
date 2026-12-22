@@ -25,6 +25,11 @@ describe("pickPose", () => {
     expect(frames({ moving: true, walking: true }, "now", 2000).slice(0, 7)).toEqual(loop("walk"));
   });
 
+  it("runs twice as smooth, not twice as fast", () => {
+    const at = (now: number) => pickPose({ ...still, moving: true, now }).frame;
+    expect([at(39), at(40), at(479), at(480)]).toEqual([1, 2, 12, 1]);
+  });
+
   it("takes off, spins a full turn and then falls", () => {
     expect(frames({ grounded: false }, "airMs", 330)).toEqual(["jump2", "jump3", "jump4", "jump5", "jump6"]);
     expect(pickPose({ ...still, grounded: false, airMs: 500, falling: true })).toMatchObject({ sheet: "jump", frame: 7 });

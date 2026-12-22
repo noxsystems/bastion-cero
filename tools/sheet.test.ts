@@ -159,6 +159,15 @@ describe("buildSheet", () => {
     expect(strideOf(first!)).toBe(10);
   });
 
+  it("alternates the frames of both sheets, after a single standing one", () => {
+    const colours = (first: Rgba, second: Rgba) =>
+      buildSheet(paint(60, 20, (x, y) => (x % 20 >= 6 && x % 20 < 14 && y >= 4 && y < 14 ? [RUST, first, second][Math.floor(x / 20)]! : KEY)), 3, 10, "head", true);
+    const [red, green, blue, white]: Rgba[] = [[200, 20, 20, 255], [20, 200, 20, 255], [20, 20, 200, 255], [240, 240, 240, 255]];
+    const { sheet, frameWidth } = weave(colours(red!, blue!), colours(green!, white!));
+    const seen = Array.from({ length: sheet.width / frameWidth }, (_, i) => pixel(sheet, i * frameWidth + Math.floor(frameWidth / 2), 5));
+    expect(seen).toEqual([RUST, red, green, blue, white]);
+  });
+
   it("repaints a sheet with the colours of another, by their light", () => {
     const built = (dark: Rgba, bright: Rgba) => buildSheet(paint(40, 20, (x, y) => (x % 20 >= 6 && x % 20 < 14 && y >= 4 && y < 14 ? (y < 9 ? dark : bright) : KEY)), 2, 10);
     const model = built([40, 40, 40, 255], [240, 140, 60, 255]);
