@@ -59,3 +59,14 @@ export function technique(kind: EnemyKind, feet: Point, facing: Facing): Attack[
       return [bomb({ x: feet.x, y: feet.y - 48 }, ahead(150, -20))];
   }
 }
+
+/** Advances a fire. It never hurts after going out, however long the frame. */
+export function burn(
+  { leftMs, tickMs }: { readonly leftMs: number; readonly tickMs: number },
+  deltaMs: number,
+  everyMs: number,
+): { leftMs: number; tickMs: number; ticks: number } {
+  const untilTick = tickMs - Math.min(deltaMs, leftMs);
+  const ticks = untilTick > 0 ? 0 : Math.floor(-untilTick / everyMs) + 1;
+  return { leftMs: Math.max(0, leftMs - deltaMs), tickMs: untilTick + ticks * everyMs, ticks };
+}

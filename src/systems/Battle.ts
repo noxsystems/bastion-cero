@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { ARENA_WIDTH } from "../core/boss.ts";
+import { burn } from "../core/abilities.ts";
 import type { Difficulty } from "../core/difficulty.ts";
 import { ENEMY_KINDS, type EnemyKind } from "../core/enemies.ts";
 import type { Leader } from "../core/shadow.ts";
@@ -177,10 +178,10 @@ export class Battle {
     const view = this.scene.add.circle(x, y, radius, FIRE.color, 0.1).setStrokeStyle(2, FIRE.color, 0.6).setScale(0.2);
     this.scene.tweens.add({ targets: view, scale: 1, duration: 180, ease: "Cubic.easeOut" });
     this.fires.push({ area, view, leftMs: ms, tickMs: FIRE.everyMs });
-    return this.burn(area, damage);
+    return this.strike(area, damage);
   }
 
-  private burn(area: Phaser.Geom.Circle, damage: number): Point[] {
+  private strike(area: Phaser.Geom.Circle, damage: number): Point[] {
     const struck = this.targets.filter((target) => target.alive && area.contains(target.x, target.y));
     const places = struck.map((target) => ({ x: target.x, y: target.y }));
     for (const target of struck) target.damage(damage);
@@ -192,13 +193,11 @@ export class Battle {
     for (let i = this.fires.length - 1; i >= 0; i--) {
       const fire = this.fires[i];
       if (!fire) continue;
-      fire.leftMs -= deltaMs;
-      fire.tickMs -= deltaMs;
+      const { leftMs, tickMs, ticks } = burn(fire, deltaMs, FIRE.everyMs);
+      fire.leftMs = leftMs;
+      fire.tickMs = tickMs;
       this.hostile.clearInside(fire.area);
-      if (fire.tickMs <= 0) {
-        fire.tickMs += FIRE.everyMs;
-        this.burn(fire.area, FIRE.damage);
-      }
+      if (ticks > 0) this.strike(fire.area, FIRE.damage * ticks);
       fire.view.setAlpha(Math.min(1, fire.leftMs / 400));
       if (fire.leftMs > 0) continue;
       fire.view.destroy();

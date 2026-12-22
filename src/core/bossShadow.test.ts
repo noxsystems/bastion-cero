@@ -41,4 +41,14 @@ describe("boss shadow", () => {
   it("ignores enemies out of reach", () => {
     expect(run({ x: 1400, y: 290 }, 3000).attacks).toHaveLength(0);
   });
+
+  it("gives up the strike when the enemy dies or leaves during the windup", () => {
+    for (const later of [undefined, { x: 1400, y: 160 }]) {
+      for (const first of [{ x: 620, y: 290 }, { x: 620, y: 160 }]) {
+        const winding = run(first, 100).state;
+        expect(winding.mode).toBe("windup");
+        expect(run(later, 2000, winding).attacks).toHaveLength(0);
+      }
+    }
+  });
 });

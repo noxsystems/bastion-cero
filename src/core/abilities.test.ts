@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blink, COOLDOWN_MS, secondsLeft, technique } from "./abilities.ts";
+import { blink, burn, COOLDOWN_MS, secondsLeft, technique } from "./abilities.ts";
 import { ENEMY_KINDS } from "./enemies.ts";
 
 const open = { solid: () => false, supports: () => false };
@@ -45,4 +45,21 @@ it("counts whole seconds left on the cooldown", () => {
   expect(secondsLeft(6000, 0)).toBe(6);
   expect(secondsLeft(6000, 5999)).toBe(1);
   expect(secondsLeft(6000, 6000)).toBe(0);
+});
+
+describe("burn", () => {
+  const total = (ms: number, frame: number) => {
+    let fire = { leftMs: ms, tickMs: 450 };
+    let ticks = 0;
+    while (fire.leftMs > 0) {
+      const next = burn(fire, frame, 450);
+      ticks += next.ticks;
+      fire = next;
+    }
+    return ticks;
+  };
+
+  it("hurts the same whatever the frame rate", () => {
+    for (const ms of [1000, 2200, 3000]) for (const frame of [4, 16, 64, 700, 5000]) expect(total(ms, frame), `${ms} by ${frame}`).toBe(Math.floor(ms / 450));
+  });
 });

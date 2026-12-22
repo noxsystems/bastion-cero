@@ -84,6 +84,16 @@ try {
     check(`${hero}: can be hurt`, hit, { before });
   }
 
+  // The room is closed on both sides while the nemesis lives.
+  for (const [arrow, side] of [["ArrowRight", "right"], ["ArrowLeft", "left"]] as const) {
+    await play(`(${immortal}, s.body.reset(n.arena.left + ${side === "right" ? 560 : 80}, 320))`);
+    await page.keyboard.down(arrow);
+    await wait(1200);
+    await page.keyboard.up(arrow);
+    const inside = await play<number>("s.player.x - n.arena.left");
+    check(`the ${side} side is closed`, inside > 0 && inside < 640 && (await play<boolean>("n.alive")), inside);
+  }
+
   // Losing a life in the duel.
   const worn = await play<number>("n.state.health");
   await play("s.vitals = { ...s.vitals, invulnerableUntil: 0, health: 1, shield: 0 }");
@@ -107,6 +117,34 @@ try {
   await page.keyboard.up("ArrowRight");
   check("without waking it again", !(await play<boolean>("n.awake")), null);
 
+  // Falling at the same time as the enemy still counts as a win.
+  const trade = async (duel: string) => {
+    await play(`(s.scene.restart({ hero: "magda" }), 0)`);
+    await wait(300);
+    // The gatekeeper is only reached once the nemesis is down.
+    if (duel !== "n") await play("n.damage(9999)");
+    await play(`(${immortal}, s.body.reset(${duel}.arena.left + 100, 320))`);
+    await until(`${duel}.awake`);
+    await wait(300);
+    await play(`(s.vitals = { ...s.vitals, invulnerableUntil: 0, health: 1, shield: 0 }, s.target.damage(1), ${duel}.damage(9999))`);
+  };
+  await trade("n");
+  const paid = await play<number>("s.score");
+  check("trading lives with the nemesis pays once", (await until("s.vitals.lives === 2 && s.diedAt === undefined && !n.awake")) && (await play<number>("s.score")) - paid === 1000, await play("s.score"));
+  await trade("s.battle.boss");
+  check("trading lives with the gatekeeper wins the level", await until("s.won", 6000), await play("s.battle.boss.state"));
+  await play(`(s.scene.restart({ hero: "magda" }), 0)`);
+  await wait(300);
+
+  // With the storage forbidden, cards still count during the visit.
+  await page.evaluate("(Storage.prototype.realSet = Storage.prototype.setItem, Storage.prototype.setItem = () => { throw new Error('full'); }, 0)");
+  const poor = await play<number>("s.cards");
+  await play("s.gainCards(5, s.target)");
+  await play("(s.scene.restart(), 0)");
+  await wait(300);
+  check("cards survive a full storage", (await play<number>("s.cards")) === poor + 5, { poor, now: await play("s.cards") });
+  await page.evaluate("(Storage.prototype.setItem = Storage.prototype.realSet, 0)");
+
   // Sound.
   await tap("Space");
   await wait(900);
@@ -124,6 +162,11 @@ try {
     return Math.max(...peaks);
   };
   const loud = await level();
+  await sound("(a.playSong(undefined), 0)");
+  await wait(80);
+  const stopped = await level();
+  check("a stopped song leaves no notes behind", stopped < 0.001, stopped);
+  await sound(`(a.playSong("castle"), 0)`);
   await tap("KeyM");
   await wait(250);
   const silent = await level();

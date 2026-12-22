@@ -33,6 +33,7 @@ export function stepBossShadow(
   deltaMs: number,
 ): { state: BossShadowState; attacks: Attack[] } {
   const timer = Math.max(0, state.timer - deltaMs);
+  const reached = target && Math.abs(target.x - state.x) <= REACH ? target : undefined;
   if (state.mode === "idle") {
     const step = (SPEED * deltaMs) / 1000;
     const x = state.x + Math.max(-step, Math.min(step, leader.x - BESIDE - state.x));
@@ -48,8 +49,9 @@ export function stepBossShadow(
   }
   if (timer > 0) return { state: { ...state, timer }, attacks: [] };
   if (state.mode === "windup") {
-    const attacks = state.attack === "slam" ? [wave(state)] : target ? [rock(target)] : [];
-    return { state: { ...state, mode: "strike", timer: TIMES.strike }, attacks };
+    // The enemy may be gone by now.
+    if (!reached) return { state: { ...state, mode: "idle", timer: 0 }, attacks: [] };
+    return { state: { ...state, mode: "strike", timer: TIMES.strike }, attacks: [state.attack === "slam" ? wave(state) : rock(reached)] };
   }
   return { state: { ...state, mode: "idle", timer: TIMES.idle }, attacks: [] };
 }

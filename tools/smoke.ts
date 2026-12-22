@@ -316,6 +316,8 @@ try {
   const normalPace = await paceOf();
   const startX = (await fight()).x;
   await page.keyboard.press("ArrowLeft", { delay: 30 });
+  // The key takes a frame or two to be released in the game.
+  await wait(100);
   const turnedX = (await fight()).x;
   await tap("KeyL");
   f = await fight();

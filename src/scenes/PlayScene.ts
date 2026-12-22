@@ -17,6 +17,7 @@ import { Abilities } from "../systems/Abilities.ts";
 import { audio } from "../systems/Audio.ts";
 import { Backdrop } from "../systems/Backdrop.ts";
 import { Battle } from "../systems/Battle.ts";
+import type { Duel } from "../systems/Boss.ts";
 import { floatText, flyTo } from "../systems/effects.ts";
 import { HeroView } from "../systems/HeroView.ts";
 import { Hud } from "../systems/Hud.ts";
@@ -172,11 +173,7 @@ export class PlayScene extends Phaser.Scene {
       if (duel.awake) {
         if (duel.defeated) this.battle.hostile.clearInside(this.cameras.main.worldView);
         if (!duel.finished) continue;
-        if (duel === this.battle.boss) return this.endRun(true);
-        duel.awake = false;
-        this.defeatNemesis(duel);
-        audio.playSong(LEVEL_SONG);
-        this.openLevel();
+        return this.settle(duel);
       } else if (!duel.defeated && this.player.x >= duel.arena.left + 80) {
         duel.awake = true;
         audio.play("warning");
@@ -187,6 +184,15 @@ export class PlayScene extends Phaser.Scene {
         this.cameras.main.pan(duel.arena.left + ARENA_WIDTH / 2, this.level.height, 500, "Sine.easeOut");
       }
     }
+  }
+
+  /** Closes a won duel, once. */
+  private settle(duel: Duel): void {
+    if (duel === this.battle.boss) return this.endRun(true);
+    duel.awake = false;
+    this.defeatNemesis(duel);
+    audio.playSong(LEVEL_SONG);
+    this.openLevel();
   }
 
   private defeatNemesis(at: Point): void {
@@ -248,7 +254,7 @@ export class PlayScene extends Phaser.Scene {
     if (!this.held("shoot") || now < this.nextShotAt) return;
     const weapon = inHand(this.arsenal);
     const from = this.muzzle();
-    const marked = this.hero === "sibila" ? this.abilities.marked(from, now) : [];
+    const marked = this.hero === "sibila" ? this.abilities.marked(this.target, now) : [];
     const aims = marked.length > 0 ? marked.map((target) => towards(from, target)) : [this.aimAt];
     const { cooldownMs } = fire(this.hero, weapon, this.aimAt);
     for (const direction of aims) this.projectiles.launch(from, weapon, fire(this.hero, weapon, direction).shots);
@@ -357,15 +363,21 @@ export class PlayScene extends Phaser.Scene {
     this.setCrouch(false);
     const duel = this.battle.duels.find(({ awake }) => awake);
     if (duel) {
-      duel.sleep();
-      audio.playSong(LEVEL_SONG);
       this.cameras.main.panEffect.reset();
-      this.openLevel();
+      // Both fell at the same time: the win still counts.
+      if (duel.defeated) this.settle(duel);
+      else {
+        duel.sleep();
+        audio.playSong(LEVEL_SONG);
+        this.openLevel();
+      }
+      if (this.over) return;
     }
     this.body.reset(this.vitals.checkpoint.x, this.vitals.checkpoint.y);
   }
 
   private endRun(won: boolean): void {
+    if (this.over) return;
     this.over = true;
     this.won = won;
     if (!won) this.diedAt = this.now;

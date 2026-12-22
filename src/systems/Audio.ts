@@ -35,6 +35,8 @@ class GameAudio {
   private master!: GainNode;
   private music!: GainNode;
   private effects!: GainNode;
+  /** Notes of the current song only, so they can be cut together. */
+  private notes: GainNode | undefined;
   private noise!: AudioBuffer;
   private song: Playing | undefined;
   private wanted: SongName | undefined;
@@ -108,7 +110,11 @@ class GameAudio {
 
   private begin(): void {
     this.song = undefined;
+    this.notes?.disconnect();
+    this.notes = undefined;
     if (!this.context || !this.wanted) return;
+    this.notes = this.context.createGain();
+    this.notes.connect(this.music);
     const song = SONGS[this.wanted];
     const steps = new Map<number, { note: Note; track: Track }[]>();
     for (const track of ["lead", "arpeggio", "bass", "drums"] as const)
@@ -136,13 +142,13 @@ class GameAudio {
 
   private tone(track: Track, pitch: number, seconds: number, at: number): void {
     const { wave, gain } = TRACKS[track];
-    this.sound(this.oscillator(wave, pitch, pitch, at, seconds), gain, at, seconds, this.music);
+    this.sound(this.oscillator(wave, pitch, pitch, at, seconds), gain, at, seconds, this.notes);
   }
 
   private drum(name: string, at: number): void {
     const { gain } = TRACKS.drums;
-    if (name === "K") this.sound(this.oscillator("triangle", 150, 42, at, 0.12), gain * 2.4, at, 0.12, this.music);
-    else this.sound(this.hiss(name === "S" ? 1900 : 7000, name === "S" ? 900 : 7000, at, 0.1), gain * (name === "S" ? 1 : 0.3), at, name === "S" ? 0.1 : 0.03, this.music);
+    if (name === "K") this.sound(this.oscillator("triangle", 150, 42, at, 0.12), gain * 2.4, at, 0.12, this.notes);
+    else this.sound(this.hiss(name === "S" ? 1900 : 7000, name === "S" ? 900 : 7000, at, 0.1), gain * (name === "S" ? 1 : 0.3), at, name === "S" ? 0.1 : 0.03, this.notes);
   }
 
   private voice({ wave, from, to, ms, gain }: Voice, at: number): void {
@@ -177,7 +183,8 @@ class GameAudio {
     return filter;
   }
 
-  private sound(source: AudioNode, level: number, at: number, seconds: number, to: AudioNode): void {
+  private sound(source: AudioNode, level: number, at: number, seconds: number, to: AudioNode | undefined): void {
+    if (!to) return;
     const gain = this.running().createGain();
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.linearRampToValueAtTime(level, at + 0.004);

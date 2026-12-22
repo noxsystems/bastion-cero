@@ -7,6 +7,9 @@ const GROWTH = "bastion-cero.growth";
 const MUTED = "bastion-cero.muted";
 const NAME = "bastion-cero.name";
 
+/** What the browser refused to store. It lasts until the page closes. */
+const unsaved = new Map<string, string>();
+
 export function loadRanking(): readonly RankingRecord[] {
   return parseRanking(read(RANKING));
 }
@@ -37,6 +40,8 @@ export function saveMuted(muted: boolean): void {
 }
 
 function read(item: string): string | null {
+  const kept = unsaved.get(item);
+  if (kept !== undefined) return kept;
   try {
     return localStorage.getItem(item);
   } catch {
@@ -47,8 +52,10 @@ function read(item: string): string | null {
 function write(item: string, value: string): void {
   try {
     localStorage.setItem(item, value);
+    unsaved.delete(item);
   } catch (error) {
     // The browser may forbid or fill the storage; the game goes on without it.
+    unsaved.set(item, value);
     console.warn("Could not save", item, error);
   }
 }
