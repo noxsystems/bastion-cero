@@ -16,7 +16,7 @@ Convenciones y trampas: `odd/HANDOFF.md`. Especificación previa: `odd/tasks/bas
 - [x] **T2** (S3) Hojas `<jefe>-extra` y proyectiles (`assets-src/boss-extras.sh`). Codex. Revisadas a ojo; el engranaje se rehizo porque parecía una vida.
 - [ ] **T3** (S2) Ataques nuevos, patrones y prueba de que se esquivan. Inline.
 - [ ] **T4** (S2, S3) Poses y proyectiles en el juego, comprobados en navegador. Inline.
-- [ ] **T5** (S4) Niveles. Inline.
+- [ ] **T5** (S4) Niveles 2, 3 y 5 a 10. Subagente. 733 pruebas pasan; falta el recorrido en navegador.
 - [ ] **T6** Pasada final: pruebas, build y navegador; relevo al día.
 
 ## Log

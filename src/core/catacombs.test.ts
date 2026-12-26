@@ -32,4 +32,13 @@ describe("catacombs level", () => {
       expect(b.y).toBeCloseTo(a.y);
     }
   });
+
+  it("keeps one surprise for later: a few blades between a checkpoint and a lift, away from where one waits for it", () => {
+    const floor = CATACOMBS_LEVEL[9]!;
+    expect(floor.match(/!+/g)).toEqual(["!!"]);
+    const blades = floor.indexOf("!");
+    expect(blades - floor.lastIndexOf("C", blades)).toBeGreaterThanOrEqual(3);
+    expect(floor.indexOf("|", blades) - blades).toBeGreaterThanOrEqual(5);
+    expect(blades).toBeGreaterThan(60);
+  });
 });

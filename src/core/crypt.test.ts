@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CRYPT_LEVEL } from "./crypt.ts";
+import { TILE } from "./level.ts";
+import { railsOf } from "./platforms.ts";
 
 const SCREEN = 20;
 const places = (symbols: string) =>
@@ -44,5 +46,21 @@ describe("crypt level", () => {
   it("hides one extra life and gives weapons", () => {
     expect(places("U")).toHaveLength(1);
     expect(places("SLFR").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("shows a platform over firm ground, and then over the cisterns, where a jump is still enough", () => {
+    const rails = railsOf(CRYPT_LEVEL);
+    expect(rails).toHaveLength(2);
+    const under = rails.map(({ from, to }) => CRYPT_LEVEL[10]!.slice(from.x / TILE, to.x / TILE + 3));
+    expect(under[0]).toMatch(/^#+$/);
+    expect(under[1]).toContain("...");
+  });
+
+  it("shows the ice alone, with a wall to stop against, and then under a bomber", () => {
+    const [alone, shared] = [...CRYPT_LEVEL[10]!.matchAll(/~+/g)].map(({ 0: ice, index }) => ({ from: index, to: index + ice.length }));
+    expect(CRYPT_LEVEL[9]![alone!.to]).toBe("%");
+    expect(places("EBAMWYHQead").filter(({ x }) => x >= alone!.from - 5 && x < alone!.to + 5)).toEqual([]);
+    expect(places("M").some(({ x }) => x >= shared!.from && x < shared!.to)).toBe(true);
+    expect(CRYPT_LEVEL[11]).not.toContain("~");
   });
 });

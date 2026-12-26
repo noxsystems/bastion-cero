@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { TILE } from "./level.ts";
+import { railsOf } from "./platforms.ts";
 import { THRONE_LEVEL } from "./throne.ts";
 
 const SCREEN = 20;
@@ -43,5 +45,17 @@ describe("throne level", () => {
     const row = THRONE_LEVEL[y + 3]!;
     expect(y).toBeLessThanOrEqual(3);
     expect(row.indexOf("#", x), "the steps come later").toBeGreaterThan(x);
+  });
+
+  it("sums up the campaign: belts and platforms, each one safe first", () => {
+    const belts = [...THRONE_LEVEL[10]!.matchAll(/<+|>+/g)].map(({ index }) => index);
+    expect(belts).toHaveLength(2);
+    expect(places("EBAMWYHQead^!").filter(({ x }) => Math.abs(x - belts[0]!) < 8)).toEqual([]);
+    const rails = railsOf(THRONE_LEVEL);
+    expect(rails).toHaveLength(2);
+    const under = rails.map(({ from, to }) => THRONE_LEVEL[10]!.slice(from.x / TILE, to.x / TILE + 3));
+    expect(under[0]).not.toContain(".");
+    expect(under[1]).toContain("...");
+    expect(THRONE_LEVEL[11]).toMatch(/^[#.]+$/);
   });
 });

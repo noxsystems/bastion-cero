@@ -70,4 +70,12 @@ describe("joust level", () => {
     expect(y).toBeLessThanOrEqual(3);
     expect(row.indexOf("#", x), "the steps come later").toBeGreaterThan(x);
   });
+
+  it("shows the blades alone, and then in the lanes of the riders", () => {
+    const blades = places("!");
+    expect(blades.length).toBeGreaterThan(0);
+    for (const { symbol, x } of places("EBAMWYHQead")) expect(Math.abs(x - blades[0]!.x), `${symbol} at ${x}`).toBeGreaterThanOrEqual(10);
+    const shared = places("H").filter(({ x }) => blades.some((b) => b.x >= lane(x).left && b.x <= lane(x).right));
+    expect(shared.length).toBeGreaterThanOrEqual(2);
+  });
 });

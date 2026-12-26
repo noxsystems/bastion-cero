@@ -79,4 +79,11 @@ describe("suburb level", () => {
     expect(density(SUBURB_LEVEL)).toBeGreaterThan(density(CASTLE_LEVEL));
     expect(density(SUBURB_LEVEL)).toBeLessThan(density(CASTLE_LEVEL) * 1.5);
   });
+
+  it("keeps one surprise for the end: a few blades, with nobody ahead", () => {
+    const blades = places("!");
+    expect(blades.length).toBeGreaterThan(0);
+    expect(blades.at(-1)!.x - blades[0]!.x).toBeLessThan(3);
+    expect(places("EBAMWead").filter(({ x }) => x > blades[0]!.x - 6)).toEqual([]);
+  });
 });

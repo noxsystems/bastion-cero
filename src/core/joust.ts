@@ -2,7 +2,8 @@ import { AIR, joinScreens, screen } from "./level.ts";
 
 /** Fifth stage: steam riders along the lists. Fences and gaps stop them, spikes do not. Symbols as in `level.ts`. */
 export const JOUST_LEVEL = joinScreens([
-  screen([".......S............", "......====......##..", "..P.............##.."]),
+  // Blades with nobody around, and a stand over them.
+  screen([".......S............", "......====......##..", "..P......!!.....##.."]),
   // The first rider crashes into the fence. Then the lane is only for the two of them.
   screen(["..................##", "..........H.......##"]),
   // Stands, with a higher road.
@@ -16,11 +17,12 @@ export const JOUST_LEVEL = joinScreens([
     "......U.............", ".....====...........", "....A...............", "..........====......", ".........B....E.....",
     "........########....", "........########....", "....%%##########....", ".d..$###########....",
   ]),
-  screen(["...........A........", AIR, AIR, AIR, ".........======.....", "...C..............He"]),
+  // The riders run over the blades. The hero has the stand.
+  screen(["...........A........", AIR, AIR, AIR, ".........======.....", "...C......!!!.....He"]),
   // The broken end of the stands.
   screen(["............A.......", AIR, AIR, ".........R..........", "........====........", AIR, "...====.....====....", "........E.......M..e"], "####...####...######"),
-  // The barrier of the lists: a squire over it and a rider along it.
-  screen(["........E...........", "..================..", "....a........H......"]),
+  // The barrier of the lists: a squire over it, and a rider and blades along it.
+  screen(["........E...........", "..================..", "....a..!!!!..H......"]),
   screen([".............F......", "##..====....====....", "##.......C......D.V."]),
   screen(["G..................."]),
 ]);
