@@ -13,7 +13,7 @@ Convenciones y trampas: `odd/HANDOFF.md`. Especificación previa: `odd/tasks/bas
 ## Tasks
 
 - [x] **T1** (S1) Alcance de la espada. Inline. 7 pruebas de armas, `pnpm smoke` y `smoke:suburb` pasan.
-- [ ] **T2** (S3) Hojas `<jefe>-extra` y proyectiles. Codex, en segundo plano.
+- [x] **T2** (S3) Hojas `<jefe>-extra` y proyectiles (`assets-src/boss-extras.sh`). Codex. Revisadas a ojo; el engranaje se rehizo porque parecía una vida.
 - [ ] **T3** (S2) Ataques nuevos, patrones y prueba de que se esquivan. Inline.
 - [ ] **T4** (S2, S3) Poses y proyectiles en el juego, comprobados en navegador. Inline.
 - [ ] **T5** (S4) Niveles. Inline.
