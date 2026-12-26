@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { ART_SCALE } from "../core/art.ts";
 import type { Point } from "../core/vitals.ts";
-import type { Shot, Weapon } from "../core/weapons.ts";
+import { SLASH_RADIUS, type Shot, type Weapon } from "../core/weapons.ts";
 import { explosion, spark } from "./effects.ts";
 
 /** `x`, `y` is the centre. */
@@ -27,7 +27,6 @@ interface Projectile {
 
 /** Hit radius of each shot, whatever its picture measures. */
 const RADIUS: Record<Weapon, number> = { normal: 5, spread: 5, laser: 12, flame: 10, rocket: 8 };
-const SLASH_RADIUS = 14;
 
 const OFF_SCREEN = 40;
 /** Farthest that a shot can be inside a wall: the weapon, and what the fastest one flies in a frame. */

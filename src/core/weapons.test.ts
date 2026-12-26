@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fire, HEROES, WEAPONS } from "./weapons.ts";
+import { fire, HEROES, SLASH_RADIUS, WEAPONS } from "./weapons.ts";
 
 const right = { x: 1, y: 0 };
 
@@ -51,7 +51,14 @@ describe("fire", () => {
 
   it("makes the plain sword a close slash that cuts through", () => {
     const slash = fire("sunrev", "normal", right).shots[0]!;
-    expect(slash.range).toBeLessThan(80);
+    expect(slash.range).toBeLessThan(120);
     expect(slash.pierces).toBe(true);
+  });
+
+  it("lets the sword reach past the body of a boss and cut with its whole drawing", () => {
+    expect(fire("sunrev", "normal", right).shots[0]!.range).toBeGreaterThanOrEqual(100);
+    // The slash is drawn 44 px tall.
+    expect(2 * SLASH_RADIUS).toBeGreaterThanOrEqual(40);
+    expect(2 * SLASH_RADIUS).toBeLessThanOrEqual(44);
   });
 });

@@ -52,7 +52,9 @@ const HERO_STYLES: Record<Hero, HeroStyle> = {
 };
 
 /** Without a power-up the sword does not throw anything: it cuts what is near. */
-const SWORD_REACH = 64;
+const SWORD_REACH = 104;
+/** Hit radius of the slash, almost as big as its picture. */
+export const SLASH_RADIUS = 20;
 
 export function fire(hero: Hero, weapon: Weapon, aim: Point): { cooldownMs: number; shots: Shot[] } {
   const spec = WEAPON_SPECS[weapon];
