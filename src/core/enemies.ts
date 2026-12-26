@@ -69,6 +69,11 @@ export function isHanging({ mark }: Attack, { ms }: Flight): boolean {
   return mark !== undefined && ms <= mark.ms;
 }
 
+/** Came out of the floor and is back in it: nothing of it shows, so it must not hurt. */
+export function isBuried({ y, mark }: Attack, flight: Flight): boolean {
+  return mark !== undefined && y >= mark.floor && flight.ms > mark.ms && flight.y >= mark.floor;
+}
+
 export function lookOf({ look, landing }: Attack, { landedAt }: Flight): Attack["look"] {
   return landing && landedAt !== undefined ? landing.look : look;
 }

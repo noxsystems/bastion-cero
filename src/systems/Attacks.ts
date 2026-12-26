@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { ART_SCALE } from "../core/art.ts";
-import { ATTACK_RADIUS, fly, isHanging, isSpent, lookOf, takeOff, type Attack, type Flight } from "../core/enemies.ts";
+import { ATTACK_RADIUS, fly, isBuried, isHanging, isSpent, lookOf, takeOff, type Attack, type Flight } from "../core/enemies.ts";
 import type { Point } from "../core/vitals.ts";
 import { explosion } from "./effects.ts";
 import { touches, type Target } from "./Projectiles.ts";
@@ -128,6 +128,7 @@ export class Attacks {
       view.setAlpha(Math.min(1, 0.4 + (attack.landing.ms - (flying.ms - flying.landedAt)) / 500) * this.alpha);
     }
     if (hanging) return false;
+    if (isBuried(attack, flying)) return true;
 
     const reach = ATTACK_RADIUS[look];
     for (const target of this.targets()) {

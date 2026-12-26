@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ENEMY_SPECS, fly, hides, isHanging, isSpent, spawnEnemy, step, takeOff, type Attack, type EnemyKind, type EnemyState, type Flight, type World } from "./enemies.ts";
+import { ENEMY_SPECS, fly, hides, isBuried, isHanging, isSpent, spawnEnemy, step, takeOff, type Attack, type EnemyKind, type EnemyState, type Flight, type World } from "./enemies.ts";
 import { DIFFICULTIES } from "./difficulty.ts";
 import type { Point } from "./vitals.ts";
 import { fire, HEROES } from "./weapons.ts";
@@ -294,5 +294,28 @@ describe("the flight of an attack", () => {
     const end = flights.find((flight) => isSpent(axe, flight))!;
     expect(Math.abs(end.x - 100)).toBeLessThan(12);
     expect(end.vx).toBeLessThan(0);
+  });
+});
+
+describe("what comes out of the floor", () => {
+  const spike: Attack = {
+    look: "spine", x: 100, y: 320, vx: 0, vy: -200, gravity: 800, damage: 0, range: 900, blastRadius: 0, pierces: true,
+    mark: { ms: 300, floor: 320 },
+  };
+  const after = (attack: Attack, ms: number) => {
+    let flight = takeOff(attack);
+    for (let t = 0; t < ms; t += 16) flight = fly(attack, flight, 0.016);
+    return flight;
+  };
+
+  it("is over the moment it goes back in, and not before", () => {
+    expect(isBuried(spike, after(spike, 200))).toBe(false);
+    expect(isBuried(spike, after(spike, 500))).toBe(false);
+    expect(isBuried(spike, after(spike, 850))).toBe(true);
+  });
+
+  it("does not end what falls from the sky on its mark", () => {
+    const rock: Attack = { ...spike, look: "rock", y: 0, vy: 80 };
+    expect(isBuried(rock, after(rock, 1500))).toBe(false);
   });
 });

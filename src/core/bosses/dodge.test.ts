@@ -13,6 +13,8 @@ interface Course {
 
 /** Courses followed at once. Fewer only makes the proof harder to pass. */
 const COURSES = 150;
+/** Far more than any pattern lasts: a boss that stops taking turns fails here instead of hanging the tests. */
+const LONGEST_MS = 120_000;
 
 /**
  * The boss aims at a hero who moves, not at one who stands still. Each course is a whole
@@ -26,6 +28,7 @@ function outlast(kind: BossKind, startX: number, health: number, pace: number, t
     { column: Math.round((startX - LEFT) / HERO.stride), air: 0, state: { ...spawnStageBoss(kind, arena), health }, flying: [] },
   ];
   for (let t = 0; t < 16_000 || courses.some(({ state }) => state.turn < turns); t += STEP_MS) {
+    if (t > LONGEST_MS) throw new Error(`${kind} never got to turn ${turns}: stuck in turn ${courses[0]?.state.turn}, with ${health} of health`);
     const next = new Map<number, Course>();
     for (const { column, air, state, flying } of courses) {
       const player = { x: LEFT + column * HERO.stride, y: arena.floor - arc[air]! - HERO.height / 2 };
