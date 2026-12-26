@@ -44,7 +44,7 @@ const sheets: { folder: string; sheet: string; frames: number; height: number; i
   ),
   ...["slam", "leap", "fall"].map((sheet) => ({ folder: "boss", sheet, frames: 4, height: BOSS_HEIGHT })),
   ...Object.entries(STAGE_BOSS_HEIGHTS).flatMap(([kind, height]) =>
-    ["fight", "move"].map((sheet) => ({ folder: "bosses", sheet: `${kind}-${sheet}`, id: `boss-${kind}-${sheet}`, frames: 5, height })),
+    ["fight", "move", "extra"].map((sheet) => ({ folder: "bosses", sheet: `${kind}-${sheet}`, id: `boss-${kind}-${sheet}`, frames: 5, height })),
   ),
 ];
 

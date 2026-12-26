@@ -12,7 +12,16 @@ export type AttackName =
   | "hammer" | "doubleHammer" | "pour"
   | "pounce" | "rush" | "doublePounce"
   | "orbit" | "barrage" | "longBarrage"
-  | "scepter" | "bolts" | "decree" | "fireFan" | "rays";
+  | "scepter" | "bolts" | "decree" | "fireFan" | "rays"
+  | "bellDrop" | "chimes"
+  | "skulls" | "spine"
+  | "spears" | "boomerang"
+  | "joustLeap" | "stomp"
+  | "iceSpikes" | "snowball"
+  | "anvilLeap" | "geysers"
+  | "venom" | "roar"
+  | "comets" | "counterOrbit"
+  | "gears" | "pillars";
 
 /** Where the body itself goes, and how high in the middle of the way. */
 export interface Lunge {
@@ -22,20 +31,27 @@ export interface Lunge {
 }
 
 export interface AttackSpec {
-  /** Frames of the `fight` sheet for the warning and the strike. */
+  /** The sheet of its poses, `fight` when missing. */
+  readonly sheet?: "extra";
+  /** Frames for the warning and the strike. */
   readonly poses: readonly [windup: number, strike: number];
   /** Leaves the boss exhausted. */
   readonly tires: boolean;
   /** How many times it throws or lunges. */
   readonly beats: number;
-  /** Time after each throw or, between two lunges, the warning of the next one. */
+  /** Time after each throw or, between two lunges, the warning of the next one. Also what it stays down after a `land`. */
   readonly beatMs: number;
   readonly launch?: (state: StageBossState, arena: Arena, player: Point) => Attack[];
   readonly lunge?: (state: StageBossState, arena: Arena, player: Point) => Lunge;
+  /** What the fall at the end of a lunge throws. */
+  readonly land?: (state: StageBossState, arena: Arena, player: Point) => Attack[];
 }
 
 const SWING = [1, 2] as const;
 const SPECIAL = [1, 3] as const;
+/** The two attacks of the `extra` sheet. */
+const FIRST = { sheet: "extra", poses: [1, 2] } as const;
+const SECOND = { sheet: "extra", poses: [3, 4] } as const;
 
 export const ATTACKS: Record<AttackName, AttackSpec> = {
   clapper: { poses: SWING, tires: false, beats: 1, beatMs: 380, launch: wave },
@@ -78,6 +94,33 @@ export const ATTACKS: Record<AttackName, AttackSpec> = {
   },
   fireFan: { poses: [3, 3], tires: false, beats: 1, beatMs: 600, launch: (state, arena, player) => fan(state, arena, player, FIRE) },
   rays: { poses: [3, 3], tires: true, beats: 1, beatMs: 1300, launch: rays },
+
+  bellDrop: { ...FIRST, tires: false, beats: 1, beatMs: 420, lunge: pounce, land: waves },
+  chimes: { ...SECOND, tires: false, beats: 1, beatMs: 1500, launch: chimes },
+
+  skulls: { ...FIRST, tires: false, beats: 2, beatMs: 900, launch: skull },
+  spine: { ...SECOND, tires: false, beats: 1, beatMs: 1400, launch: spine },
+
+  spears: { ...FIRST, tires: false, beats: 4, beatMs: 950, launch: spear },
+  boomerang: { ...SECOND, tires: false, beats: 1, beatMs: 2600, launch: (state, arena) => comeback("axe", state, arena, BOOMERANG) },
+
+  joustLeap: { ...FIRST, tires: false, beats: 1, beatMs: 600, lunge: joustLeap },
+  stomp: { ...SECOND, tires: false, beats: 3, beatMs: 1100, launch: waves },
+
+  iceSpikes: { ...FIRST, tires: false, beats: 2, beatMs: 1000, launch: iceSpikes },
+  snowball: { ...SECOND, tires: false, beats: 1, beatMs: 900, launch: snowball },
+
+  anvilLeap: { ...FIRST, tires: false, beats: 1, beatMs: 600, lunge: pounce, land: (state, arena) => [...waves(state, arena), ...sparks(state, arena)] },
+  geysers: { ...SECOND, tires: false, beats: 2, beatMs: 1100, launch: pillars },
+
+  venom: { ...FIRST, tires: false, beats: 3, beatMs: 620, launch: venom },
+  roar: { ...SECOND, tires: false, beats: 1, beatMs: 1500, launch: roar },
+
+  comets: { ...FIRST, tires: false, beats: 1, beatMs: 1500, launch: comets },
+  counterOrbit: { ...SECOND, tires: false, beats: 1, beatMs: 2400, launch: counterOrbit },
+
+  gears: { ...FIRST, tires: false, beats: 2, beatMs: 1000, launch: (state, arena) => comeback("gear", state, arena, GEARS[state.beat - 1] ?? GEARS[0]) },
+  pillars: { ...SECOND, tires: false, beats: 3, beatMs: 1000, launch: pillars },
 };
 
 const WAVE = { reach: 60, speed: 230 };
@@ -97,6 +140,27 @@ const PUDDLES = { spacing: 124, reach: 2, ms: 2600, height: 118 };
 const ORBIT = { spheres: 4, spin: 1.7, open: 78, flat: 0.17, height: 68, range: 300 };
 const SPHERE = { speed: 260, height: 112, spread: 34 };
 const RAYS = { spacing: 118, markMs: 600 };
+/** Bells that fall one after another. */
+const CHIMES = { spacing: 88, markMs: 480, stepMs: 140 };
+/** The first one rolls low and fast, to jump over. The second bounces high enough to run under it. */
+const SKULLS = [{ speed: 230, up: 190 }, { speed: 170, up: 430 }] as const;
+/** How high the middle of its picture comes out of the floor, and for how long. */
+const SPIKE = { rise: 26, ms: 520 };
+const PILLAR = { rise: 42, ms: 700, spacing: 132, markMs: 620 };
+const SPINE = { aside: 84, spacing: 74, markMs: 450, stepMs: 130 };
+const ICE_SPIKES = { aside: 70, spacing: 100, markMs: 480, stepMs: 120 };
+/** One to jump over and one that only finds who jumps. */
+const SPEARS = { low: 14, high: 88, speed: 330 };
+const BOOMERANG = { speed: 460, reach: 300, height: 13 };
+const GEARS = [{ speed: 420, reach: 340, height: 13 }, { speed: 420, reach: 190, height: 13 }] as const;
+const JOUST_LEAP = { ms: 1250, height: 150 };
+/** Rolls faster and faster. */
+const SNOWBALL = { speed: 130, pull: 110 };
+const SPARKS = 130;
+const VENOM = { height: 78, aside: 34, ms: 1500 };
+const ROAR = { spacing: 98, markMs: 560, lateMs: 420 };
+const COMETS = { spacing: 116, vx: 190, vy: 330, markMs: 420, stepMs: 130 };
+const COUNTER_ORBIT = { spheres: 3, spin: 1.5, open: [84, 60] };
 /** Above the top of the screen. */
 const SKY = 0;
 
@@ -215,4 +279,116 @@ function throwSphere({ x, beat }: StageBossState, arena: Arena, player: Point): 
   const from = { x: x + (beat % 2 === 0 ? -1 : 1) * SPHERE.spread, y: arena.floor - SPHERE.height };
   const angle = Math.atan2(player.y - from.y, player.x - from.x);
   return [{ ...PLAIN, look: "sphere", ...from, vx: Math.cos(angle) * SPHERE.speed, vy: Math.sin(angle) * SPHERE.speed }];
+}
+
+/** Those same places, in the order of a march that goes where he looks. */
+function march({ facing }: StageBossState, player: Point, arena: Arena, spacing: number): number[] {
+  return spread(player, arena, spacing, 7).sort((a, b) => (a - b) * facing);
+}
+
+function chimes(state: StageBossState, arena: Arena, player: Point): Attack[] {
+  return march(state, player, arena, CHIMES.spacing).map((x, i) => falling("bell", x, arena, CHIMES.markMs + i * CHIMES.stepMs));
+}
+
+function skull({ x, facing, beat }: StageBossState, arena: Arena): Attack[] {
+  const { speed, up } = SKULLS[beat - 1] ?? SKULLS[0];
+  const y = arena.floor - 11;
+  return [{ ...PLAIN, look: "skull", x: x + facing * 50, y, vx: facing * speed, vy: -up, gravity: 900, range: 1600, bounce: { y, up } }];
+}
+
+/** Comes out of the floor over its mark, and goes back in. */
+function rising(look: Attack["look"], x: number, arena: Arena, markMs: number, { rise, ms }: { rise: number; ms: number }): Attack {
+  const seconds = ms / 1000;
+  return { ...PLAIN, look, x, y: arena.floor, vy: (-4 * rise) / seconds, gravity: (8 * rise) / seconds ** 2, pierces: true, mark: { ms: markMs, floor: arena.floor } };
+}
+
+/** Spikes that come out one after another, from the boss to the wall in front. */
+function row(look: Attack["look"], from: number, { facing }: StageBossState, arena: Arena, { spacing, markMs, stepMs }: typeof SPINE | typeof ICE_SPIKES): Attack[] {
+  return Array.from({ length: Math.ceil(ARENA_WIDTH / spacing) }, (_, i) => from + facing * i * spacing)
+    .filter((x) => within(x, arena, 12) === x)
+    .map((x, i) => rising(look, x, arena, markMs + i * stepMs, SPIKE));
+}
+
+function spine(state: StageBossState, arena: Arena): Attack[] {
+  return row("spine", state.x + state.facing * SPINE.aside, state, arena, SPINE);
+}
+
+/** The second row comes out in the gaps of the first. */
+function iceSpikes(state: StageBossState, arena: Arena): Attack[] {
+  const aside = ICE_SPIKES.aside + ((state.beat - 1) * ICE_SPIKES.spacing) / 2;
+  return row("frostspike", state.x + state.facing * aside, state, arena, ICE_SPIKES);
+}
+
+/** Places that belong to the room. Each beat burns the gaps of the one before. */
+function pillars({ beat }: StageBossState, arena: Arena): Attack[] {
+  const { spacing, markMs } = PILLAR;
+  const first = arena.left + (beat % 2 === 0 ? spacing * 0.75 : spacing * 0.25);
+  return Array.from({ length: Math.ceil(ARENA_WIDTH / spacing) }, (_, i) => first + i * spacing)
+    .filter((x) => within(x, arena, 12) === x)
+    .map((x) => rising("pillar", x, arena, markMs, PILLAR));
+}
+
+function spear({ x, facing, beat }: StageBossState, arena: Arena): Attack[] {
+  const y = arena.floor - (beat % 2 === 0 ? SPEARS.high : SPEARS.low);
+  return [{ ...PLAIN, look: "spear", x: x + facing * 40, y, vx: facing * SPEARS.speed }];
+}
+
+/** Goes out along the floor, turns before the wall and comes back to his hand. */
+function comeback(look: "axe" | "gear", { x, facing }: StageBossState, arena: Arena, { speed, reach, height }: Record<"speed" | "reach" | "height", number>): Attack[] {
+  const from = x + facing * 40;
+  const way = Math.abs(within(from + facing * reach, arena, 24) - from);
+  return [{ ...PLAIN, look, x: from, y: arena.floor - height, vx: facing * speed, pull: (-facing * speed ** 2) / (2 * way), range: 2 * way, pierces: true }];
+}
+
+/** To the other end, high enough to run under the horse. */
+function joustLeap({ x, facing }: StageBossState): Lunge {
+  return { to: x + facing * ARENA_WIDTH, ...JOUST_LEAP };
+}
+
+function snowball({ x, facing }: StageBossState, arena: Arena): Attack[] {
+  return [{ ...PLAIN, look: "snowball", x: x + facing * 44, y: arena.floor - 16, vx: facing * SNOWBALL.speed, pull: facing * SNOWBALL.pull, pierces: true }];
+}
+
+/** Two embers that jump off the blow, one to each side. */
+function sparks({ x }: StageBossState, arena: Arena): Attack[] {
+  return [-1, 1].map((side) => ({
+    ...bomb({ x, y: arena.floor - 20 }, { x: x + side * SPARKS, y: arena.floor }), look: "ember" as const, damage: 0, blastRadius: 0,
+  }));
+}
+
+function venom({ x, facing }: StageBossState, arena: Arena, player: Point): Attack[] {
+  const throat = { x: x + facing * VENOM.aside, y: arena.floor - VENOM.height };
+  return [{
+    ...bomb(throat, { x: within(player.x, arena, 20), y: arena.floor }),
+    look: "venom", damage: 0, blastRadius: 0, pierces: true, landing: { look: "puddle", y: arena.floor - 3, vx: 0, ms: VENOM.ms },
+  }];
+}
+
+/** Half of the rocks fall later, so the ceiling comes down in two breaths. */
+function roar(_state: StageBossState, arena: Arena, player: Point): Attack[] {
+  return spread(player, arena, ROAR.spacing, 6).map((x, i) => falling("rock", x, arena, ROAR.markMs + (i % 2) * ROAR.lateMs));
+}
+
+/** They cross the sky the way he points, each one to its own mark. */
+function comets(state: StageBossState, arena: Arena, player: Point): Attack[] {
+  const { facing } = state;
+  const { spacing, vx, vy, markMs, stepMs } = COMETS;
+  return march(state, player, arena, spacing).map((x, i) => {
+    // The ones that would start outside come in through the side of the screen.
+    const back = Math.min(((arena.floor - SKY) * vx) / vy, facing > 0 ? x - arena.left : arena.left + ARENA_WIDTH - x) - 2;
+    const mark = { ms: markMs + i * stepMs, floor: arena.floor, x };
+    return { ...PLAIN, look: "comet", x: x - facing * back, y: arena.floor - (back * vy) / vx, vx: facing * vx, vy, mark };
+  });
+}
+
+/** Two rings that open at different speeds and turn against each other. */
+function counterOrbit({ x }: StageBossState, arena: Arena): Attack[] {
+  const y = arena.floor - ORBIT.height;
+  const { spheres, spin, open } = COUNTER_ORBIT;
+  return open.flatMap((speed, ring) =>
+    Array.from({ length: spheres }, (_, i) => ({
+      ...PLAIN, look: "sphere" as const, x, y, range: ORBIT.range,
+      orbit: { x, y, angle: ((i + ring / 2) * 2 * Math.PI) / spheres, spin: ring === 0 ? spin : -spin, open: speed, flat: ORBIT.flat },
+    })),
+  );
 }

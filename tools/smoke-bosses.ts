@@ -20,6 +20,8 @@ const MARKED = "f.some((o) => o.attack.mark && o.ms > o.attack.mark.ms * 0.8)";
 const FALLING = "f.some((o) => o.attack.mark && o.y > 190)";
 const LANDED = "f.some((o) => o.landedAt !== undefined)";
 const FLOWN = (look: string, px: number) => `f.some((o) => o.attack.look === "${look}" && o.travelled > ${px})`;
+const OUT = "f.some((o) => o.attack.mark && o.attack.vy < 0 && o.ms > o.attack.mark.ms + 180)";
+const BACK = (look: string) => `f.some((o) => o.attack.look === "${look}" && o.vx * o.attack.vx < 0)`;
 const HALFWAY = "b.state.lunge && b.state.timer < b.state.lunge.ms * 0.6";
 const MOMENTS: Record<string, readonly string[]> = {
   crush: [MARKED, LANDED], tripleCrush: [LANDED], clap: [MARKED, "f.some((o) => o.landedAt !== undefined && o.ms - o.landedAt > 500)"],
@@ -28,6 +30,12 @@ const MOMENTS: Record<string, readonly string[]> = {
   icicles: [MARKED, FALLING], doubleIcicles: [FALLING], pour: [FLOWN("ember", 150), LANDED],
   orbit: [FLOWN("sphere", 60), FLOWN("sphere", 150)], barrage: ["f.filter((o) => !o.attack.orbit).length > 1"], longBarrage: ["f.filter((o) => !o.attack.orbit).length > 1"],
   decree: [FLOWN("bolt", 90)], fireFan: [FLOWN("ember", 110)], rays: [MARKED, FALLING],
+  bellDrop: [HALFWAY, FLOWN("wave", 40)], chimes: [MARKED, FALLING], skulls: [`b.state.beat === 2 && ${FLOWN("skull", 120)}`], spine: [MARKED, OUT],
+  spears: [`b.state.beat === 2 && ${FLOWN("spear", 80)}`], boomerang: [FLOWN("axe", 120), BACK("axe")],
+  joustLeap: [HALFWAY], stomp: [`b.state.beat === 2 && ${FLOWN("wave", 60)}`], iceSpikes: [MARKED, OUT], snowball: [FLOWN("snowball", 100)],
+  anvilLeap: [HALFWAY, FLOWN("ember", 50)], geysers: [MARKED, OUT], venom: [FLOWN("venom", 80), LANDED], roar: [MARKED, FALLING],
+  comets: [MARKED, "f.some((o) => o.attack.look === 'comet' && o.ms > o.attack.mark.ms && o.y > 190)"],
+  counterOrbit: [FLOWN("sphere", 60), FLOWN("sphere", 150)], gears: [FLOWN("gear", 120), BACK("gear")], pillars: [MARKED, OUT],
 };
 const THROWN: Partial<Record<BossKind, string>> = { ossuary: MARKED, frost: MARKED, smith: LANDED, astronomer: "f.some((o) => o.attack.orbit)" };
 const MARKS = "s.children.list.filter((c) => c.type === 'Ellipse' && c.height < 20).length";

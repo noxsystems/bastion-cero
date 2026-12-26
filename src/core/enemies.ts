@@ -15,7 +15,7 @@ export interface World {
 
 /** Something thrown by an enemy, or by one of Sunrev's shadows. */
 export interface Attack {
-  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound" | "axe" | "hand" | "icicle" | "ember" | "puddle" | "sphere" | "orb" | "ride" | "swipe";
+  readonly look: "bolt" | "feather" | "bomb" | "charge" | "wave" | "rock" | "ray" | "flask" | "arrow" | "sound" | "axe" | "hand" | "icicle" | "ember" | "puddle" | "sphere" | "orb" | "ride" | "swipe" | "skull" | "snowball" | "gear" | "bell" | "venom" | "spear" | "comet" | "spine" | "frostspike" | "pillar";
   readonly x: number;
   readonly y: number;
   readonly vx: number;
@@ -26,8 +26,15 @@ export interface Attack {
   readonly range: number;
   readonly blastRadius: number;
   readonly pierces: boolean;
-  /** Hangs out of sight for a while, over a mark on the floor that tells where it will fall. */
-  readonly mark?: { readonly ms: number; readonly floor: number };
+  /**
+   * Waits out of sight for a while, harmless, and a mark on the floor tells where it will fall or come out.
+   * `x` places the mark of what does not fall straight.
+   */
+  readonly mark?: { readonly ms: number; readonly floor: number; readonly x?: number };
+  /** Leaves this height again, at this speed, every time it falls to it. */
+  readonly bounce?: { readonly y: number; readonly up: number };
+  /** Horizontal acceleration: against `vx` it brings the attack back. */
+  readonly pull?: number;
   /** Instead of breaking on the floor it stays there, still or sliding. */
   readonly landing?: { readonly look: Attack["look"]; readonly y: number; readonly vx: number; readonly ms: number };
   /** Turns around a point while it moves away from it. `flat` squashes the ring; `range` is how far it opens. */
@@ -38,6 +45,7 @@ export interface Attack {
 export const ATTACK_RADIUS: Record<Attack["look"], number> = {
   bolt: 2, feather: 3, bomb: 6, charge: 14, wave: 12, rock: 11, ray: 8, flask: 7, arrow: 3, sound: 8, axe: 8,
   hand: 16, icicle: 8, ember: 6, puddle: 20, sphere: 8, orb: 6, ride: 18, swipe: 12,
+  skull: 10, snowball: 15, gear: 12, bell: 10, venom: 8, spear: 5, comet: 8, spine: 10, frostspike: 10, pillar: 13,
 };
 
 /** Where an attack is on its way. */
@@ -56,7 +64,7 @@ export function takeOff({ x, y, vx, vy }: Attack): Flight {
   return { x, y, vx, vy, travelled: 0, ms: 0 };
 }
 
-/** Still over its mark. */
+/** Still waiting over or under its mark. */
 export function isHanging({ mark }: Attack, { ms }: Flight): boolean {
   return mark !== undefined && ms <= mark.ms;
 }
@@ -71,7 +79,7 @@ export function isSpent({ range, landing }: Attack, { travelled, ms, landedAt }:
 
 /** Advances an attack. Walls and whoever it hits are up to the caller. */
 export function fly(attack: Attack, flight: Flight, seconds: number): Flight {
-  const { landing, orbit } = attack;
+  const { landing, orbit, bounce, pull = 0 } = attack;
   const ms = flight.ms + seconds * 1000;
   if (isHanging(attack, { ...flight, ms })) return { ...flight, ms };
   if (orbit) {
@@ -81,10 +89,12 @@ export function fly(attack: Attack, flight: Flight, seconds: number): Flight {
   }
   if (landing && flight.landedAt !== undefined) return { ...flight, ms, x: flight.x + landing.vx * seconds };
   const vy = flight.vy + attack.gravity * seconds;
+  const vx = flight.vx + pull * seconds;
   const next = {
-    x: flight.x + flight.vx * seconds, y: flight.y + vy * seconds, vx: flight.vx, vy,
-    travelled: flight.travelled + Math.hypot(flight.vx, vy) * seconds, ms,
+    x: flight.x + vx * seconds, y: flight.y + vy * seconds, vx, vy,
+    travelled: flight.travelled + Math.hypot(vx, vy) * seconds, ms,
   };
+  if (bounce && vy > 0 && next.y >= bounce.y) return { ...next, y: bounce.y, vy: -bounce.up };
   return landing && vy > 0 && next.y >= landing.y ? { ...next, y: landing.y, vx: landing.vx, vy: 0, landedAt: ms } : next;
 }
 

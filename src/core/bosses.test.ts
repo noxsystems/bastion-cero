@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ARENA_WIDTH } from "./boss.ts";
+import { ATTACKS } from "./bosses/attacks.ts";
 import { BOSSES, damageStageBoss, marginOf, phaseAt, spawnStageBoss, stageBossPose, stepStageBoss } from "./bosses.ts";
+import type { Phase } from "./bosses/specs.ts";
 import {
-  arena, changes, COLUMNS, danger, fight, flyAll, HERO, JUMP, KINDS, LEFT, moves, phaseHealths, STEP_MS, type Flying, type Moment,
+  arena, changes, COLUMNS, danger, fight, flyAll, HERO, JUMP, KINDS, LEFT, moves, phaseHealths, STEP_MS, wholePattern, type Flying, type Moment,
 } from "./bosses/testing.ts";
 
 const HALF = BOSSES.bellringer.health / 2;
@@ -48,6 +50,37 @@ describe.each(KINDS)("stage boss %s", (kind) => {
     expect(dead).toMatchObject({ health: 0, mode: "defeated" });
     expect(damageStageBoss(dead, 10)).toBe(dead);
     expect(stepStageBoss(dead, { x: 1200, y: 292 }, arena, STEP_MS)).toEqual({ state: dead, attacks: [] });
+  });
+});
+
+describe("patterns", () => {
+  const all = KINDS.flatMap((kind) => BOSSES[kind].phases.map(({ below, pattern }) => ({ kind, below, pattern })));
+
+  it.each(all)("$kind never repeats an attack in a row under $below of the health, and tires every four or less", ({ pattern }) => {
+    expect(pattern.length).toBeGreaterThanOrEqual(4);
+    expect(pattern.length).toBeLessThanOrEqual(7);
+    pattern.forEach((attack, i) => {
+      expect(attack).not.toBe(pattern[(i + 1) % pattern.length]);
+      expect([0, 1, 2, 3].some((ahead) => ATTACKS[pattern[(i + ahead) % pattern.length]!].tires)).toBe(true);
+    });
+  });
+
+  it.each(KINDS)("%s shows a new attack from the start and both by the end, with their own poses", (kind) => {
+    const fresh = BOSSES[kind].phases.map(({ pattern }) => [...new Set(pattern.filter((attack) => ATTACKS[attack].sheet === "extra"))]);
+    expect(fresh[0]!.length).toBeGreaterThanOrEqual(1);
+    expect(fresh.at(-1)).toHaveLength(2);
+    expect(fresh.at(-1)!.map((attack) => ATTACKS[attack].poses).sort()).toEqual([[1, 2], [3, 4]]);
+  });
+
+  it("does not repeat the last attack when the phase changes either", () => {
+    const { health, phases } = BOSSES.bellringer;
+    const [{ pattern: before }, { pattern: after }] = phases as readonly [Phase, Phase];
+    // Every place of the first pattern where the second one goes on with the same attack.
+    const turns = before.flatMap((attack, i) => Array.from({ length: after.length }, (_, lap) => ({ attack, turn: i + 1 + lap * before.length })))
+      .filter(({ attack, turn }) => after[turn % after.length] === attack);
+    expect(turns.length).toBeGreaterThan(0);
+    for (const { attack, turn } of turns)
+      expect(fight("bellringer", 1200, 1400, { attack, turn, health: health / 2 - 1 }).find(({ state }) => state.mode === "windup")!.state.attack).not.toBe(attack);
   });
 });
 
@@ -112,6 +145,10 @@ describe("La Campanera", () => {
   });
 });
 
+/** The places one step away from each place: its column times the length of a jump, plus the moment of the jump. */
+const NEXT = Array.from({ length: (COLUMNS + 1) * JUMP.length }, (_, place) =>
+  moves(Math.floor(place / JUMP.length), place % JUMP.length).map(([to, step]) => to * JUMP.length + step));
+
 /**
  * Follows every place the hero can be, walking and jumping, and forgets those that touch
  * the boss or an attack. `idle` never moves. Returns whether someone reaches the end unhurt.
@@ -128,12 +165,10 @@ function survives(trail: readonly Moment[], startX: number, idle = false): boole
     let someone = false;
     for (let place = 0; place < places.length; place++) {
       if (!places[place]) continue;
-      const column = Math.floor(place / JUMP.length);
-      for (const [to, step] of idle ? [[column, 0] as const] : moves(column, place % JUMP.length)) {
-        const index = to * JUMP.length + step;
+      for (const index of idle ? [place] : NEXT[place]!) {
         if (seen[index]) continue;
         seen[index] = 1;
-        if (hurt(LEFT + to * HERO.stride, arena.floor - JUMP[step]!)) continue;
+        if (hurt(LEFT + Math.floor(index / JUMP.length) * HERO.stride, arena.floor - JUMP[index % JUMP.length]!)) continue;
         next[index] = 1;
         someone = true;
       }
@@ -147,10 +182,23 @@ function survives(trail: readonly Moment[], startX: number, idle = false): boole
 describe.each(KINDS)("the attacks of %s", (kind) => {
   const starts = [1030, 1100, 1200, 1300, 1400, 1600];
   const phases = phaseHealths(kind);
+  /** As long as the whole pattern and the start of the next round. */
+  const whole = (x: number, health: number, pattern: readonly string[]) => {
+    const trail = fight(kind, x, 60_000, { health });
+    const end = trail.findIndex(({ state }) => state.turn >= wholePattern(pattern));
+    expect(end * STEP_MS).toBeGreaterThan(11_000);
+    return trail.slice(0, end);
+  };
 
-  it.each(phases)("can always be dodged under $below of the health", ({ health }) => {
-    // Long enough for a whole pattern and the start of the next one.
-    expect(starts.filter((x) => !survives(fight(kind, x, 11_000, { health }), x))).toEqual([]);
+  it.each(phases)("are all in the proofs under $below of the health", ({ health, pattern }) => {
+    for (const x of starts) {
+      const strikes = changes(whole(x, health, pattern)).filter(({ mode }) => mode === "strike");
+      expect([...new Set(strikes.map(({ attack }) => attack))].sort()).toEqual([...new Set(pattern)].sort());
+    }
+  });
+
+  it.each(phases)("can always be dodged under $below of the health", ({ health, pattern }) => {
+    expect(starts.filter((x) => !survives(whole(x, health, pattern), x))).toEqual([]);
   }, 30_000);
 
   it.each(phases)("hurt who stands still under $below of the health", ({ health }) => {

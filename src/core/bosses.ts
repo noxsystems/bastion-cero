@@ -81,7 +81,8 @@ export function damageStageBoss(state: StageBossState, amount: number): StageBos
 /** Exhausted it takes double. The King guards himself at the end, except while his furnace is open. */
 function weakness(state: StageBossState): number {
   if (state.mode === "open") return 2;
-  return phaseOf(state).guarded && stageBossPose(state, 0).frame !== FURNACE ? 0.5 : 1;
+  const { sheet, frame } = stageBossPose(state, 0);
+  return phaseOf(state).guarded && !(sheet === "fight" && frame === FURNACE) ? 0.5 : 1;
 }
 
 /** `player` is the centre of the body. */
@@ -95,7 +96,7 @@ export function stepStageBoss(
   const spec = BOSSES[state.kind];
   const { pace, pattern, split } = phaseOf(state);
   const timer = state.timer - deltaMs * pace;
-  const { tires, beats, beatMs, launch, lunge } = ATTACKS[state.attack];
+  const { beats, beatMs, launch, lunge, land } = ATTACKS[state.attack];
   const reach = (spec.speed * pace * deltaMs) / 1000;
   const margin = marginOf(state);
   const twin = state.twin && state.mode !== "open" ? roam(state.twin, player, arena, spec.distance + TWIN_AWAY, reach, margin) : state.twin;
@@ -104,8 +105,9 @@ export function stepStageBoss(
     case "idle": {
       if (split && !state.twin) return only(divide(state));
       if (timer <= 0) {
-        const attack = pattern[state.turn % pattern.length] ?? state.attack;
-        return only({ ...state, twin, facing: towards(player, state), attack, mode: "windup", beat: 0, timer: TIMES.windup, moved: 0 });
+        const turn = nextTurn(state, pattern);
+        const attack = pattern[turn % pattern.length] ?? state.attack;
+        return only({ ...state, twin, facing: towards(player, state), attack, turn, mode: "windup", beat: 0, timer: TIMES.windup, moved: 0 });
       }
       return only({ ...state, ...roam(state, player, arena, spec.distance, reach, margin), twin, timer });
     }
@@ -124,33 +126,54 @@ export function stepStageBoss(
       if (timer > 0) return only({ ...state, ...(state.lunge && along(state, state.lunge, timer)), twin, timer });
       if (state.lunge) {
         const landed: StageBossState = { ...state, twin, x: state.lunge.to, lift: 0, moved: 0, lunge: undefined };
-        if (state.beat < beats) return only({ ...landed, facing: towards(player, landed), mode: "windup", timer: beatMs });
-        return only(tires ? { ...landed, mode: "open", timer: TIMES.open } : rest(landed));
+        // The blow of the fall is still part of the strike.
+        if (land) return { state: { ...landed, timer: beatMs }, attacks: land(landed, arena, player) };
+        return only(finish(landed, player));
       }
-      if (state.beat < beats) {
+      if (!lunge && state.beat < beats) {
         const again: StageBossState = { ...state, twin, beat: state.beat + 1, timer: beatMs };
         return { state: again, attacks: launch?.(again, arena, player) ?? [] };
       }
-      return only(tires ? { ...state, twin, mode: "open", timer: TIMES.open } : rest({ ...state, twin }));
+      return only(finish({ ...state, twin }, player));
     }
     case "open":
       return only(timer > 0 ? { ...state, timer } : rest(state));
   }
 }
 
+/** A new phase brings another pattern, which may go on with the attack just done: that one is skipped. */
+function nextTurn({ turn, attack }: StageBossState, pattern: Phase["pattern"]): number {
+  return turn > 0 && pattern[turn % pattern.length] === attack ? turn + 1 : turn;
+}
+
+/** After a strike: the warning of the next lunge, exhaustion or rest. */
+function finish(state: StageBossState, player: Point): StageBossState {
+  const { tires, beats, beatMs } = ATTACKS[state.attack];
+  if (state.beat < beats) return { ...state, facing: towards(player, state), mode: "windup", timer: beatMs };
+  return tires ? { ...state, mode: "open", timer: TIMES.open } : rest(state);
+}
+
+interface Pose {
+  readonly sheet: "fight" | "move" | "extra";
+  readonly frame: number;
+}
+
 const EXHAUSTED = 4;
 const FURNACE = 3;
 
-/** `fight`: standing, wind-up, strike, special, exhausted. `move`: standing, three steps, defeated. */
-export function stageBossPose(state: StageBossState, clock: number): { sheet: "fight" | "move"; frame: number } {
-  const { poses: [windup, strike] } = ATTACKS[state.attack];
+/**
+ * `fight`: standing, wind-up, strike, special, exhausted. `move`: standing, three steps, defeated.
+ * `extra`: standing, and the wind-up and the strike of two attacks.
+ */
+export function stageBossPose(state: StageBossState, clock: number): Pose {
+  const { sheet = "fight", poses: [windup, strike] } = ATTACKS[state.attack];
   switch (state.mode) {
     case "idle":
       return walkPose(state, clock);
     case "windup":
-      return { sheet: "fight", frame: windup };
+      return { sheet, frame: windup };
     case "strike":
-      return { sheet: "fight", frame: strike };
+      return { sheet, frame: strike };
     case "open":
       return { sheet: "fight", frame: EXHAUSTED };
     case "defeated":
@@ -159,11 +182,11 @@ export function stageBossPose(state: StageBossState, clock: number): { sheet: "f
 }
 
 /** The beast that waits only walks, but both share the exhaustion and the fall. */
-export function twinPose(state: StageBossState, twin: BossBody, clock: number): ReturnType<typeof stageBossPose> {
+export function twinPose(state: StageBossState, twin: BossBody, clock: number): Pose {
   return state.mode === "open" || state.mode === "defeated" ? stageBossPose(state, clock) : walkPose(twin, clock);
 }
 
-function walkPose({ moved }: BossBody, clock: number): ReturnType<typeof stageBossPose> {
+function walkPose({ moved }: BossBody, clock: number): Pose {
   return moved === 0 ? { sheet: "fight", frame: 0 } : { sheet: "move", frame: 1 + (Math.floor(clock / 140) % 3) };
 }
 

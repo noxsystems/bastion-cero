@@ -767,6 +767,11 @@
     "frameHeight": 261,
     "anchorX": 134
   },
+  "boss-bellringer-extra": {
+    "frameWidth": 238,
+    "frameHeight": 329,
+    "anchorX": 120
+  },
   "boss-ossuary-fight": {
     "frameWidth": 368,
     "frameHeight": 413,
@@ -776,6 +781,11 @@
     "frameWidth": 308,
     "frameHeight": 300,
     "anchorX": 154
+  },
+  "boss-ossuary-extra": {
+    "frameWidth": 322,
+    "frameHeight": 358,
+    "anchorX": 161
   },
   "boss-armorer-fight": {
     "frameWidth": 316,
@@ -787,6 +797,11 @@
     "frameHeight": 267,
     "anchorX": 139
   },
+  "boss-armorer-extra": {
+    "frameWidth": 314,
+    "frameHeight": 265,
+    "anchorX": 163
+  },
   "boss-jouster-fight": {
     "frameWidth": 385,
     "frameHeight": 332,
@@ -796,6 +811,11 @@
     "frameWidth": 271,
     "frameHeight": 280,
     "anchorX": 135
+  },
+  "boss-jouster-extra": {
+    "frameWidth": 313,
+    "frameHeight": 397,
+    "anchorX": 174
   },
   "boss-frost-fight": {
     "frameWidth": 321,
@@ -807,6 +827,11 @@
     "frameHeight": 250,
     "anchorX": 122
   },
+  "boss-frost-extra": {
+    "frameWidth": 256,
+    "frameHeight": 275,
+    "anchorX": 126
+  },
   "boss-smith-fight": {
     "frameWidth": 338,
     "frameHeight": 408,
@@ -816,6 +841,11 @@
     "frameWidth": 311,
     "frameHeight": 289,
     "anchorX": 155
+  },
+  "boss-smith-extra": {
+    "frameWidth": 282,
+    "frameHeight": 301,
+    "anchorX": 141
   },
   "boss-chimera-fight": {
     "frameWidth": 294,
@@ -827,6 +857,11 @@
     "frameHeight": 220,
     "anchorX": 130
   },
+  "boss-chimera-extra": {
+    "frameWidth": 252,
+    "frameHeight": 220,
+    "anchorX": 126
+  },
   "boss-astronomer-fight": {
     "frameWidth": 259,
     "frameHeight": 264,
@@ -837,6 +872,11 @@
     "frameHeight": 260,
     "anchorX": 123
   },
+  "boss-astronomer-extra": {
+    "frameWidth": 236,
+    "frameHeight": 260,
+    "anchorX": 117
+  },
   "boss-king-fight": {
     "frameWidth": 407,
     "frameHeight": 551,
@@ -846,5 +886,10 @@
     "frameWidth": 462,
     "frameHeight": 385,
     "anchorX": 246
+  },
+  "boss-king-extra": {
+    "frameWidth": 448,
+    "frameHeight": 584,
+    "anchorX": 224
   }
 }

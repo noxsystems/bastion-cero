@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ENEMY_SPECS, hides, spawnEnemy, step, type Attack, type EnemyKind, type EnemyState, type World } from "./enemies.ts";
+import { ENEMY_SPECS, fly, hides, isHanging, isSpent, spawnEnemy, step, takeOff, type Attack, type EnemyKind, type EnemyState, type Flight, type World } from "./enemies.ts";
 import { DIFFICULTIES } from "./difficulty.ts";
 import type { Point } from "./vitals.ts";
 import { fire, HEROES } from "./weapons.ts";
@@ -256,4 +256,43 @@ it("aims where the player was at the warning, even when the same player object m
     player.x = 900;
     expect(state.aim, kind).toEqual({ x: 300, y: 290 });
   }
+});
+
+describe("the flight of an attack", () => {
+  const plain: Attack = { look: "skull", x: 100, y: 200, vx: 0, vy: 0, gravity: 0, damage: 0, range: 900, blastRadius: 0, pierces: false };
+  const trail = (attack: Attack, ms: number) => {
+    const flights: Flight[] = [takeOff(attack)];
+    for (let t = 0; t < ms; t += 10) flights.push(fly(attack, flights.at(-1)!, 0.01));
+    return flights;
+  };
+
+  it("waits under its mark, springs out of the floor and falls back", () => {
+    const spike: Attack = { ...plain, look: "spine", y: 320, vy: -200, gravity: 800, mark: { ms: 500, floor: 320 } };
+    const flights = trail(spike, 1100);
+    const waiting = flights.filter((flight) => isHanging(spike, flight));
+    expect(waiting.length).toBeGreaterThan(45);
+    expect(waiting.every(({ x, y }) => x === 100 && y === 320)).toBe(true);
+    const out = flights.slice(waiting.length);
+    expect(out[0]!.y).toBeLessThan(320);
+    expect(Math.min(...out.map(({ y }) => y))).toBeCloseTo(295, -1);
+    expect(out.at(-1)!.y).toBeGreaterThanOrEqual(320);
+  });
+
+  it("bounces to the same height every time, and goes on", () => {
+    const flights = trail({ ...plain, vx: 100, gravity: 1000, bounce: { y: 310, up: 300 } }, 3000);
+    expect(flights.every(({ y }) => y <= 310)).toBe(true);
+    const tops = flights.filter(({ y }, i) => i > 60 && y < (flights[i - 1]?.y ?? 0) && y <= (flights[i + 1]?.y ?? 0)).map(({ y }) => y);
+    expect(tops.length).toBeGreaterThanOrEqual(3);
+    for (const top of tops) expect(Math.abs(top - 265)).toBeLessThan(4);
+    expect(flights.at(-1)!.x).toBeCloseTo(400, 0);
+  });
+
+  it("is pulled back to where it left, and ends there", () => {
+    const axe: Attack = { ...plain, vx: 400, pull: -400, range: 400 };
+    const flights = trail(axe, 2100);
+    expect(Math.max(...flights.map(({ x }) => x))).toBeCloseTo(300, -1);
+    const end = flights.find((flight) => isSpent(axe, flight))!;
+    expect(Math.abs(end.x - 100)).toBeLessThan(12);
+    expect(end.vx).toBeLessThan(0);
+  });
 });
