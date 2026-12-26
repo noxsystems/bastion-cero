@@ -11,6 +11,14 @@ Repositorio: https://github.com/noxsystems/bastion-cero. Cada push a `main` prue
 
 Publicado y completo al 2026-12-22 por la tarde: juego, versión para celular, extras, tráiler y README. No queda trabajo a medias. Última comprobación: 717 pruebas de reglas antes de sumar 4 del grabador, que también pasan; las 26 pruebas de navegador pasaron durante el día y el sitio responde completo.
 
+## Sin publicar: rama `feat/boss-variety` (2026-12-26)
+
+Espada de Sunrev más larga, dos ataques nuevos por jefe con arte de Codex y niveles que mezclan mecánicas. Detalle, tareas y pruebas: `odd/tasks/boss-variety.md`. Falta que el usuario la juegue y decida publicarla.
+
+- Los ataques nuevos usan la hoja `<jefe>-extra` (`assets-src/boss-extras.sh`): cuadros 1 y 2 para el primero, 3 y 4 para el segundo.
+- `smoke:levels-b` se corre de a un nivel: encadenados, Justas y Trono fallan también en la versión publicada.
+- `gentle-browser open http://127.0.0.1:5199/` abre el juego en la app, con tarjeta gráfica.
+
 ## Preguntas abiertas para el usuario
 
 - ¿El Rey Máquina es muy fácil? Un bot le ganó en menos de 97 s con láser. ¿El comienzo del nivel 3 es muy duro? El mismo bot perdió tres vidas en 20 s. No se tocaron: esperan que juegue una persona.
