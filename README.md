@@ -79,6 +79,9 @@ Cada uno enfrenta a su propia némesis en el primer nivel, crece con tarjetas qu
 | 9 | Observatorio | Gravedad reducida | El Astrónomo |
 | 10 | Sala del trono | Combate final, en tres fases | El Rey Máquina |
 
+Lo que un nivel enseña vuelve mezclado más adelante: cuchillas sobre las cintas de la Forja, plataformas sobre los fosos, gárgolas en el Observatorio.
+Cada jefe después del Guardián combina al menos cuatro ataques, sin repetir el mismo dos veces seguidas. Todos se anuncian y se pueden esquivar.
+
 Cinco armas, tres potenciadores, ocho tipos de enemigos, tres dificultades, logros y ranking local.
 
 ## Tecnologías
