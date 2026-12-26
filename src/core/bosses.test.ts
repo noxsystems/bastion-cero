@@ -84,6 +84,15 @@ describe("patterns", () => {
   });
 });
 
+describe.each([["bellringer", "bellDrop"], ["smith", "anvilLeap"]] as const)("the fall of %s", (kind, attack) => {
+  it("shows the leap in the air and a crouch once on the floor", () => {
+    const state = { ...spawnStageBoss(kind, arena), mode: "strike" as const, attack };
+    const lunge = { from: 1200, to: 1300, height: 120, ms: 900 };
+    expect(stageBossPose({ ...state, lift: 60, lunge }, 0)).toEqual({ sheet: "extra", frame: 2 });
+    expect(stageBossPose(state, 0)).toEqual({ sheet: "extra", frame: 1 });
+  });
+});
+
 describe("phases", () => {
   it("begin under a share of the health, as many as the boss has", () => {
     const phases = [1, 0.66, 0.33].map((below) => ({ below, pace: 1, pattern: ["clapper" as const] }));

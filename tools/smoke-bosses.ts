@@ -33,7 +33,7 @@ const MOMENTS: Record<string, readonly string[]> = {
   bellDrop: [HALFWAY, FLOWN("wave", 40)], chimes: [MARKED, FALLING], skulls: [`b.state.beat === 2 && ${FLOWN("skull", 120)}`], spine: [MARKED, OUT],
   spears: [`b.state.beat === 2 && ${FLOWN("spear", 80)}`], boomerang: [FLOWN("axe", 120), BACK("axe")],
   joustLeap: [HALFWAY], stomp: [`b.state.beat === 2 && ${FLOWN("wave", 60)}`], iceSpikes: [MARKED, OUT], snowball: [FLOWN("snowball", 100)],
-  anvilLeap: [HALFWAY, FLOWN("ember", 50)], geysers: [MARKED, OUT], venom: [FLOWN("venom", 80), LANDED], roar: [MARKED, FALLING],
+  anvilLeap: [HALFWAY, FLOWN("wave", 40)], geysers: [MARKED, OUT], venom: [FLOWN("venom", 80), LANDED], roar: [MARKED, FALLING],
   comets: [MARKED, "f.some((o) => o.attack.look === 'comet' && o.ms > o.attack.mark.ms && o.y > 190)"],
   counterOrbit: [FLOWN("sphere", 60), FLOWN("sphere", 150)], gears: [FLOWN("gear", 120), BACK("gear")], pillars: [MARKED, OUT],
 };

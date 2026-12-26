@@ -166,14 +166,15 @@ const FURNACE = 3;
  * `extra`: standing, and the wind-up and the strike of two attacks.
  */
 export function stageBossPose(state: StageBossState, clock: number): Pose {
-  const { sheet = "fight", poses: [windup, strike] } = ATTACKS[state.attack];
+  const { sheet = "fight", poses: [windup, strike], land } = ATTACKS[state.attack];
   switch (state.mode) {
     case "idle":
       return walkPose(state, clock);
     case "windup":
       return { sheet, frame: windup };
     case "strike":
-      return { sheet, frame: strike };
+      // Down from a leap it lands as it crouched to jump.
+      return { sheet, frame: land && !state.lunge ? windup : strike };
     case "open":
       return { sheet: "fight", frame: EXHAUSTED };
     case "defeated":

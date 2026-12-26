@@ -187,6 +187,7 @@ try {
     };
     let s = await state();
     const began = s.now;
+    let pressedAt = -Infinity;
     let falls = 0;
     let leaps = 0;
     let photo = 0;
@@ -194,8 +195,11 @@ try {
     let farthest = { at: Date.now(), x: s.x };
     for (const end = Date.now() + STAGE_MS; Date.now() < end && !s.awake; ) {
       const { walk, jump } = decide(s);
-      // A key still down does not jump again.
-      if (jump && s.grounded) await hold("Space", false);
+      // A key still down does not jump again. Read twice in the same frame, a jump just asked for is left alone, or it would be cut short.
+      if (jump && s.grounded && s.now - pressedAt > 60) {
+        await hold("Space", false);
+        pressedAt = s.now;
+      }
       await hold("ArrowRight", walk);
       await hold("Space", jump);
       if (s.x > photo * SCREEN + 400) await shot(String(++photo).padStart(2, "0"));
