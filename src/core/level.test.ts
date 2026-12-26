@@ -208,9 +208,9 @@ describe.each(STAGES.slice(2))("the later map of $name", ({ map, gravity = 1 }) 
     for (const row of map) expect(row).not.toMatch(/!{9}/);
   });
 
-  // Moving platforms and low gravity reach farther than this.
-  it.skipIf(gravity !== 1 || /[|-]/.test(map.join("")))("lets the hero reach every box, every checkpoint and the boss room", () => {
-    const stands = (x: number, y: number) => "#=~<>%$".includes(at(x, y + 1)) && !"#=~<>%$^".includes(at(x, y));
+  // Lifts and low gravity reach farther than this. A platform passes all along its rail, so it counts as floor.
+  it.skipIf(gravity !== 1 || map.join("").includes("|"))("lets the hero reach every box, every checkpoint and the boss room", () => {
+    const stands = (x: number, y: number) => "#=~<>%$-".includes(at(x, y + 1)) && !"#=~<>%$^".includes(at(x, y));
     // Two tiles up, a gap of three across, any drop.
     const start = places("P")[0]!;
     const seen = new Set([`${start.x},${start.y}`]);
